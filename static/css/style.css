@@ -1755,6 +1755,10 @@ a:hover {
     transform: rotate(180deg);
 }
 
+.search_results_stripe {
+    background-color: rgba(var(--tblr-body-color-rgb), 0.08);
+}
+
 .search_merged_details {
     display: none;
     border-top: 1px dashed var(--tblr-border-color);

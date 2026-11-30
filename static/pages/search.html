@@ -413,10 +413,13 @@
       progressTag = `<span class="poster-card-fav-ribbon search-progress-tag${progressComplete ? '' : ' search-progress-tag--down'}" title="进度 ${torrent.progress}"><i class="ti ti-${progressComplete ? 'check' : 'arrow-down'}"></i></span>`;
     }
 
-    var wrapper_class = detail ? 'search_merged_detail py-1' : 'list-group-item p-1 position-relative ps-3 search_results_torrent';
+    var wrapper_class = detail ? 'search_merged_detail py-1' : 'list-group-item px-0 py-1 position-relative ps-3 search_results_torrent';
     var connector = detail ? '' : '<span class="position-absolute top-0 bottom-0 start-0 my-1 ms-2 w-1 border border-end-0 pe-none" aria-hidden="true"></span>';
     if (options.count) {
       wrapper_class += ' search_results_merged';
+    }
+    if (options.stripe && !detail) {
+      wrapper_class += ' search_results_stripe';
     }
     var row_gutter = detail ? 'gx-2' : 'g-2';
     var col_mt = detail ? '' : ' mt-1';
@@ -527,7 +530,9 @@
         merged_map[key].push(torrent);
       });
     });
+    var item_index = 0;
     merged_groups.forEach(list => {
+      var stripe = item_index % 2 === 0;
       if (list.length > 1) {
         var sites = [];
         var frees = [];
@@ -562,6 +567,7 @@
         });
         html += drawTorrentItem(list[0], mediaItem, seKey, groupKey, {
           count: list.length,
+          stripe: stripe,
           sites: sites,
           frees: frees,
           releasegroups: releasegroups,
@@ -570,8 +576,9 @@
           extra_html: `<div class="search_merged_details mt-1">${details_html}</div>`
         });
       } else {
-        html += drawTorrentItem(list[0], mediaItem, seKey, groupKey);
+        html += drawTorrentItem(list[0], mediaItem, seKey, groupKey, { stripe: stripe });
       }
+      item_index++;
     });
 
     return html;
@@ -628,7 +635,7 @@
             <div id="search_results_group_${group_key}_${item.key}_${seId}"
                  class="accordion-collapse collapse ${loopIndex == 0 ? 'show' : ''}"
                  data-bs-parent="#search_results_accordion_${item.key}">
-              <div class="accordion-body p-1">
+              <div class="accordion-body px-0 py-1">
                 <div class="card-list-group">
                   <!-- 种子列表 -->
                   ${drawTorrentList(item, seKey, group_key, group)}
