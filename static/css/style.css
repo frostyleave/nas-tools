@@ -559,16 +559,6 @@ layout-navbar {
     line-height: 1;
 }
 
-.poster-card-fav-ribbon.search-progress-tag {
-    margin-right: 2px;
-    vertical-align: 1.5px;
-}
-
-.poster-card-fav-ribbon.search-progress-tag--down {
-    border-color: dodgerblue;
-    background-color: dodgerblue;
-}
-
 .lit-poster-card:hover .poster-card-year,
 .lit-poster-card:focus-within .poster-card-year,
 .lit-poster-card:hover .poster-card-r18-badge,
@@ -1736,36 +1726,6 @@ a:hover {
 
 .badge-fixed {
   min-width: 2rem;
-}
-
-.search_merged_toggle {
-    gap: .125rem;
-    font-size: .8125rem;
-}
-
-.search_merged_toggle:hover {
-    color: var(--tblr-primary) !important;
-}
-
-.search_merged_toggle i {
-    transition: transform .15s ease;
-}
-
-.search_merged_toggle.is-open i {
-    transform: rotate(180deg);
-}
-
-.search_results_stripe {
-    background-color: rgba(var(--tblr-body-color-rgb), 0.08);
-}
-
-.search_merged_details {
-    display: none;
-    border-top: 1px dashed var(--tblr-border-color);
-}
-
-.search_merged_detail + .search_merged_detail {
-    border-top: 1px dashed var(--tblr-border-color);
 }
 
 .text-shadow-b1 {

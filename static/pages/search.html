@@ -1,5 +1,4 @@
 <div class="container-xl">
-  <!-- Page title -->
   <div class="page-header d-print-none mt-2 d-none d-md-block">
     <div class="row align-items-center">
       <div class="col">
@@ -11,317 +10,843 @@
     </div>
   </div>
 </div>
-<!-- 业务页面代码 -->
 <div class="page-body" id="page-body-div">
   <div class="container-xl">
-    <div class="d-grid gap-3" id="media_cards"></div>
+    <div class="sr-results" id="media_cards"></div>
   </div>
 </div>
 <empty-content id="no-data-card" title="没有搜索结果" text="输入想看的电影、电视剧名称，点击搜索试试看吧"></empty-content>
 
-<!-- 搜索结果过滤弹窗 -->
 <div id="modal-box"></div>
+
+<style>
+  .sr-results {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .sr-media {
+    background: var(--tblr-bg-surface);
+    border: 1px solid var(--tblr-border-color);
+    border-radius: 8px;
+  }
+
+  .sr-media-inner {
+    padding: 16px;
+  }
+
+  .sr-layout {
+    display: grid;
+    grid-template-columns: 196px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+
+  .sr-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .sr-poster,
+  .sr-head-poster {
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--tblr-border-color);
+    background: var(--tblr-bg-surface-secondary);
+    cursor: pointer;
+  }
+
+  .sr-poster {
+    display: block;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    border-radius: 8px;
+  }
+
+  .sr-head-poster {
+    display: none;
+    flex: none;
+    width: 56px;
+    aspect-ratio: 2 / 3;
+    border-radius: 6px;
+  }
+
+  .sr-poster img,
+  .sr-head-poster img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .sr-poster:hover,
+  .sr-head-poster:hover {
+    border-color: color-mix(in srgb, var(--tblr-primary) 45%, var(--tblr-border-color));
+  }
+
+  .sr-filters {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .sr-filter-label {
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--tblr-secondary);
+  }
+
+  .sr-reset {
+    width: 100%;
+    margin-top: 2px;
+  }
+
+  .sr-main {
+    min-width: 0;
+    --sr-cols: 72px minmax(0, 1fr) 58px 62px 44px 140px 28px;
+  }
+
+  .sr-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .sr-head-left {
+    display: flex;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .sr-head-text {
+    min-width: 0;
+  }
+
+  .sr-title {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--tblr-body-color);
+  }
+
+  .sr-year {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--tblr-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sr-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 8px;
+    margin-top: 5px;
+    font-size: 12px;
+    color: var(--tblr-secondary);
+  }
+
+  .sr-meta > span,
+  .sr-meta > a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .sr-meta .ti {
+    font-size: 13px;
+    vertical-align: 0;
+  }
+
+  .sr-meta a {
+    color: var(--tblr-secondary);
+    text-decoration: none;
+  }
+
+  .sr-meta a:hover {
+    color: var(--tblr-primary);
+  }
+
+  .sr-meta .sr-sep {
+    color: var(--tblr-border-color);
+  }
+
+  .sr-owned {
+    color: var(--tblr-success-text);
+  }
+
+  .sr-overview {
+    display: -webkit-box;
+    margin: 8px 0 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--tblr-secondary);
+  }
+
+  .sr-head-actions {
+    display: flex;
+    flex: none;
+    gap: 2px;
+  }
+
+  .sr-icon-btn,
+  .sr-act,
+  .sr-nametest {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--tblr-secondary);
+  }
+
+  .sr-icon-btn {
+    width: 28px;
+    height: 28px;
+  }
+
+  .sr-act {
+    width: 26px;
+    height: 26px;
+  }
+
+  .sr-icon-btn:hover,
+  .sr-act:hover,
+  .sr-nametest:hover {
+    background: var(--tblr-bg-surface-secondary);
+    color: var(--tblr-primary);
+  }
+
+  .sr-icon-btn .ti,
+  .sr-act .ti {
+    font-size: 16px;
+  }
+
+  .sr-filter-trigger {
+    display: none;
+  }
+
+  .sr-legend,
+  .sr-row {
+    display: grid;
+    grid-template-columns: var(--sr-cols);
+    column-gap: 12px;
+  }
+
+  .sr-legend {
+    margin-top: 16px;
+    padding: 0 12px 7px;
+    border-bottom: 1px solid var(--tblr-border-color);
+    font-size: 11px;
+    color: var(--tblr-secondary);
+  }
+
+  .sr-r {
+    text-align: right;
+  }
+
+  .sr-groups {
+    padding-top: 4px;
+  }
+
+  .sr-group {
+    border-top: 1px solid var(--tblr-border-color);
+  }
+
+  .sr-group:first-child {
+    border-top: 0;
+  }
+
+  .sr-group-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 12px;
+    border: 0;
+    background: var(--tblr-bg-surface-secondary);
+    color: var(--tblr-body-color);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .sr-group-head:hover {
+    background: color-mix(in srgb, var(--tblr-primary) 5%, var(--tblr-bg-surface-secondary));
+  }
+
+  .sr-spec {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--tblr-secondary);
+  }
+
+  .sr-spec b {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .sr-spec-type {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sr-spec-dot {
+    color: var(--tblr-border-color);
+  }
+
+  .sr-frame {
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sr-cam {
+    flex: none;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: var(--tblr-warning-bg-subtle);
+    color: var(--tblr-warning-text);
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .sr-group-count {
+    flex: none;
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--tblr-secondary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .sr-chev {
+    flex: none;
+    font-size: 14px;
+    color: var(--tblr-secondary);
+    transition: transform .15s ease;
+  }
+
+  .sr-group.is-open>.sr-group-head .sr-chev {
+    transform: rotate(180deg);
+  }
+
+  .sr-group:not(.is-open)>.sr-group-body {
+    display: none;
+  }
+
+  .sr-row {
+    align-items: center;
+    padding: 7px 12px;
+    border-top: 1px solid var(--tblr-border-color);
+  }
+
+  .sr-row:hover {
+    background: color-mix(in srgb, var(--tblr-body-color) 3%, transparent);
+  }
+
+  .sr-site {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .sr-site-chip {
+    display: inline-block;
+    max-width: 100%;
+    height: 18px;
+    padding: 0 6px;
+    overflow: hidden;
+    border: 1px solid var(--tblr-border-color);
+    border-radius: 5px;
+    color: var(--tblr-secondary);
+    font-size: 12px;
+    line-height: 16px;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  a.sr-site-chip:hover {
+    border-color: var(--tblr-primary);
+    color: var(--tblr-primary);
+  }
+
+  .sr-more {
+    flex: none;
+    margin-left: 3px;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sr-name {
+    min-width: 0;
+  }
+
+  .sr-name-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .sr-name-link {
+    flex: 0 1 auto;
+    display: -webkit-box;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    background: none;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow-wrap: anywhere;
+    color: var(--tblr-body-color);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.45;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .sr-name-link:hover {
+    color: var(--tblr-primary);
+  }
+
+  .sr-tags {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    margin-top: 3px;
+    overflow: hidden;
+    font-size: 11px;
+    line-height: 16px;
+    white-space: nowrap;
+  }
+
+  .sr-tag {
+    flex: none;
+    padding: 0 5px;
+    border: 1px solid color-mix(in srgb, var(--tblr-purple) 45%, transparent);
+    border-radius: 4px;
+  }
+
+  .sr-tag--effect,
+  .sr-tag--video {
+    border-color: transparent;
+  }
+
+  .sr-progress {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: var(--tblr-info-bg-subtle);
+    color: var(--tblr-info-text);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sr-progress--done {
+    background: var(--tblr-success-bg-subtle);
+    color: var(--tblr-success-text);
+  }
+
+  .sr-note {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sr-test {
+    display: block;
+    margin-top: 2px;
+  }
+
+  .sr-promo {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .sr-promo--plain {
+    padding: 0;
+    font-weight: 400;
+  }
+
+  .sr-size,
+  .sr-seed,
+  .sr-date {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sr-size {
+    justify-self: end;
+  }
+
+  .sr-seed {
+    justify-self: end;
+  }
+
+  .sr-seed--zero {
+    color: var(--tblr-danger-text);
+  }
+
+  .sr-seed .ti {
+    margin-right: 1px;
+    font-size: 11px;
+    color: var(--tblr-secondary);
+  }
+
+  .sr-seed--zero .ti {
+    color: inherit;
+  }
+
+  .sr-date {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sr-actions {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .sr-nametest,
+  .sr-name-line .sr-act {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+  }
+
+  .sr-nametest .ti,
+  .sr-name-line .sr-act .ti {
+    font-size: 14px;
+  }
+
+  .sr-name-line .sr-expand {
+    border-color: var(--tblr-border-color);
+    border-radius: 50%;
+  }
+
+  .sr-name-line .sr-expand:hover {
+    border-color: var(--tblr-primary);
+  }
+
+  .search_results_merged.is-open+.search_merged_details {
+    display: block;
+  }
+
+  .search_results_merged {
+    cursor: pointer;
+  }
+
+  .search_results_merged.is-open [data-search-action="toggle-merged"] .ti {
+    transform: rotate(180deg);
+  }
+
+  .search_merged_details {
+    display: none;
+    background: color-mix(in srgb, var(--tblr-body-color) 4%, var(--tblr-bg-surface));
+  }
+
+  .search_merged_detail .sr-name-link {
+    color: var(--tblr-secondary);
+  }
+
+  .search-season+.search-season {
+    margin-top: 18px;
+  }
+
+  .sr-season-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 6px 0;
+    border: 0;
+    background: none;
+    color: var(--tblr-body-color);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .sr-season-name {
+    flex: none;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .sr-season-rule {
+    flex: 1 1 auto;
+    height: 1px;
+    background: var(--tblr-border-color);
+  }
+
+  .sr-season-count {
+    flex: none;
+    font-size: 11px;
+    color: var(--tblr-secondary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .sr-season-head .sr-chev {
+    font-size: 13px;
+  }
+
+  .search-season:not(.is-collapsed) .sr-season-head .sr-chev {
+    transform: rotate(180deg);
+  }
+
+  .search-season.is-collapsed .sr-season-body {
+    display: none;
+  }
+
+  .sr-no-match {
+    padding: 20px 12px;
+    font-size: 13px;
+    color: var(--tblr-secondary);
+  }
+
+  .sr-off {
+    display: none !important;
+  }
+
+  .sr-poster:focus-visible,
+  .sr-head-poster:focus-visible,
+  .sr-icon-btn:focus-visible,
+  .sr-group-head:focus-visible,
+  .sr-season-head:focus-visible,
+  .sr-name-link:focus-visible,
+  .sr-nametest:focus-visible,
+  .sr-act:focus-visible {
+    outline: 2px solid var(--tblr-primary);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 1199.98px) {
+    .sr-layout {
+      display: block;
+    }
+
+    .sr-rail {
+      display: none;
+    }
+
+    .sr-head-poster {
+      display: block;
+    }
+
+    .sr-filter-trigger {
+      display: inline-flex;
+    }
+  }
+
+  @media (max-width: 767.98px) {
+    .sr-media-inner {
+      padding: 14px 12px;
+    }
+
+    .sr-head {
+      gap: 10px;
+    }
+
+    .sr-title {
+      font-size: 16px;
+    }
+
+    .sr-legend {
+      display: none;
+    }
+
+    .sr-groups {
+      padding-top: 8px;
+    }
+
+    .sr-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 3px 8px;
+      padding: 9px 10px;
+    }
+
+    .sr-site {
+      order: 1;
+    }
+
+    .sr-promo {
+      order: 2;
+    }
+
+    .sr-date {
+      order: 3;
+      margin-left: auto;
+    }
+
+    .sr-actions {
+      order: 4;
+    }
+
+    .sr-name {
+      order: 5;
+      flex: 1 1 100%;
+    }
+
+    .sr-size {
+      order: 6;
+    }
+
+    .sr-seed {
+      order: 7;
+    }
+
+    .sr-group-head {
+      padding: 8px 10px;
+    }
+
+    .sr-group-count {
+      font-size: 11px;
+    }
+  }
+</style>
 
 <script type="text/javascript">
 
-  // 计算各分组的种子数量
-  // 季集标识用于元素 id 时把空格换成 '-'，HTML id 不能含空白，选择器也才能命中
-  function season_id(label) {
-    return String(label || "").replace(/\s+/g, "-");
+  var search_row_uid = 0;
+
+  function search_esc(value) {
+    return $('<div>').text(value == null ? '' : String(value)).html();
   }
 
-  function sub_group_total(group, key, se, step) {
-    se = season_id(se);
-    step = parseInt(step) || 1;
-    let total_obj = $(`#search_results_group_total_${group}_${key}_${se}`)
-    let current_num = parseInt(total_obj.text());
-    if (isNaN(current_num)) {
-      current_num = 0;
-    }
-    let next_num = Math.max(current_num - step, 0);
-    total_obj.text(next_num);
-    if (next_num < 1) {
-      $(`#search_results_accordion_item_${group}_${key}_${se}`).hide();
-    }
+  function search_attr(value) {
+    return search_esc(value).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
-  // 合并条目的属性可能是多个值，以逗号分隔
-  function attr_contains(value, target) {
-    return String(value || "").split(",").indexOf(target) >= 0;
-  }
-
-  // 执行过滤
-  function filter_do(key, modal) {
-    let filter_obj;
-    if (modal) {
-      filter_obj = `#search_results_filter_${key}_modal`;
-    } else {
-      filter_obj = `#search_results_filter_${key}`;
-    }
-    let torrent_obj = `#search_results_accordion_${key}`;
-    let season_obj = `.search_results_season_${key}`;
-    // 全部显示
-    $(`${torrent_obj} .accordion-item`).each(function () {
-      $(this).show();
+  function search_unique(list) {
+    var out = [];
+    (list || []).forEach(function (value) {
+      if (out.indexOf(value) < 0) {
+        out.push(value);
+      }
     });
-    $(`${torrent_obj} .search_results_torrent`).each(function () {
-      $(this).show();
+    return out;
+  }
+
+  function search_season_token(value) {
+    return String(value || '').split(' ')[0];
+  }
+
+  function search_torrent_pairs(item) {
+    if ($.isArray(item.torrent_dict)) {
+      return item.torrent_dict;
+    }
+    var pairs = [];
+    $.each(item.torrent_dict || {}, function (key, value) {
+      pairs.push([key, value]);
     });
-    $(season_obj).each(function () {
-      $(this).show();
-    });
-    // 恢复总条数
-    $(`${torrent_obj} .search_results_group_total`).each(function () {
-      $(this).text($(this).attr("data-total"));
-    });
-    // 过滤站点
-    let filter_site = select_GetSelectedVAL("filter_site")[0];
-    // 过滤制作组
-    let filter_releasegroup = select_GetSelectedVAL("filter_releasegroup")[0];
-    // 过滤促销
-    let filter_free = select_GetSelectedVAL("filter_free")[0];
-    // 过滤编码
-    let filter_video = select_GetSelectedVAL("filter_video")[0];
-    // 过滤帧率
-    let filter_resource_frame = select_GetSelectedVAL("filter_resource_frame")[0];
-    //过滤剧集
-    let filter_season = select_GetSelectedVAL("filter_season")[0];
-    // 有过滤则展开，无过滤则收起
-    if (filter_site || filter_free || filter_video || filter_resource_frame || filter_releasegroup) {
-      $(`${torrent_obj} .accordion-button`).each(function () {
-        $(this).removeClass("collapsed");
-      });
-      $(`${torrent_obj} .accordion-collapse`).each(function () {
-        $(this).addClass("show");
-      });
-    } else {
-      $(`${torrent_obj} .accordion-button`).each(function () {
-        $(this).addClass("collapsed");
-      });
-      $(`${torrent_obj} .accordion-collapse`).each(function () {
-        $(this).removeClass("show");
-      });
-    }
-    // 执行过滤
-    if (filter_site) {
-      $(`${torrent_obj} .search_results_torrent`).each(function () {
-        if (!attr_contains($(this).attr("data-site"), filter_site)) {
-          if($(this).is(":visible")){
-            sub_group_total($(this).attr("data-group"), key, $(this).attr("data-season"), $(this).attr("data-count"));
-            $(this).hide();
-          }
-        }
-      });
-    }
-    if (filter_releasegroup) {
-      $(`${torrent_obj} .search_results_torrent`).each(function () {
-        if (!attr_contains($(this).attr("data-releasegroup"), filter_releasegroup)) {
-          if($(this).is(":visible")){
-            sub_group_total($(this).attr("data-group"), key, $(this).attr("data-season"), $(this).attr("data-count"));
-            $(this).hide();
-          }
-        }
-      });
-    }
-    if (filter_free) {
-      $(`${torrent_obj} .search_results_torrent`).each(function () {
-        if (!attr_contains($(this).attr("data-free"), filter_free)) {
-          if($(this).is(":visible")){
-            $(this).hide();
-            sub_group_total($(this).attr("data-group"), key, $(this).attr("data-season"), $(this).attr("data-count"));
-          }
-        }
-      });
-    }
-    if (filter_video) {
-      $(`${torrent_obj} .search_results_torrent`).each(function () {
-        if (!attr_contains($(this).attr("data-video"), filter_video)) {
-          if($(this).is(":visible")) {
-            $(this).hide();
-            sub_group_total($(this).attr("data-group"), key, $(this).attr("data-season"), $(this).attr("data-count"));
-          }
-        }
-      });
-    }
-    if (filter_resource_frame) {
-      $(`${torrent_obj} .search_results_torrent`).each(function () {
-        if (!attr_contains($(this).attr("data-resource-frame"), filter_resource_frame)) {
-          if($(this).is(":visible")) {
-            $(this).hide();
-            sub_group_total($(this).attr("data-group"), key, $(this).attr("data-season"), $(this).attr("data-count"));
-          }
-        }
-      });
-    }
-    if (filter_season) {
-      $(season_obj).each(function () {
-        let se_attr = $(this).attr("data-season") || "";
-        // data-season 保留后端原始值（如 S04 E01），取空格前的季标识参与比较
-        let season = se_attr.split(" ")[0];
-        let se_key = season_id(se_attr);
-        if (season !== filter_season) {
-          $(this).hide();
-          $(`#search_se_accordion_${se_key}_${key}`).hide();
-        }else{
-          $(this).show();
-          $(`#search_se_accordion_${se_key}_${key}`).show();
-        }
-      });
-    }
+    return pairs;
   }
 
-  // 过滤媒体展示
-  function filter_medias(obj, key, modal) {
-    // 当前项未选中则选中,已选中则取消选中
-    check_selectgroup_raido(obj)
-    // 开始过滤
-    filter_do(key, modal);
+  function search_size_text(value) {
+    return String(value || '').replace(/^(\d+(?:\.\d+)?)\s*([A-Za-z]+)$/, '$1 $2');
   }
 
-  // 重置过滤条件
-  function filter_reset() {
-    // 过滤站点
-    select_SelectALL(false, "filter_site");
-    // 过滤促销
-    select_SelectALL(false, "filter_free");
-    // 过滤编码
-    select_SelectALL(false, "filter_video");
-    // 过滤帧率
-    select_SelectALL(false, "filter_resource_frame");
-    //过滤剧集
-    select_SelectALL(false, "filter_season");
-    //过滤制作组
-    select_SelectALL(false, "filter_releasegroup");
+  function search_is_generic(item) {
+    return !item.tmdbid || item.tmdbid == '0';
   }
 
-  // 重置过滤条件
-  function reset_filter(obj, key, modal) {
-    // 重置过滤条件
-    filter_reset()
-    // 开始过滤
-    filter_do(key, modal);
-    // 模拟点击第一项
-    $('.accordion-button').first().trigger("click");
+  function search_promo(uploadvalue, downloadvalue) {
+    var up = parseFloat(uploadvalue);
+    var down = parseFloat(downloadvalue);
+    if (!isFinite(up) || !isFinite(down) || up < 0 || down < 0) {
+      return { text: '未知', tone: 'plain', rank: 90 };
+    }
+    if (down === 0) {
+      if (up > 1) {
+        return { text: Math.round(up) + 'X免费', tone: 'free', rank: -up };
+      }
+      return { text: '免费', tone: 'free', rank: -1 };
+    }
+    if (down < 1) {
+      return { text: Math.round(down * 100) + '%', tone: 'partial', rank: down * 10 - up };
+    }
+    if (up > 1) {
+      return { text: Math.round(up) + 'X', tone: 'bonus', rank: down * 10 - up };
+    }
+    return null;
   }
 
-  // 显示过滤器弹窗
-  function show_search_filter_modal(key) {
-    $(`#search-filter-modal-${key}`).modal("show");
+  function search_promo_rank(torrent) {
+    var promo = search_promo(torrent.uploadvalue, torrent.downloadvalue);
+    return promo ? promo.rank : 20;
   }
 
-  //下载按钮
-  function download_search_resource(id) {
-    const title = $(`#title_${id}`).val();
-    const site = $(`#site_${id}`).val();
-    show_download_modal(id, `【${site}】${title}`, site)
+  function search_torrent_order(a, b) {
+    var diff = search_promo_rank(a) - search_promo_rank(b);
+    if (diff) {
+      return diff;
+    }
+    return (parseInt(b.seeders, 10) || 0) - (parseInt(a.seeders, 10) || 0);
   }
 
-  //名称测试
-  function nametest(id) {
-    let title = $(`#title_${id}`).val();
-    let subtitle = $(`#description_${id}`).val();
-    media_name_test(title, `testresults_${id}`, function () {}, subtitle);
-  }
-
-</script>
-
-<script>
-
-  function drawPoster(mediaItem) {
-
-    if (!mediaItem.poster) {
+  function search_description_extra(description, labels, effects) {
+    var text = String(description || '').trim();
+    if (!text) {
       return '';
     }
-
-    var checkTagLfet = mediaItem.fav == "2"
-      ? '<div class="card-right-bottom-ribbon"><i class="ti ti-check fs-3"></i></div>'
-      : '';
-
-    return `
-          <div class="card card-sm lit-normal-card rounded-3 cursor-pointer ratio shadow-sm">
-            <div class="rounded-3">
-              <img class="card-img rounded-3" alt="查看详情" onclick="navmenu('media_detail',{type:'${mediaItem.type_key}',id:'${mediaItem.tmdbid}'})" style="display: block; min-width: 100%; max-width: 100%; min-height: 100%; max-height: 100%; object-fit: cover;" src="${mediaItem.poster}">
-              ${checkTagLfet}
-              <span style="position: absolute; top: 10px; left: 10px; z-index: 9;" class="badge badge-pill bg-lime">${mediaItem.type}</span>
-              <div class="badge badge-pill bg-purple" style="position: absolute; top: 10px; right: 10px; z-index: 9;">${mediaItem.vote}</div>
-              <div class="d-flex justify-content-end position-absolute bottom-0 start-0 end-0 p-3">
-                <a class="text-muted zoom-hover" title="搜索资源" href='javascript:media_search("${mediaItem.tmdbid}", "${mediaItem.title}", "${mediaItem.type_key}")'>
-                  <i class="ti ti-search fs-2 text-white"></i>
-                </a>
-              </div>
-            </div>
-          </div>
-      `;
-
-  }
-
-  function drawFilterLabels(mediaItemKey, filterTag, filterCellction, modal) {
-
-    var html = '';
-    filterCellction.forEach(filter_item => {
-      html += `<label class="form-selectgroup-item">
-                     <input type="checkbox" name="filter_${filterTag}" value="${filter_item}" class="form-selectgroup-input" onclick="filter_medias(this, '${mediaItemKey}', ${modal})">
-                     <span class="form-selectgroup-label">${filter_item}</span>
-                   </label>`;
+    var known = labels.concat(effects).map(function (value) {
+      return String(value).toLowerCase();
     });
-    return html;
-  }
-
-  function drawFreeFilter(mediaItemKey, filterCellction, modal) {
-
-    var html = '';
-    filterCellction.forEach(filter_item => {
-      html += `<label class="form-selectgroup-item">
-                     <input type="checkbox" name="filter_free" value="${filter_item.value}" class="form-selectgroup-input" onclick="filter_medias(this, '${mediaItemKey}', ${modal})">
-                     <span class="form-selectgroup-label">${filter_item.name}</span>
-                   </label>`;
+    var parts = text.split(/[·/|,，、\s]+/).filter(Boolean);
+    var has_extra = parts.some(function (part) {
+      return known.indexOf(part.toLowerCase()) < 0;
     });
-    return html;
+    return has_extra ? text : '';
   }
 
-  function drawSeasonFilter(mediaItem, modal) {
-
-    if (!mediaItem.filter.season || mediaItem.filter.season.length == 0) {
-      return '';
-    }
-
-    var html = `<div class="subheader mb-2 mt-2">季</div>
-                  <div class="form-selectgroup form-selectgroup-pills">`;
-    html += drawFilterLabels(mediaItem.key, 'season', mediaItem.filter.season, modal);
-    html += '</div>';
-    return html;
-  }
-
-  function drawVideoFilter(mediaItem, modal) {
-
-    if (!mediaItem.filter.video || mediaItem.filter.video.length == 0) {
-      return '';
-    }
-
-    var html = `<div class="subheader mb-2 mt-2">视频编码</div>
-                  <div class="form-selectgroup form-selectgroup-pills">`;
-    html += drawFilterLabels(mediaItem.key, 'video', mediaItem.filter.video, modal);
-    html += '</div>';
-    return html;
-  }
-
-  function drawResourceFrameFilter(mediaItem, modal) {
-
-    if (!mediaItem.filter.resource_frame || mediaItem.filter.resource_frame.length == 0) {
-      return '';
-    }
-
-    var html = `<div class="subheader mb-2 mt-2">帧率</div>
-                  <div class="form-selectgroup form-selectgroup-pills">`;
-    html += drawFilterLabels(mediaItem.key, 'resource_frame', mediaItem.filter.resource_frame, modal);
-    html += '</div>';
-    return html;
-  }
-
-  // 相同资源的合并标识：名称 + 资源组 + 大小
-  function merge_torrent_key(torrent) {
-    const normalize = value => String(value || '').toLowerCase().replace(/[-.+\s_@|(){}\[\]＋]/g, '');
-    const normalize_size = value => {
+  function search_merge_key(torrent) {
+    var normalize = function (value) {
+      return String(value || '').toLowerCase().replace(/[-.+\s_@|(){}\[\]＋]/g, '');
+    };
+    var normalize_size = function (value) {
       var text = String(value || '').trim().toLowerCase().replace(/\s+/g, '');
       var match = text.match(/^([\d.]+)([kmgtp]?)/);
       if (!match) {
@@ -333,501 +858,568 @@
     return [normalize(torrent.torrent_name), normalize(torrent.releasegroup || ''), normalize_size(torrent.size)].join('|');
   }
 
-  // 促销标识
-  function drawPromotionBadges(torrent) {
-    var badges = [];
-    if (torrent.uploadvalue !== 1.0) {
-      if (torrent.downloadvalue === 0.0) {
-        badges.push(`<span class="badge text-white bg-lime">${parseInt(torrent.uploadvalue)}xFREE</span>`);
-      } else {
-        badges.push(`<span class="badge text-white bg-azure">${parseInt(torrent.uploadvalue)}X</span>`);
-      }
-    }
-    if (torrent.downloadvalue !== 1.0) {
-      if (torrent.downloadvalue === 0.0) {
-        if (torrent.uploadvalue === 1.0) {
-          badges.push(`<span class="badge text-white bg-lime">FREE</span>`);
+  function search_merge_torrents(group) {
+    var order = [];
+    var map = {};
+    $.each(group.group_torrents || {}, function (uniqKey, uniq) {
+      $.each(uniq.torrent_list || [], function (_, torrent) {
+        var key = search_merge_key(torrent);
+        if (!map[key]) {
+          map[key] = [];
+          order.push(map[key]);
         }
-      } else {
-        badges.push(`<span class="badge text-white bg-indigo">${parseInt(torrent.downloadvalue * 100)}%</span>`);
-      }
-    }
-    return badges.join(' ');
-  }
-
-  // 画质标识
-  function drawQualityBadges(torrent) {
-    var badges = [];
-    if (torrent.size) {
-      badges.push(`<span class="badge text-white bg-yellow">${torrent.size}</span>`);
-    }
-    if (torrent.reseffect) {
-      badges.push(`<span class="badge text-white bg-purple">${torrent.reseffect}</span>`);
-    }
-    if (torrent.video_encode) {
-      badges.push(`<span class="badge text-white bg-orange">${torrent.video_encode}</span>`);
-    }
-    if (torrent.resource_frame) {
-      badges.push(`<span class="badge text-white bg-teal">${torrent.resource_frame}</span>`);
-    }
-    if (torrent.releasegroup) {
-      badges.push(`<span class="badge text-white bg-cyan">${torrent.releasegroup}</span>`);
-    }
-    return badges.join(' ');
-  }
-
-  // 标签、画质标识、描述和自定义标签
-  function drawTorrentExtra(torrent, mediaItem) {
-    var html = '';
-
-    // labels
-    html += `<div class="mt-1">`;
-    $.each(torrent.labels || [], function (_, label) {
-      html += `
-          <span class="badge badge-outline text-purple">${label}</span>
-          `;
+        map[key].push(torrent);
+      });
     });
-    html += drawQualityBadges(torrent);
-    html += `
-        <span class="text-muted">${torrent.description || ''}</span>
+    order.forEach(function (list) {
+      list.sort(search_torrent_order);
+    });
+    return order;
+  }
+
+  function search_site_chip(site, pageurl) {
+    var text = search_esc(site || '未知');
+    if (pageurl) {
+      return `<a class="sr-site-chip" href="${search_attr(pageurl)}" target="_blank" rel="noopener noreferrer" title="查看详情">${text}</a>`;
+    }
+    return `<span class="sr-site-chip">${text}</span>`;
+  }
+
+  function search_promo_html(promo) {
+    var tone_class = {
+      free: 'bg-lime text-white',
+      partial: 'bg-indigo text-white',
+      bonus: 'bg-azure text-white'
+    };
+    var tone = promo && tone_class[promo.tone];
+    return `<span class="sr-promo ${tone || 'sr-promo--plain text-secondary'}">${promo ? search_esc(promo.text) : ''}</span>`;
+  }
+
+  function search_draw_poster(item, cls) {
+    if (!item.poster) {
+      return '';
+    }
+    return `<button type="button" class="${cls}" data-search-action="detail" data-type="${search_attr(item.type_key)}" data-id="${search_attr(item.tmdbid)}" title="查看详情" aria-label="查看 ${search_attr(item.title)} 的详情"><img src="${search_attr(item.poster)}" alt="" loading="lazy"></button>`;
+  }
+
+  function search_draw_head(item, title_key, is_generic, media_key) {
+    var title = item.title || title_key;
+    var meta = [];
+    if (item.type) {
+      meta.push(`<span>${search_esc(item.type)}</span>`);
+    }
+    if (item.vote) {
+      meta.push(`<span><i class="ti ti-star"></i>${search_esc(item.vote)}</span>`);
+    }
+    if (!is_generic) {
+      var tmdb_link = item.type === '电影'
+        ? 'https://www.themoviedb.org/movie/' + encodeURIComponent(item.tmdbid)
+        : 'https://www.themoviedb.org/tv/' + encodeURIComponent(item.tmdbid);
+      meta.push(`<a href="${search_attr(tmdb_link)}" target="_blank" rel="noopener noreferrer" title="TMDB ${search_attr(item.tmdbid)}"><i class="ti ti-badge-tm text-blue" aria-hidden="true"></i>${search_esc(item.tmdbid)}</a>`);
+    }
+    if (item.fav == '2') {
+      meta.push(`<span class="sr-owned"><i class="ti ti-check"></i>已入库</span>`);
+    }
+    var meta_html = meta.length
+      ? `<div class="sr-meta">${meta.join('<span class="sr-sep">·</span>')}</div>`
+      : '';
+    var overview = item.overview
+      ? `<p class="sr-overview" title="${search_attr(item.overview)}">${search_esc(item.overview)}</p>`
+      : '';
+    var info = is_generic
+      ? ''
+      : `<button type="button" class="sr-icon-btn" data-search-action="detail" data-type="${search_attr(item.type_key)}" data-id="${search_attr(item.tmdbid)}" title="查看详情" aria-label="查看详情"><i class="ti ti-info-circle"></i></button>`;
+    return `<header class="sr-head">
+      <div class="sr-head-left">
+        ${search_draw_poster(item, 'sr-head-poster')}
+        <div class="sr-head-text">
+          <h2 class="sr-title">${search_esc(title)}${item.year ? `<span class="sr-year">${search_esc(item.year)}</span>` : ''}</h2>
+          ${meta_html}
+          ${overview}
         </div>
-        `;
+      </div>
+      <div class="sr-head-actions">
+        ${info}
+        <button type="button" class="sr-icon-btn" data-search-action="research" data-id="${search_attr(item.tmdbid)}" data-title="${search_attr(title_key)}" data-type="${search_attr(item.type_key)}" title="重新搜索" aria-label="重新搜索"><i class="ti ti-search"></i></button>
+        <button type="button" class="sr-icon-btn sr-filter-trigger" data-search-action="filter-open" data-key="${search_attr(media_key)}" title="筛选" aria-label="筛选"><i class="ti ti-filter"></i></button>
+      </div>
+    </header>`;
+  }
 
-    // custom chips
-    if (!mediaItem.tmdbid || mediaItem.tmdbid === "0") {
-      html += `<custom-chips class="mt-1" id="testresults_${torrent.id}"></custom-chips>`;
+  function search_draw_filter_block(label, category, values) {
+    if (!values || !values.length) {
+      return '';
     }
-
+    var html = `<div><div class="sr-filter-label">${search_esc(label)}</div><div class="form-selectgroup form-selectgroup-pills">`;
+    values.forEach(function (value) {
+      var input_value = typeof value === 'object' ? value.value : value;
+      var input_label = typeof value === 'object' ? value.name : value;
+      html += `<label class="form-selectgroup-item">
+        <input type="checkbox" class="form-selectgroup-input" name="filter_${category}" value="${search_attr(input_value)}">
+        <span class="form-selectgroup-label">${search_esc(input_label)}</span>
+      </label>`;
+    });
+    html += '</div></div>';
     return html;
   }
 
-  // 单个种子
-  function drawTorrentItem(torrent, mediaItem, seKey, groupKey, options) {
+  function search_draw_filters(item) {
+    var filter = item.filter || {};
+    return search_draw_filter_block('季', 'season', filter.season)
+      + search_draw_filter_block('站点', 'site', filter.site)
+      + search_draw_filter_block('制作组', 'releasegroup', filter.releasegroup)
+      + search_draw_filter_block('促销', 'free', filter.free)
+      + search_draw_filter_block('视频编码', 'video', filter.video)
+      + search_draw_filter_block('帧率', 'resource_frame', filter.resource_frame);
+  }
+
+  function search_draw_row(torrent, item, options) {
     options = options || {};
-    var detail = options.detail;
-    var html = '';
-    var progressTag = '';
-    if (torrent.progress) {
-      var progressValue = parseFloat(torrent.progress);
-      var progressComplete = !isNaN(progressValue) && progressValue >= 100;
-      progressTag = `<span class="poster-card-fav-ribbon search-progress-tag${progressComplete ? '' : ' search-progress-tag--down'}" title="进度 ${torrent.progress}"><i class="ti ti-${progressComplete ? 'check' : 'arrow-down'}"></i></span>`;
+    var detail = !!options.detail;
+    var merged = options.mergedList || null;
+    var agg = merged || [torrent];
+    var is_generic = search_is_generic(item);
+    var others = merged ? merged.length - 1 : 0;
+
+    var sites = search_unique(agg.map(function (row) { return row.site || '未知'; }));
+    var releasegroups = search_unique(agg.map(function (row) { return row.releasegroup || '未知'; }));
+    var frees = search_unique(agg.map(function (row) {
+      return Number(row.uploadvalue).toFixed(1) + ' ' + Number(row.downloadvalue).toFixed(1);
+    }));
+    var videos = search_unique(agg.map(function (row) { return row.video_encode; }).filter(Boolean));
+    var frames = search_unique(agg.map(function (row) { return row.resource_frame; }).filter(Boolean));
+    var labels = torrent.labels || [];
+    var effects = torrent.reseffect ? [torrent.reseffect] : [];
+    var seeders = parseInt(torrent.seeders, 10);
+    if (isNaN(seeders)) {
+      seeders = 0;
+    }
+    var pubdate = torrent.pubdate || '';
+    var progress = torrent.progress || '';
+    var promo = search_promo(torrent.uploadvalue, torrent.downloadvalue);
+
+    var meta = ` data-torrent-id="${search_attr(torrent.id)}" data-title="${search_attr(torrent.torrent_name)}" data-desc="${search_attr(torrent.description || '')}" data-site-name="${search_attr(torrent.site || '')}"`;
+    var filter_attrs = ` data-site="${search_attr(sites.join(','))}" data-releasegroup="${search_attr(releasegroups.join(','))}" data-free="${search_attr(frees.join(','))}" data-video="${search_attr(videos.join(','))}" data-resource-frame="${search_attr(frames.join(','))}"`;
+
+    var test_slot = '';
+    var nametest = '';
+    if (is_generic) {
+      var uid = ++search_row_uid;
+      meta += ` data-test-id="sr_test_${uid}"`;
+      test_slot = `<custom-chips class="sr-test" id="sr_test_${uid}"></custom-chips>`;
+      nametest = `<button type="button" class="sr-nametest" data-search-action="nametest" title="TMDB 匹配" aria-label="TMDB 匹配"><i class="ti ti-text-recognition"></i></button>`;
     }
 
-    var wrapper_class = detail ? 'search_merged_detail py-1' : 'list-group-item px-0 py-1 position-relative ps-3 search_results_torrent';
-    var connector = detail ? '' : '<span class="position-absolute top-0 bottom-0 start-0 my-1 ms-2 w-1 border border-end-0 pe-none" aria-hidden="true"></span>';
-    if (options.count) {
-      wrapper_class += ' search_results_merged';
+    var more = '';
+    if (others > 0) {
+      var other_sites = sites.filter(function (site) {
+        return site !== (torrent.site || '未知');
+      });
+      more = `<span class="sr-more text-secondary text-nowrap" title="${search_attr('另有 ' + others + ' 个站点：' + other_sites.join('、'))}">+${others}</span>`;
     }
-    if (options.stripe && !detail) {
-      wrapper_class += ' search_results_stripe';
-    }
-    var row_gutter = detail ? 'gx-2' : 'g-2';
-    var col_mt = detail ? '' : ' mt-1';
-    var data_attrs = '';
-    if (!detail) {
-      data_attrs = `
-              data-site="${options.sites ? options.sites.join(',') : torrent.site}"
-              data-releasegroup="${options.releasegroups ? options.releasegroups.join(',') : (torrent.releasegroup || '未知')}"
-              data-free="${options.frees ? options.frees.join(',') : torrent.uploadvalue.toFixed(1) + ' ' + torrent.downloadvalue.toFixed(1)}"
-              data-video="${options.videos ? options.videos.join(',') : torrent.video_encode}"
-              data-resource-frame="${options.frames ? options.frames.join(',') : (torrent.resource_frame || '')}"
-              data-group="${groupKey}"
-              data-season="${seKey}"` + (options.count ? ` data-count="${options.count}"` : '');
-    }
+    var site_cell = `<div class="sr-site">${search_site_chip(torrent.site, torrent.pageurl)}${more}</div>`;
 
-    html += `
-          <div class="${wrapper_class}"${data_attrs}>
-            <input type="hidden" id="title_${torrent.id}" value="${torrent.torrent_name}">
-            <input type="hidden" id="description_${torrent.id}" value="${torrent.description}">
-            <input type="hidden" id="site_${torrent.id}" value="${torrent.site}">
-            ${connector}
-            <div class="row ${row_gutter} align-items-center">
-              <div class="col${col_mt}">`;
+    var origin = torrent.pageurl
+      ? `<a class="d-inline-flex align-items-center align-self-center text-yellow" href="${search_attr(torrent.pageurl)}" target="_blank" rel="noopener noreferrer" title="查看原帖" aria-label="查看原帖"><i class="ti ti-arrow-up-right" aria-hidden="true"></i></a>`
+      : '';
+    var expand = merged
+      ? `<button type="button" class="sr-act sr-expand align-self-center text-blue" data-search-action="toggle-merged" aria-expanded="false" aria-label="展开其他站点" title="展开其他站点"><i class="ti ti-chevron-down"></i></button>`
+      : '';
+    var name_html = `<button type="button" class="sr-name-link" data-search-action="download" title="${search_attr(torrent.torrent_name)}">${search_esc(torrent.torrent_name)}</button>${expand}${origin}`;
 
-    var site_html = torrent.pageurl
-      ? `<a class="badge badge-outline text-azure badge-fixed text-decoration-none" href="${torrent.pageurl}" target="_blank" title="查看详情">${torrent.site}</a>`
-      : `<span class="badge badge-outline text-azure badge-fixed">${torrent.site}</span>`;
-    html += `
-                <div>
-                  ${site_html}
-                  ${progressTag}<a class="text-break" href='javascript:download_search_resource("${torrent.id}")'>${torrent.torrent_name}</a>
-                  ${drawPromotionBadges(torrent)}
-                  ${torrent.seeders ? `<span class="badge text-white">${torrent.seeders}↑</span>` : ''}
-                  ${torrent.pubdate ? `<span class="text-muted">[${torrent.pubdate}]</span>` : ''}`;
-    if (options.count) {
-      html += `
-                  <span class="badge badge-outline text-azure">×${options.count}</span>
-                  <a href="javascript:void(0)" class="d-inline-flex align-items-center ms-1 align-middle text-secondary text-decoration-none search_merged_toggle" onclick="toggle_search_merged(this)">
-                    <span>展开</span>
-                    <i class="ti ti-chevron-down"></i>
-                  </a>`;
+    var tags = '';
+    if (progress) {
+      var complete = parseFloat(progress) >= 100;
+      tags += `<span class="sr-progress${complete ? ' sr-progress--done' : ''}" title="进度 ${search_attr(progress)}"><i class="ti ti-${complete ? 'check' : 'arrow-down'}"></i>${search_esc(complete ? '已下载' : progress)}</span>`;
     }
-    if (!mediaItem.tmdbid || mediaItem.tmdbid == '0') {
-      html += `
-                  <a class="ms-1 d-inline-flex align-items-center" title="TMDB匹配" href='javascript:nametest("${torrent.id}")' data-bs-toggle="tooltip">
-                    <i class="ti ti-text-recognition fs-3"></i>
-                  </a>`;
+    labels.forEach(function (label) {
+      tags += `<span class="sr-tag text-purple">${search_esc(label)}</span>`;
+    });
+    effects.forEach(function (effect) {
+      if (labels.indexOf(effect) < 0) {
+        tags += `<span class="sr-tag sr-tag--effect bg-purple text-white">${search_esc(effect)}</span>`;
+      }
+    });
+    if (torrent.video_encode) {
+      tags += `<span class="sr-tag sr-tag--video bg-orange text-white">${search_esc(torrent.video_encode)}</span>`;
     }
-    html += `
-                </div>`;
+    var description = search_description_extra(torrent.description, labels, effects);
+    if (description) {
+      tags += `<span class="sr-note text-secondary" title="${search_attr(description)}">${search_esc(description)}</span>`;
+    }
+    var tags_html = tags ? `<div class="sr-tags">${tags}</div>` : '';
 
-    if (options.extra_html) {
-      html += `
-                </div>
-                <div class="col-auto ms-2 d-none d-md-inline-block">
-                  <a href="javascript:download_search_resource('${torrent.id}')" class="link-secondary" title="下载">
-                    <i class="ti ti-download fs-2"></i>
-                  </a>
-                </div>
-              </div>`;
-      html += options.extra_html;
-      html += `
-              <div class="row gx-2 align-items-center">
-                <div class="col">${drawTorrentExtra(torrent, mediaItem)}</div>
-              </div>`;
+    var action = `<button type="button" class="sr-act" data-search-action="download" aria-label="下载" title="下载"><i class="ti ti-download"></i></button>`;
+
+    var row_class = 'sr-row';
+    if (detail) {
+      row_class += ' search_merged_detail';
     } else {
-      if (!detail) {
-        html += drawTorrentExtra(torrent, mediaItem);
+      row_class += ' search_results_torrent';
+      if (merged) {
+        row_class += ' search_results_merged';
       }
-      html += `
-                </div>
-                <div class="col-auto ms-2 d-none d-md-inline-block">
-                  <a href="javascript:download_search_resource('${torrent.id}')" class="link-secondary" title="下载">
-                    <i class="ti ti-download fs-2"></i>
-                  </a>
-                </div>
-              </div>`;
     }
-    html += `
-            </div>
-          `;
 
-    return html;
+    return `<div class="${row_class}"${meta}${filter_attrs}>
+      ${site_cell}
+      <div class="sr-name">
+        <div class="sr-name-line">${name_html}${nametest}</div>
+        ${tags_html}
+        ${test_slot}
+      </div>
+      ${search_promo_html(promo)}
+      <span class="sr-size font-monospace text-secondary text-nowrap" title="大小 ${search_attr(torrent.size)}">${search_esc(search_size_text(torrent.size))}</span>
+      <span class="sr-seed font-monospace text-nowrap${seeders > 0 ? '' : ' sr-seed--zero'}" title="${seeders > 0 ? '做种 ' + seeders : '无做种'}"><i class="ti ti-arrow-up" aria-hidden="true"></i>${seeders}</span>
+      <span class="sr-date font-monospace text-secondary text-nowrap"${pubdate ? ` title="${search_attr(pubdate)}"` : ''}>${search_esc(pubdate || '—')}</span>
+      <div class="sr-actions">${action}</div>
+    </div>`;
   }
 
-  // 展开/收起合并条目的站点明细
-  function toggle_search_merged(link) {
-    var merged = $(link).closest('.search_results_merged');
-    var details = merged.find('.search_merged_details');
-    var expanded = details.is(':visible');
-    details.slideToggle('fast');
-    $(link).toggleClass('is-open', !expanded);
-    $(link).find('span').text(expanded ? '展开' : '收起');
-  }
+  function search_draw_group(item, group, merged, index) {
+    var info = group.group_info || {};
+    var resolution = info.respix || '未知分辨率';
+    var restype = info.restype || '其他';
+    var frame = info.resource_frame || '';
+    var pix_class = {
+      '2160p': 'text-red',
+      '1080p': 'text-orange',
+      '720p': 'text-green'
+    }[String(info.respix || '').toLowerCase()] || 'text-secondary';
+    var restype_key = String(restype).toLowerCase();
+    var type_class = /rip$/.test(restype_key)
+      ? 'text-purple'
+      : (restype_key.indexOf('blu') >= 0 || restype_key.indexOf('bd') >= 0
+        ? 'text-blue'
+        : (restype_key.indexOf('web') >= 0 ? 'text-cyan' : 'text-secondary'));
+    var type_html = info.is_tc_cam
+      ? '<span class="sr-cam">枪版</span>'
+      : `<span class="sr-spec-type ${type_class}">${search_esc(restype)}</span>`;
+    var total = merged.length;
 
-  function drawTorrentList(mediaItem, seKey, groupKey, groupItem) {
-
-    var html = '';
-    var merged_groups = [];
-    var merged_map = {};
-    $.each(groupItem.group_torrents, function (uniqKey, uniq) {
-      uniq.torrent_list.forEach(torrent => {
-        var key = merge_torrent_key(torrent);
-        if (!merged_map[key]) {
-          merged_map[key] = [];
-          merged_groups.push(merged_map[key]);
-        }
-        merged_map[key].push(torrent);
-      });
-    });
-    var item_index = 0;
-    merged_groups.forEach(list => {
-      var stripe = item_index % 2 === 0;
+    var rows_html = '';
+    merged.forEach(function (list) {
       if (list.length > 1) {
-        var sites = [];
-        var frees = [];
-        var releasegroups = [];
-        var videos = [];
-        var frames = [];
-        list.forEach(item => {
-          if (sites.indexOf(item.site) < 0) {
-            sites.push(item.site);
-          }
-          var free_value = item.uploadvalue.toFixed(1) + ' ' + item.downloadvalue.toFixed(1);
-          if (frees.indexOf(free_value) < 0) {
-            frees.push(free_value);
-          }
-          var releasegroup = item.releasegroup || '未知';
-          if (releasegroups.indexOf(releasegroup) < 0) {
-            releasegroups.push(releasegroup);
-          }
-          if (item.video_encode && videos.indexOf(item.video_encode) < 0) {
-            videos.push(item.video_encode);
-          }
-          if (item.resource_frame && frames.indexOf(item.resource_frame) < 0) {
-            frames.push(item.resource_frame);
-          }
+        rows_html += search_draw_row(list[0], item, { mergedList: list });
+        rows_html += '<div class="search_merged_details">';
+        list.slice(1).forEach(function (torrent) {
+          rows_html += search_draw_row(torrent, item, { detail: true });
         });
-
-        var details_html = '';
-        list.slice(1).forEach(item => {
-          details_html += drawTorrentItem(item, mediaItem, seKey, groupKey, {
-            detail: true
-          });
-        });
-        html += drawTorrentItem(list[0], mediaItem, seKey, groupKey, {
-          count: list.length,
-          stripe: stripe,
-          sites: sites,
-          frees: frees,
-          releasegroups: releasegroups,
-          videos: videos,
-          frames: frames,
-          extra_html: `<div class="search_merged_details mt-1">${details_html}</div>`
-        });
+        rows_html += '</div>';
       } else {
-        html += drawTorrentItem(list[0], mediaItem, seKey, groupKey, { stripe: stripe });
+        rows_html += search_draw_row(list[0], item, {});
       }
-      item_index++;
     });
 
+    return `<section class="sr-group${index === 0 ? ' is-open' : ''}" data-default-open="${index === 0 ? 1 : 0}">
+      <button type="button" class="sr-group-head" data-search-action="toggle-group" aria-expanded="${index === 0 ? 'true' : 'false'}">
+        <span class="sr-spec">
+          <b class="${pix_class}">${search_esc(resolution)}</b>
+          <span class="sr-spec-dot">·</span>
+          ${type_html}
+          ${frame ? `<span class="sr-spec-dot">·</span><span class="sr-frame font-monospace text-green">${search_esc(frame)}</span>` : ''}
+        </span>
+        <span class="sr-group-count"><span class="search_results_group_total">${total}</span> 条</span>
+        <i class="ti ti-chevron-down sr-chev" aria-hidden="true"></i>
+      </button>
+      <div class="sr-group-body">${rows_html}</div>
+    </section>`;
+  }
+
+  function search_draw_seasons(item) {
+    var html = '';
+    var pairs = search_torrent_pairs(item);
+    $.each(pairs, function (_, pair) {
+      var se_key = pair[0];
+      var se_dict = pair[1] || {};
+      var groups_html = '';
+      var season_total = 0;
+      var index = 0;
+      $.each(se_dict, function (group_key, group) {
+        var merged = search_merge_torrents(group);
+        season_total += merged.length;
+        groups_html += search_draw_group(item, group, merged, index);
+        index++;
+      });
+      var is_movie = se_key == 'MOV';
+      var head = is_movie ? '' : `<button type="button" class="sr-season-head" data-search-action="toggle-season" aria-expanded="true">
+        <span class="sr-season-name">${search_esc(se_key)}</span>
+        <span class="sr-season-rule"></span>
+        <span class="sr-season-count">${season_total} 条</span>
+        <i class="ti ti-chevron-down sr-chev" aria-hidden="true"></i>
+      </button>`;
+      html += `<div class="search-season" data-season="${search_attr(se_key)}">
+        ${head}
+        <div class="sr-season-body">${groups_html}</div>
+      </div>`;
+    });
     return html;
   }
 
-  function drawResAccordionCard(title, item) {
+  function search_draw_media(item, media_key, title_key) {
+    var is_generic = search_is_generic(item);
+    var filter_id = 'search_results_filter_' + search_attr(media_key);
+    var filters = search_draw_filters(item);
+    var rail_poster = search_draw_poster(item, 'sr-poster');
+    var reset = `<button type="button" class="btn btn-sm sr-reset" data-search-action="reset" data-key="${search_attr(media_key)}">重置</button>`;
 
-    var html = '';
-    $.each(item.torrent_dict, function (i, pair) {
-
-      var seKey = pair[0];          // 展示和 data-season 保持后端原始值，比如 "S04 E01"
-      var seId = season_id(seKey);  // 元素 id 用，比如 "S04-E01"
-      var seDict = pair[1];  // 真实 value，对应的 dict
-
-      if (seKey != 'MOV') {
-        html += `
-          <a href="javascript:$('#search_se_accordion_${seId}_${item.key}').slideToggle()"
-            class="search_results_season_${item.key}" data-season="${seKey}">
-            <div class="row mt-2">
-              <h3 class="mb-0">
-              <strong>${seKey}</strong>
-              </h3>
+    return `<article class="sr-media" data-search-media="${search_attr(media_key)}">
+      <div class="sr-media-inner">
+        <div class="sr-layout">
+          <aside class="sr-rail">
+            ${rail_poster}
+            <div class="sr-filters" id="${filter_id}" data-search-filter-root="1" data-key="${search_attr(media_key)}">
+              ${filters}
+              ${reset}
             </div>
-          </a>
-          `;
-      }
-
-      html += `
-        <div id="search_se_accordion_${seId}_${item.key}">
-          <div class="accordion mt-2" id="search_results_accordion_${item.key}">`;
-
-      var loopIndex = 0;
-      $.each(seDict, function (group_key, group) {
-        const restype_text = group.group_info.is_tc_cam ? '枪版' : (group.group_info.restype || '其他');
-        html += `
-          <div class="accordion-item" id="search_results_accordion_item_${group_key}_${item.key}_${seId}">
-            <h2 class="accordion-header">
-              <button
-                              class="accordion-button p-2 pb-1 ${loopIndex != 0 ? 'collapsed' : ''}"
-                              type="button"
-                              data-bs-toggle="collapse"
-                              data-bs-target="#search_results_group_${group_key}_${item.key}_${seId}"
-                              aria-expanded="true">
-                              <span class="text-red">${restype_text}</span>
-                                &nbsp;/&nbsp;
-                              <span class="text-orange">${group.group_info.respix || "未知分辨率"}</span>
-                                ${group.group_info.resource_frame ? `&nbsp;/&nbsp;<span class="text-green">${group.group_info.resource_frame}</span>` : ''}
-                                &nbsp;/&nbsp;
-                              <span class="text">共 <span id="search_results_group_total_${group_key}_${item.key}_${seId}"
-                                                       class="search_results_group_total"
-                                                       data-total="${group.group_total}">${group.group_total}</span> 个种子 </span>
-                          </button>
-            </h2>
-            <div id="search_results_group_${group_key}_${item.key}_${seId}"
-                 class="accordion-collapse collapse ${loopIndex == 0 ? 'show' : ''}"
-                 data-bs-parent="#search_results_accordion_${item.key}">
-              <div class="accordion-body px-0 py-1">
-                <div class="card-list-group">
-                  <!-- 种子列表 -->
-                  ${drawTorrentList(item, seKey, group_key, group)}
-                </div>
-              </div>
+          </aside>
+          <div class="sr-main">
+            ${search_draw_head(item, title_key, is_generic, media_key)}
+            <div class="sr-legend" aria-hidden="true">
+              <span>站点</span><span>资源</span><span>促销</span><span class="sr-r">大小</span><span class="sr-r">做种</span><span>日期</span><span></span>
             </div>
-          </div>`
-        loopIndex++;
-      });
+            <div class="sr-groups">${search_draw_seasons(item)}</div>
+            <div class="sr-no-match" hidden>没有符合筛选条件的资源</div>
+          </div>
+        </div>
+      </div>
+    </article>`;
+  }
 
-      html += `</div>
-          </div>`;
+  function search_draw_modal(item, media_key) {
+    var title = item.title || media_key;
+    var filter_id = 'search_results_filter_' + search_attr(media_key) + '_modal';
+    return `<div class="modal modal-blur fade" id="search-filter-modal-${search_attr(media_key)}" tabindex="-1" role="dialog" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+      <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">筛选：${search_esc(title)}</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+          </div>
+          <div class="modal-body">
+            <div class="sr-filters" id="${filter_id}" data-search-filter-root="1" data-key="${search_attr(media_key)}">
+              ${search_draw_filters(item)}
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn" data-search-action="reset" data-key="${search_attr(media_key)}">重置</button>
+            <button type="button" class="btn btn-primary" data-bs-dismiss="modal">完成</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
 
+  function search_article(key) {
+    return $('.sr-media').filter(function () {
+      return $(this).attr('data-search-media') === String(key);
+    });
+  }
+
+  function search_filter_roots(key) {
+    return $('[data-search-filter-root]').filter(function () {
+      return $(this).attr('data-key') === String(key);
+    });
+  }
+
+  function search_selected(key, category) {
+    var values = [];
+    search_filter_roots(key).find(`input[name="filter_${category}"]:checked`).each(function () {
+      values.push($(this).val());
+    });
+    return search_unique(values);
+  }
+
+  function search_attr_match(value, selected) {
+    if (!selected.length) {
+      return true;
+    }
+    var parts = String(value || '').split(',');
+    return selected.some(function (target) {
+      return parts.indexOf(target) >= 0;
+    });
+  }
+
+  function search_set_group_open(group, open) {
+    $(group).toggleClass('is-open', open);
+    $(group).children('.sr-group-head').attr('aria-expanded', open ? 'true' : 'false');
+  }
+
+  function search_set_season_open(season, open) {
+    $(season).toggleClass('is-collapsed', !open);
+    $(season).find('.sr-season-head').attr('aria-expanded', open ? 'true' : 'false');
+  }
+
+  function search_set_merged_open(row, open) {
+    row.toggleClass('is-open', open);
+    row.find('[data-search-action="toggle-merged"]').attr('aria-expanded', open ? 'true' : 'false');
+  }
+
+  function search_toggle_merged(row) {
+    var details = row.next('.search_merged_details');
+    if (!details.children('.search_merged_detail').not('.sr-off').length) {
+      return;
+    }
+    search_set_merged_open(row, !row.hasClass('is-open'));
+  }
+
+  function search_apply_filter(key) {
+    var article = search_article(key);
+    if (!article.length) {
+      return;
+    }
+    var filters = {
+      site: search_selected(key, 'site'),
+      releasegroup: search_selected(key, 'releasegroup'),
+      free: search_selected(key, 'free'),
+      video: search_selected(key, 'video'),
+      resource_frame: search_selected(key, 'resource_frame'),
+      season: search_selected(key, 'season')
+    };
+    var active = Object.keys(filters).some(function (name) {
+      return filters[name].length > 0;
     });
 
-    return html;
+    article.find('.sr-row').each(function () {
+      var row = $(this);
+      var matched = search_attr_match(row.attr('data-site'), filters.site)
+        && search_attr_match(row.attr('data-releasegroup'), filters.releasegroup)
+        && search_attr_match(row.attr('data-free'), filters.free)
+        && search_attr_match(row.attr('data-video'), filters.video)
+        && search_attr_match(row.attr('data-resource-frame'), filters.resource_frame);
+      row.toggleClass('sr-off', !matched);
+    });
+
+    article.find('.search_results_merged').each(function () {
+      var row = $(this);
+      var details = row.next('.search_merged_details');
+      var visible_details = details.children('.search_merged_detail').not('.sr-off').length;
+      var open = active && visible_details > 0 && !row.hasClass('sr-off');
+      search_set_merged_open(row, open);
+    });
+
+    article.find('.sr-group').each(function () {
+      var group = $(this);
+      var count = group.find('.search_results_torrent').not('.sr-off').length;
+      group.find('.search_results_group_total').text(count);
+      group.toggleClass('sr-off', count === 0);
+      if (count) {
+        search_set_group_open(group, active || group.attr('data-default-open') === '1');
+      }
+    });
+
+    article.find('.search-season').each(function () {
+      var season = $(this);
+      var in_season = !filters.season.length
+        || filters.season.indexOf(search_season_token(season.attr('data-season'))) >= 0;
+      var count = 0;
+      season.find('.sr-group').not('.sr-off').each(function () {
+        count += parseInt($(this).find('.search_results_group_total').text(), 10) || 0;
+      });
+      season.find('.sr-season-count').text(count + ' 条');
+      var hidden = !in_season || count === 0;
+      season.toggleClass('sr-off', hidden);
+      if (active && !hidden) {
+        search_set_season_open(season, true);
+      }
+    });
+
+    var visible = article.find('.sr-group').not('.sr-off').length;
+    article.find('.sr-no-match').prop('hidden', !(active && visible === 0));
+  }
+
+  function search_filter_changed(input) {
+    var checkbox = $(input);
+    var root = checkbox.closest('[data-search-filter-root]');
+    var key = root.attr('data-key');
+    var name = checkbox.attr('name');
+    var value = checkbox.val();
+    var checked = checkbox.prop('checked');
+    search_filter_roots(key).find(`input[name="${name}"]`).each(function () {
+      var item = $(this);
+      if (item.val() === value) {
+        item.prop('checked', checked);
+      } else if (checked) {
+        item.prop('checked', false);
+      }
+    });
+    search_apply_filter(key);
+  }
+
+  function search_reset_filter(key) {
+    search_filter_roots(key).find('input[type="checkbox"]').prop('checked', false);
+    search_apply_filter(key);
+  }
+
+  function search_action(element) {
+    var action = element.attr('data-search-action');
+    if (action === 'detail') {
+      navmenu('media_detail', { type: element.attr('data-type'), id: String(element.attr('data-id')) });
+    } else if (action === 'research') {
+      media_search(element.attr('data-id'), element.attr('data-title'), element.attr('data-type'));
+    } else if (action === 'filter-open') {
+      var modal = document.getElementById('search-filter-modal-' + element.attr('data-key'));
+      if (modal) {
+        $(modal).modal('show');
+      }
+    } else if (action === 'reset') {
+      search_reset_filter(element.attr('data-key'));
+    } else if (action === 'toggle-group') {
+      var group = element.closest('.sr-group');
+      search_set_group_open(group, !group.hasClass('is-open'));
+    } else if (action === 'toggle-season') {
+      var season = element.closest('.search-season');
+      search_set_season_open(season, season.hasClass('is-collapsed'));
+    } else if (action === 'toggle-merged') {
+      search_toggle_merged(element.closest('.search_results_merged'));
+    } else if (action === 'download') {
+      var torrent_row = element.closest('.sr-row');
+      var site = torrent_row.attr('data-site-name');
+      show_download_modal(torrent_row.attr('data-torrent-id'), `【${site}】${torrent_row.attr('data-title')}`, site);
+    } else if (action === 'nametest') {
+      var test_row = element.closest('.sr-row');
+      media_name_test(test_row.attr('data-title'), test_row.attr('data-test-id'), null, test_row.attr('data-desc'));
+    }
+  }
+
+  function search_bind_events() {
+    $('#page-body-div, #modal-box').off('.searchpage')
+      .on('click.searchpage', '[data-search-action]', function (event) {
+        event.preventDefault();
+        search_action($(this));
+      })
+      .on('click.searchpage', '.search_results_merged', function (event) {
+        if ($(event.target).closest('[data-search-action], a, button').length) {
+          return;
+        }
+        search_toggle_merged($(this));
+      })
+      .on('change.searchpage', '[data-search-filter-root] input[type="checkbox"]', function () {
+        search_filter_changed(this);
+      });
   }
 
   $(document).ready(function () {
-
-    axios_post("/data/search", {}, function (response) {
-
-      if (response.code === 0 && response.data && response.data.Count > 0) {
-
-        $("#no-data-card").hide();
-        $('#page-body-div').show();
-
-        var data = response.data;        
-        $("#search_count").text(`共搜索到 ${data.Count} 条记录`);
-
-        $.each(data.Results, function (title, item) {
-
-          // 特定资源的搜索结果页(tmdbid有效)
-          var isSpecificMedia = item.tmdbid && item.tmdbid != '0';
-
-          // 主内容
-          var posterCard = drawPoster(item);
-          var seasonCard = drawSeasonFilter(item);
-          var sitesCard = drawFilterLabels(item.key, 'site', item.filter.site);
-          var rGroupCard = drawFilterLabels(item.key, 'releasegroup', item.filter.releasegroup);
-
-          var freeCard = drawFreeFilter(item.key, item.filter.free);
-          var videoCard = drawVideoFilter(item);
-          var resourceFrameCard = drawResourceFrameFilter(item);
-
-          var tmdbLink = item.type == '电影' ? 'https://www.themoviedb.org/movie/' + item.tmdbid : 'https://www.themoviedb.org/tv/' + item.tmdbid
-
-          var displayHtml = $(`
-            <div class="card bg-transparent border-0">
-              <div class="card-body p-1">
-                <div class="row">
-                  <div class="col-2 ps-3 d-none d-md-block" id="search_results_filter_${item.key}" style="max-width: 15rem">
-                    <!-- 图片 -->
-                    ${posterCard}
-                    <!-- 过滤条件 -->
-                    ${seasonCard}
-                    <div class="subheader mb-2 mt-3">站点</div>
-                    <div class="form-selectgroup form-selectgroup-pills">
-                      ${sitesCard}
-                    </div>
-                    <div class="subheader mb-2 mt-3">制作组</div>
-                    <div class="form-selectgroup form-selectgroup-pills">
-                      ${rGroupCard}
-                    </div>
-                    <div class="subheader mb-2 mt-2">促销</div>
-                    <div class="form-selectgroup form-selectgroup-pills">
-                      ${freeCard}
-                    </div>
-                    ${videoCard}
-                    ${resourceFrameCard}
-                    <div class="mt-3">
-                      <button class="btn w-100" onclick="reset_filter(this, '${item.key}')">
-                        重置
-                      </button>
-                    </div>
-                  </div>
-                  <div class="col">
-                    <!-- 标题 -->
-                    <div class="row">
-                      <div class="col d-flex align-items-center justify-content-between">
-                        <h2 class="mb-0">
-                          <strong>${title}</strong>
-                          ${isSpecificMedia ? `
-                          <a class="cursor-pointer" title="查看详情" href="javascript:navmenu('media_detail',{type:'${item.type_key}',id:'${item.tmdbid}'})">
-                            <i class="ti ti-info-circle fs-2 text-blue"></i>
-                          </a>
-                          ` : ''}
-                        </h2>
-                        <div class="d-flex gap-2 d-md-none">
-                          <a class="d-flex align-items-center" title="重新搜索" href='javascript:media_search("${item.tmdbid}", "${title}", "${item.type_key}")'>
-                            <i class="ti ti-search fs-2 text-blue"></i>
-                          </a>
-                          <a class="d-flex align-items-center" title="筛选" href="javascript:show_search_filter_modal('${item.key}')">
-                            <i class="ti ti-filter fs-2 text-blue"></i>
-                          </a>
-                        </div>
-                      </div>
-                    </div>
-                    <!-- 媒体属性 -->
-                    <div class="row mt-2 d-md-none">
-                      ${isSpecificMedia ? `
-                      <div class="col-md">
-                        <div class="list-inline list-inline-dots mb-0 text-muted">
-                          <div class="list-inline-item">
-                            <i class="ti ti-video"></i>
-                            ${item.type}
-                          </div>
-                          <div class="list-inline-item">
-                            <i class="ti ti-star"></i>
-                            ${item.vote}
-                          </div>
-                          <div class="list-inline-item">
-                            <i class="ti ti-info-circle"></i>
-                            <a href="${tmdbLink}" target="_blank">${item.tmdbid}</a>
-                          </div>
-                          ${item.fav == "2" ? `
-                            <div class="list-inline-item">
-                              <i class="ti ti-check text-green"></i>
-                              已入库
-                            </div>
-                            ` : ''}
-                        </div>
-                      </div>
-                      ` : ''}
-                    </div>
-                    <!-- 简介 -->
-                    <div class="text-muted mt-2 d-none d-md-block">
-                      ${item.overview ?? ''}
-                    </div>
-                    <!-- 资源分组 -->
-                    ${drawResAccordionCard(title, item)}
-                  </div>
-                </div>
-              </div>
-            </div>
-            `);
-
-          // 添加展示
-          $("#media_cards").append(displayHtml);
-
-          // 弹窗
-          var modalCard = $(`
-            <div class="modal modal-blur fade" id="search-filter-modal-${item.key}" tabindex="-1" role="dialog" aria-hidden="true"
-                data-bs-backdrop="static" data-bs-keyboard="false">
-              <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
-                <div class="modal-content">
-                  <div class="modal-header">
-                    <h5 class="modal-title">过滤: ${title}</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                  </div>
-                  <div class="modal-body">
-                    <div class="row">
-                      <div class="col" id="search_results_filter_${item.key}_modal">
-                       <!-- 过滤条件 -->
-                      ${drawSeasonFilter(item, true)}
-                      <div class="subheader mb-2 mt-3">站点</div>
-                      <div class="form-selectgroup form-selectgroup-pills">
-                        ${drawFilterLabels(item.key, 'site', item.filter.site, true)}
-                      </div>
-                      <div class="subheader mb-2 mt-3">制作组</div>
-                      <div class="form-selectgroup form-selectgroup-pills">
-                        ${drawFilterLabels(item.key, 'releasegroup', item.filter.releasegroup, true)}
-                      </div>
-                      <div class="subheader mb-2 mt-2">促销</div>
-                      <div class="form-selectgroup form-selectgroup-pills">
-                        ${drawFreeFilter(item.key, item.filter.free, true)}
-                      </div>
-                      ${drawVideoFilter(item, true)}
-                      ${drawResourceFrameFilter(item, true)}
-                      </div>
-                    </div>
-                  </div>
-                  <div class="modal-footer">
-                    <button type="button" class="btn" onclick="reset_filter(this, '${item.key}', true)">重置</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-            `);
-
-          $("#modal-box").append(modalCard);
-
-        });
-
+    axios_post('/data/search', {}, function (response) {
+      if (!document.getElementById('media_cards')) {
         return;
       }
-
+      var data = response && response.data;
+      if (response && response.code === 0 && data && data.Count > 0 && data.Results && Object.keys(data.Results).length) {
+        $('#no-data-card').hide();
+        $('#page-body-div').show();
+        var titles = Object.keys(data.Results).length;
+        $('#search_count').text(`共 ${data.Count} 个种子 · ${titles} 部作品`);
+        $.each(data.Results, function (title_key, item) {
+          $('#media_cards').append(search_draw_media(item, item.key, title_key));
+          $('#modal-box').append(search_draw_modal(item, item.key));
+        });
+        search_bind_events();
+        return;
+      }
       $('#page-body-div').hide();
-      $("#no-data-card").show();
-
+      $('#no-data-card').show();
     });
-
   });
 
 </script>
