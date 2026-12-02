@@ -244,54 +244,122 @@ class Subscribe:
             else:
                 lack = total
             if rssid:
-                self.delete_subscribe(mtype=MediaType.TV, rssid=rssid)
-            code = self.dbhelper.insert_rss_tv(media_info=media_info,
-                                               total=total,
-                                               lack=lack,
-                                               state=state,
-                                               rss_sites=rss_sites,
-                                               search_sites=search_sites,
-                                               over_edition=over_edition,
-                                               filter_restype=filter_restype,
-                                               filter_pix=filter_pix,
-                                               filter_team=filter_team,
-                                               filter_rule=filter_rule,
-                                               filter_include=filter_include,
-                                               filter_exclude=filter_exclude,
-                                               save_path=save_path,
-                                               download_setting=download_setting,
-                                               total_ep=total_ep,
-                                               current_ep=current_ep,
-                                               desc=media_info.overview,
-                                               note=self.gen_rss_note(media_info),
-                                               keyword=keyword)
+                # 编辑订阅：原地更新，保留订阅ID、状态与洗版进度
+                old_rss = self.dbhelper.get_rss_tvs(rssid=rssid)
+                if not old_rss:
+                    return 1, "订阅不存在", media_info
+                rss_season_str = media_info.get_season_string()
+                if self.dbhelper.is_exists_rss_tv(media_info.tmdb_id,
+                                                  rss_season_str,
+                                                  exclude_rid=rssid):
+                    return 9, "订阅已存在", media_info
+                old = old_rss[0]
+                # 季号或集数口径变化时重算总集/缺失集，并清空缺失集记录
+                scope_changed = (str(old.SEASON) != rss_season_str
+                                 or old.TOTAL_EP != total_ep
+                                 or old.CURRENT_EP != current_ep)
+                code = self.dbhelper.update_rss_tv(rid=rssid,
+                                                   media_info=media_info,
+                                                   total=total if scope_changed else None,
+                                                   lack=lack if scope_changed else None,
+                                                   rss_sites=rss_sites,
+                                                   search_sites=search_sites,
+                                                   over_edition=over_edition,
+                                                   filter_restype=filter_restype,
+                                                   filter_pix=filter_pix,
+                                                   filter_team=filter_team,
+                                                   filter_rule=filter_rule,
+                                                   filter_include=filter_include,
+                                                   filter_exclude=filter_exclude,
+                                                   save_path=save_path,
+                                                   download_setting=download_setting,
+                                                   total_ep=total_ep,
+                                                   current_ep=current_ep,
+                                                   desc=media_info.overview,
+                                                   note=self.gen_rss_note(media_info),
+                                                   keyword=keyword)
+                if code is False:
+                    return -1, "更新订阅失败", media_info
+                if code == 0 and scope_changed:
+                    self.dbhelper.delete_rss_tv_episodes(rssid)
+            else:
+                code = self.dbhelper.insert_rss_tv(media_info=media_info,
+                                                   total=total,
+                                                   lack=lack,
+                                                   state=state,
+                                                   rss_sites=rss_sites,
+                                                   search_sites=search_sites,
+                                                   over_edition=over_edition,
+                                                   filter_restype=filter_restype,
+                                                   filter_pix=filter_pix,
+                                                   filter_team=filter_team,
+                                                   filter_rule=filter_rule,
+                                                   filter_include=filter_include,
+                                                   filter_exclude=filter_exclude,
+                                                   save_path=save_path,
+                                                   download_setting=download_setting,
+                                                   total_ep=total_ep,
+                                                   current_ep=current_ep,
+                                                   desc=media_info.overview,
+                                                   note=self.gen_rss_note(media_info),
+                                                   keyword=keyword)
+                if code is False:
+                    code = -1
         else:
             # 电影
             if rssid:
-                self.delete_subscribe(mtype=MediaType.MOVIE, rssid=rssid)
-            code = self.dbhelper.insert_rss_movie(media_info=media_info,
-                                                  state=state,
-                                                  rss_sites=rss_sites,
-                                                  search_sites=search_sites,
-                                                  over_edition=over_edition,
-                                                  tc_cam=tc_cam,
-                                                  filter_restype=filter_restype,
-                                                  filter_pix=filter_pix,
-                                                  filter_team=filter_team,
-                                                  filter_rule=filter_rule,
-                                                  filter_include=filter_include,
-                                                  filter_exclude=filter_exclude,
-                                                  save_path=save_path,
-                                                  download_setting=download_setting,
-                                                  desc=media_info.overview,
-                                                  note=self.gen_rss_note(media_info),
-                                                  keyword=keyword)
+                # 编辑订阅：原地更新，保留订阅ID、状态与洗版进度
+                old_rss = self.dbhelper.get_rss_movies(rssid=rssid)
+                if not old_rss:
+                    return 1, "订阅不存在", media_info
+                if self.dbhelper.is_exists_rss_movie(media_info.tmdb_id, exclude_rid=rssid):
+                    return 9, "订阅已存在", media_info
+                code = self.dbhelper.update_rss_movie(rid=rssid,
+                                                      media_info=media_info,
+                                                      rss_sites=rss_sites,
+                                                      search_sites=search_sites,
+                                                      over_edition=over_edition,
+                                                      tc_cam=tc_cam,
+                                                      filter_restype=filter_restype,
+                                                      filter_pix=filter_pix,
+                                                      filter_team=filter_team,
+                                                      filter_rule=filter_rule,
+                                                      filter_include=filter_include,
+                                                      filter_exclude=filter_exclude,
+                                                      save_path=save_path,
+                                                      download_setting=download_setting,
+                                                      desc=media_info.overview,
+                                                      note=self.gen_rss_note(media_info),
+                                                      keyword=keyword)
+                if code is False:
+                    return -1, "更新订阅失败", media_info
+            else:
+                code = self.dbhelper.insert_rss_movie(media_info=media_info,
+                                                      state=state,
+                                                      rss_sites=rss_sites,
+                                                      search_sites=search_sites,
+                                                      over_edition=over_edition,
+                                                      tc_cam=tc_cam,
+                                                      filter_restype=filter_restype,
+                                                      filter_pix=filter_pix,
+                                                      filter_team=filter_team,
+                                                      filter_rule=filter_rule,
+                                                      filter_include=filter_include,
+                                                      filter_exclude=filter_exclude,
+                                                      save_path=save_path,
+                                                      download_setting=download_setting,
+                                                      desc=media_info.overview,
+                                                      note=self.gen_rss_note(media_info),
+                                                      keyword=keyword)
+                if code is False:
+                    code = -1
 
         if code == 0:
             # 解发事件
             self.eventmanager.send_event(EventType.SubscribeAdd, {
                 "media": media_info.to_dict(),
                 "rssid": rssid,
+                "is_edit": bool(rssid),
                 "rss_sites": rss_sites,
                 "search_sites": search_sites,
                 "over_edition": over_edition,
@@ -796,6 +864,9 @@ class Subscribe:
                         self.update_subscribe_over_edition(rtype=search_result.type,
                                                            rssid=rssid,
                                                            media=search_result)
+                    elif self.switch_tc_cam_to_over_edition(rssid, search_result):
+                        # 枪版尝鲜命中枪版，已转为 4K 洗版，订阅保留
+                        continue
                     else:
                         log.info(f"【Subscribe】电影 {media_info.get_title_string()} 已搜索到资源并发起下载, 订阅任务完成")
                         self.finish_rss_subscribe(rssid=rssid, media=media_info)
@@ -976,6 +1047,25 @@ class Subscribe:
             self.dbhelper.update_rss_movie_state(rssid=rssid, state=state)
         else:
             self.dbhelper.update_rss_tv_state(rssid=rssid, state=state)
+
+    def switch_tc_cam_to_over_edition(self, rssid, media):
+        """
+        枪版尝鲜的电影订阅命中枪版资源时，转为4K洗版订阅，不结束订阅
+        :param rssid: 订阅ID
+        :param media: 命中的资源媒体信息
+        :return: 已转换返回True
+        """
+        if not rssid or not media \
+                or media.type != MediaType.MOVIE \
+                or not media.is_tc_cam():
+            return False
+        rss = self.dbhelper.get_rss_movies(rssid=rssid)
+        if not rss or rss[0].TC_CAM != 1 or rss[0].OVER_EDITION == 1:
+            return False
+        self.dbhelper.update_rss_movie_over_edition(rssid=rssid, filter_pix="4k")
+        self._restore_rss_state_after_search(MediaType.MOVIE, rssid)
+        log.info("【Subscribe】电影 %s 命中枪版资源，转为 4K 洗版订阅", media.get_title_string())
+        return True
 
     def update_subscribe_over_edition(self, rtype, rssid, media):
         """

@@ -150,6 +150,22 @@
     $('#rss-filter-empty').toggle(visible === 0);
   }
 
+  // 用接口返回的单条订阅数据局部刷新卡片
+  function apply_rss_item_update(rssid, type, item) {
+    if (!rss_page_data || !item) {
+      return false;
+    }
+    const group = type === 'MOV' ? rss_page_data.Movies : rss_page_data.Tvs;
+    const $card = $("#rss_card_" + type + "_" + rssid);
+    if (!group || !$card.length) {
+      return false;
+    }
+    group[rssid] = item;
+    $card.replaceWith(generateRssItemHtml(item, rssid, rss_page_data, type));
+    apply_rss_filter();
+    return true;
+  }
+
   // 生成单个RSS项目HTML
   function generateRssItemHtml(item, id, data, type) {
 

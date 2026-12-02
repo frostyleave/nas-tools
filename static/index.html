@@ -717,9 +717,10 @@
               <div class="mb-3">
                 <label class="form-check form-switch">
                   <input class="form-check-input" type="checkbox" id="tc_cam" onchange="sync_rss_edition_mutex()">
-                  <span class="form-check-label">枪版尝鲜 <span class="form-help"
-                      title="允许下载 TC、CAM 等摄录版本，用于正式版本发布前的尝鲜；与洗版互斥，未开启时订阅会排除这类资源"
-                      data-bs-toggle="tooltip">?</span></span>
+                  <span class="form-check-label">枪版尝鲜 
+                    <span class="form-help" data-bs-toggle="tooltip"
+                      title="与洗版互斥；未开启时，订阅会排除 TC、CAM 等摄录版本，开启后，允许下载这类资源；如命中枪版资源，订阅不会结束，会自动转为 4K 洗版继续查找正式版本">?</span>
+                  </span>
                 </label>
               </div>
             </div>

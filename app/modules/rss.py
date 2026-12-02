@@ -589,8 +589,8 @@ class Rss:
                     if left_season:
                         # 更新电视剧缺失剧集
                         __update_tv_rss(item, left_season)
-                    else:
-                        # 删除电视剧订阅
+                    elif not self.subscribe.switch_tc_cam_to_over_edition(item.rssid, item):
+                        # 枪版尝鲜命中枪版时转为 4K 洗版保留订阅，否则完成订阅
                         __finish_rss(item)
             log.info("【Rss】实际下载了 %s 个资源", len(download_items))
         else:

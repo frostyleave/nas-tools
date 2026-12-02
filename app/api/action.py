@@ -1306,62 +1306,43 @@ class WebAction:
                 state = "P"
 
         media_info = None
-        if isinstance(season, list):
-            code = 0
-            msg = ""
-            for sea in season:
-                code, msg, media_info = _subscribe.add_rss_subscribe(mtype=mtype,
-                                                                     name=name,
-                                                                     year=year,
-                                                                     channel=channel,
-                                                                     keyword=keyword,
-                                                                     season=sea,
-                                                                     mediaid=mediaid,
-                                                                     rss_sites=rss_sites,
-                                                                     search_sites=search_sites,
-                                                                     over_edition=over_edition,
-                                                                     tc_cam=tc_cam,
-                                                                     filter_restype=filter_restype,
-                                                                     filter_pix=filter_pix,
-                                                                     filter_team=filter_team,
-                                                                     filter_rule=filter_rule,
-                                                                     filter_include=filter_include,
-                                                                     filter_exclude=filter_exclude,
-                                                                     save_path=save_path,
-                                                                     download_setting=download_setting,
-                                                                     state=state,
-                                                                     rssid=rssid)
-                if code != 0:
-                    break
-        else:
-            code, msg, media_info = _subscribe.add_rss_subscribe(mtype=mtype,
-                                                                 name=name,
-                                                                 year=year,
-                                                                 channel=channel,
-                                                                 keyword=keyword,
-                                                                 season=season,
-                                                                 mediaid=mediaid,
-                                                                 rss_sites=rss_sites,
-                                                                 search_sites=search_sites,
-                                                                 over_edition=over_edition,
-                                                                 tc_cam=tc_cam,
-                                                                 filter_restype=filter_restype,
-                                                                 filter_pix=filter_pix,
-                                                                 filter_team=filter_team,
-                                                                 filter_rule=filter_rule,
-                                                                 filter_include=filter_include,
-                                                                 filter_exclude=filter_exclude,
-                                                                 save_path=save_path,
-                                                                 download_setting=download_setting,
-                                                                 total_ep=total_ep,
-                                                                 current_ep=current_ep,
-                                                                 state=state,
-                                                                 rssid=rssid)
+        code, msg, media_info = _subscribe.add_rss_subscribe(
+            mtype=mtype,
+            name=name,
+            year=year,
+            channel=channel,
+            keyword=keyword,
+            season=season,
+            mediaid=mediaid,
+            rss_sites=rss_sites,
+            search_sites=search_sites,
+            over_edition=over_edition,
+            tc_cam=tc_cam,
+            filter_restype=filter_restype,
+            filter_pix=filter_pix,
+            filter_team=filter_team,
+            filter_rule=filter_rule,
+            filter_include=filter_include,
+            filter_exclude=filter_exclude,
+            save_path=save_path,
+            download_setting=download_setting,
+            total_ep=total_ep,
+            current_ep=current_ep,
+            state=state,
+            rssid=rssid)
         if not rssid and media_info:
             rssid = _subscribe.get_subscribe_id(mtype=mtype,
                                                 title=name,
                                                 tmdbid=media_info.tmdb_id)
-        return {"code": code, "msg": msg, "page": page, "name": name, "rssid": rssid}
+        # 返回单条订阅数据，供前端编辑后局部刷新卡片
+        rss_info = {}
+        if code == 0 and rssid:
+            if mtype == MediaType.MOVIE:
+                rss_info = _subscribe.get_subscribe_movies(rid=rssid)
+            else:
+                rss_info = _subscribe.get_subscribe_tvs(rid=rssid)
+        return {"code": code, "msg": msg, "page": page, "name": name, "rssid": rssid,
+                "data": rss_info.get(str(rssid)) if rss_info else None}
 
     def __re_identification(self, data):
         """

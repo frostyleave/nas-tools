@@ -788,6 +788,7 @@ function sync_rss_edition_mutex() {
 function add_rss_manual() {
 
   const rssid = $("#rss_id").val();
+  const is_edit = !!rssid;
   const mtype = $("#rss_type").val();
   const name = $("#rss_name").val();
   const year = $("#rss_year").val();
@@ -877,7 +878,16 @@ function add_rss_manual() {
   $("#modal-manual-rss").modal("hide");
   axios_post_do("add_rss_media", data, function (ret) {
     if (ret.code === 0) {
-      if (CurrentPageUri.startsWith("tv_rss") || CurrentPageUri.startsWith("movie_rss")) {
+      if (is_edit) {
+        // 编辑订阅后仅局部刷新卡片，找不到卡片时才刷新当前菜单
+        const card_type = (mtype === "MOV" || mtype === "电影") ? "MOV" : "TV";
+        const card_updated = CurrentPageUri === "rss" && ret.data
+          && typeof apply_rss_item_update === "function"
+          && apply_rss_item_update(ret.rssid, card_type, ret.data);
+        if (!card_updated) {
+          window_history_refresh();
+        }
+      } else if (CurrentPageUri.startsWith("tv_rss") || CurrentPageUri.startsWith("movie_rss")) {
         window_history_refresh();
       } else {
         show_rss_success_modal(ret.rssid, mtype, name + " 添加订阅成功！");

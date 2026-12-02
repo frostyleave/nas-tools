@@ -655,14 +655,16 @@ class DbHelper:
         else:
             return 0
 
-    def is_exists_rss_movie(self, tmdbid):
+    def is_exists_rss_movie(self, tmdbid, exclude_rid=None):
         """
-        判断RSS电影是否存在
+        判断RSS电影是否存在，exclude_rid 用于编辑时排除自身
         """
         if not tmdbid:
             return False
-        count = self._db.query(RSSMOVIES).filter(RSSMOVIES.TMDBID == tmdbid).count()
-        return count > 0
+        query = self._db.query(RSSMOVIES).filter(RSSMOVIES.TMDBID == tmdbid)
+        if exclude_rid:
+            query = query.filter(RSSMOVIES.ID != int(exclude_rid))
+        return query.count() > 0
 
     @DbPersist(_db)
     def insert_rss_movie(self, media_info,
@@ -719,6 +721,69 @@ class DbHelper:
             KEYWORD=keyword
         ))
         return 0
+
+    @DbPersist(_db)
+    def update_rss_movie(self, rid, media_info,
+                         rss_sites=None,
+                         search_sites=None,
+                         over_edition=0,
+                         tc_cam=0,
+                         filter_restype=None,
+                         filter_pix=None,
+                         filter_team=None,
+                         filter_rule=None,
+                         filter_include=None,
+                         filter_exclude=None,
+                         save_path=None,
+                         download_setting=-1,
+                         desc=None,
+                         note=None,
+                         keyword=None):
+        """
+        更新RSS电影，保留ID、状态和洗版进度
+        """
+        if not rid or not media_info:
+            return -1
+        if search_sites is None:
+            search_sites = []
+        if rss_sites is None:
+            rss_sites = []
+        self._db.query(RSSMOVIES).filter(RSSMOVIES.ID == int(rid)).update({
+            "NAME": media_info.title,
+            "YEAR": media_info.year,
+            "TMDBID": media_info.tmdb_id,
+            "IMAGE": media_info.get_message_image(),
+            "RSS_SITES": json.dumps(rss_sites),
+            "SEARCH_SITES": json.dumps(search_sites),
+            "OVER_EDITION": over_edition,
+            "TC_CAM": tc_cam,
+            "FILTER_RESTYPE": filter_restype,
+            "FILTER_PIX": filter_pix,
+            "FILTER_RULE": filter_rule,
+            "FILTER_TEAM": filter_team,
+            "FILTER_INCLUDE": filter_include,
+            "FILTER_EXCLUDE": filter_exclude,
+            "SAVE_PATH": save_path,
+            "DOWNLOAD_SETTING": download_setting,
+            "DESC": desc,
+            "NOTE": note,
+            "KEYWORD": keyword
+        })
+        return 0
+
+    @DbPersist(_db)
+    def update_rss_movie_over_edition(self, rid, filter_pix):
+        """
+        电影订阅转为洗版：开启洗版、关闭枪版尝鲜并设置分辨率过滤
+        """
+        if not rid:
+            return
+        self._db.query(RSSMOVIES).filter(RSSMOVIES.ID == int(rid)).update({
+            "OVER_EDITION": 1,
+            "TC_CAM": 0,
+            "FILTER_PIX": filter_pix,
+            "FILTER_ORDER": 0
+        })
 
     @DbPersist(_db)
     def delete_rss_movie(self, title=None, year=None, rssid=None, tmdbid=None):
@@ -835,18 +900,18 @@ class DbHelper:
             }
         )
 
-    def is_exists_rss_tv(self, tmdbid, season=None):
+    def is_exists_rss_tv(self, tmdbid, season=None, exclude_rid=None):
         """
-        判断RSS电视剧是否存在
+        判断RSS电视剧是否存在，exclude_rid 用于编辑时排除自身
         """
         if not tmdbid:
             return False
+        query = self._db.query(RSSTVS).filter(RSSTVS.TMDBID == tmdbid)
         if season:
-            count = self._db.query(RSSTVS).filter(RSSTVS.TMDBID == tmdbid,
-                                                  RSSTVS.SEASON == season).count()
-        else:
-            count = self._db.query(RSSTVS).filter(RSSTVS.TMDBID == tmdbid).count()
-        return count > 0
+            query = query.filter(RSSTVS.SEASON == season)
+        if exclude_rid:
+            query = query.filter(RSSTVS.ID != int(exclude_rid))
+        return query.count() > 0
 
     @DbPersist(_db)
     def insert_rss_tv(self,
@@ -912,6 +977,63 @@ class DbHelper:
             NOTE=note,
             KEYWORD=keyword
         ))
+        return 0
+
+    @DbPersist(_db)
+    def update_rss_tv(self, rid, media_info, total=None, lack=0,
+                      rss_sites=None,
+                      search_sites=None,
+                      over_edition=0,
+                      filter_restype=None,
+                      filter_pix=None,
+                      filter_team=None,
+                      filter_rule=None,
+                      filter_include=None,
+                      filter_exclude=None,
+                      save_path=None,
+                      download_setting=-1,
+                      total_ep=None,
+                      current_ep=None,
+                      desc=None,
+                      note=None,
+                      keyword=None):
+        """
+        更新RSS电视剧，保留ID、状态和洗版进度
+        """
+        if not rid or not media_info:
+            return -1
+        if search_sites is None:
+            search_sites = []
+        if rss_sites is None:
+            rss_sites = []
+        values = {
+            "NAME": media_info.title,
+            "YEAR": media_info.year,
+            "SEASON": media_info.get_season_string(),
+            "TMDBID": media_info.tmdb_id,
+            "IMAGE": media_info.get_message_image(),
+            "RSS_SITES": json.dumps(rss_sites),
+            "SEARCH_SITES": json.dumps(search_sites),
+            "OVER_EDITION": over_edition,
+            "FILTER_RESTYPE": filter_restype,
+            "FILTER_PIX": filter_pix,
+            "FILTER_RULE": filter_rule,
+            "FILTER_TEAM": filter_team,
+            "FILTER_INCLUDE": filter_include,
+            "FILTER_EXCLUDE": filter_exclude,
+            "SAVE_PATH": save_path,
+            "DOWNLOAD_SETTING": download_setting,
+            "TOTAL_EP": total_ep,
+            "CURRENT_EP": current_ep,
+            "DESC": desc,
+            "NOTE": note,
+            "KEYWORD": keyword
+        }
+        # 季号与集数口径未变化时保留现有总集数与缺失集进度
+        if total is not None:
+            values["TOTAL"] = total
+            values["LACK"] = lack
+        self._db.query(RSSTVS).filter(RSSTVS.ID == int(rid)).update(values)
         return 0
 
     @DbPersist(_db)
