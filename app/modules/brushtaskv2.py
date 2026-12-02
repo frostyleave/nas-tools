@@ -1,3 +1,4 @@
+import ast
 import re
 import sys
 import time
@@ -21,11 +22,27 @@ from app.modules.filter import Filter
 from app.sites import SiteConf, SitesManager
 from app.utils import StringUtils, TimeUtils
 from app.utils.commons import singleton
+from app.utils.scheduler_utils import DEFAULT_JOB_DEFAULTS
 from app.utils.types import BrushDeleteType
 from config import Config
 
 # 刷流删除的检查时间间隔
 BRUSH_REMOVE_TORRENTS_INTERVAL = 300
+
+
+def _parse_rule(text: str | None) -> dict:
+    """
+    解析数据库中的刷流规则（以 Python 字典字面量存储）
+    """
+    if not text:
+        return {}
+    try:
+        value = ast.literal_eval(text)
+    except (ValueError, SyntaxError):
+        log.warn(f"【Brush】刷流规则格式有误：{text}")
+        return {}
+    return value if isinstance(value, dict) else {}
+
 
 @singleton
 class BrushTaskV2:
@@ -65,7 +82,9 @@ class BrushTaskV2:
             return
         
         # 启动任务
-        self._scheduler = BackgroundScheduler(timezone=Config().get_timezone(), executors={"default": ThreadPoolExecutor(5)})
+        self._scheduler = BackgroundScheduler(timezone=Config().get_timezone(),
+                                              executors={"default": ThreadPoolExecutor(5)},
+                                              job_defaults=DEFAULT_JOB_DEFAULTS)
         scheduler_jobs = []
         for task in self._brush_tasks.values():
             # 任务状态：Y-正常, S-停止下载新种, N-完全停止
@@ -113,6 +132,8 @@ class BrushTaskV2:
         brushtasks = self.dbhelper.get_brushtasks()
         if not brushtasks:
             return
+        # 一次查询所有任务的总体积
+        totalsizes = self.dbhelper.get_brushtask_totalsizes()
         # 加载任务到内存
         for task in brushtasks:
             site_info = self.sites.get_site(siteid=task.SITE)
@@ -122,7 +143,7 @@ class BrushTaskV2:
             site_url = site_info.strict_url
 
             downloader_info = self.downloader.get_downloader_conf(task.DOWNLOADER)
-            total_size = round(int(self.dbhelper.get_brushtask_totalsize(task.ID)) / (1024 ** 3), 1)
+            total_size = round(totalsizes.get(str(task.ID), 0) / (1024 ** 3), 1)
             self._brush_tasks[str(task.ID)] = {
                 "id": task.ID,
                 "name": task.NAME,
@@ -137,8 +158,8 @@ class BrushTaskV2:
                 "transfer": task.TRANSFER == "Y",
                 "sendmessage": task.SENDMESSAGE == "Y",
                 "free": task.FREELEECH,
-                "rss_rule": eval(task.RSS_RULE),
-                "remove_rule": eval(task.REMOVE_RULE),
+                "rss_rule": _parse_rule(task.RSS_RULE),
+                "remove_rule": _parse_rule(task.REMOVE_RULE),
                 "seed_size": task.SEED_SIZE,
                 "total_size": total_size,
                 "rss_url": task.RSSURL if task.RSSURL else site_info.rssurl,
@@ -153,9 +174,8 @@ class BrushTaskV2:
 
     def get_brushtask_info(self, taskid=None):
         """
-        读取刷流任务列表
+        读取刷流任务列表（任务变更时会由 init_config 重新加载）
         """
-        self.load_brushtasks()
         if taskid:
             return self._brush_tasks.get(str(taskid)) or {}
         else:
@@ -793,7 +813,21 @@ class BrushTaskV2:
                     max_pubdate = min_max_pubdates[1] if len(min_max_pubdates) > 1 else None
 
                     localtz = ZoneInfo(Config().get_timezone())
-                    file_pubdate = pubdate.astimezone(localtz)
+                    # 索引器返回的发布时间是字符串，统一解析为本地时间
+                    if isinstance(pubdate, str):
+                        try:
+                            file_pubdate = datetime.strptime(
+                                StringUtils.parse_time_string(pubdate),
+                                '%Y-%m-%d %H:%M:%S').replace(tzinfo=localtz)
+                        except ValueError:
+                            file_pubdate = None
+                    elif pubdate.tzinfo is None:
+                        file_pubdate = pubdate.replace(tzinfo=localtz)
+                    else:
+                        file_pubdate = pubdate.astimezone(localtz)
+                    if not file_pubdate:
+                        log.debug(f'【Brush】{title} 无法解析发布时间: {pubdate}')
+                        return False
 
                     localnowtime = datetime.now().astimezone(localtz)
                     pudate_hour = int(localnowtime.timestamp() - file_pubdate.timestamp()) / 3600
@@ -812,6 +846,8 @@ class BrushTaskV2:
 
         except Exception as err:
             log.exception('【Brush】检查种子是否符合刷流过滤条件出错: ')
+            # 规则异常时拒绝该种子，避免放过本应过滤的资源
+            return False
 
         return True
 

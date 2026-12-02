@@ -1,5 +1,6 @@
 import asyncio
 import hashlib
+import html
 import ipaddress
 import os
 import re
@@ -10,7 +11,7 @@ from typing import Annotated
 from urllib.parse import unquote, urljoin, urlparse, urlunparse
 
 import aiohttp
-from cachetools import TTLCache
+from cachebox import TTLCache
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
 from starlette.concurrency import run_in_threadpool
@@ -53,8 +54,8 @@ IMAGE_CACHE_MAX_BYTES = 64 * 1024 * 1024
 IMAGE_CACHE_TTL = 24 * 3600
 _image_cache = TTLCache(
     maxsize=IMAGE_CACHE_MAX_BYTES,
-    ttl=IMAGE_CACHE_TTL,
-    getsizeof=lambda item: len(item[0]))
+    global_ttl=IMAGE_CACHE_TTL,
+    getsizeof=lambda key, value: len(value[0]))
 
 
 # ------------------------
@@ -76,12 +77,15 @@ def _build_dir_items(dirs: list[str], show_files: bool) -> list[str]:
     for path in dirs:
         name = os.path.basename(path) or path
         rel_path = path.replace("\\", "/")
-        rel_name = name.replace("\\", "/")
+        # 文件名可能来自下载内容，拼入 HTML 前必须转义
+        rel_name = html.escape(name.replace("\\", "/"))
         if os.path.isdir(path):
-            items.append(f'<li class="directory collapsed"><a rel="{rel_path}/">{rel_name}</a></li>')
+            items.append('<li class="directory collapsed"><a rel="{}">{}</a></li>'.format(
+                html.escape(f"{rel_path}/", quote=True), rel_name))
         elif show_files:
-            ext = os.path.splitext(name)[1][1:]
-            items.append(f'<li class="file ext_{ext}"><a rel="{rel_path}">{rel_name}</a></li>')
+            ext = html.escape(os.path.splitext(name)[1][1:], quote=True)
+            items.append('<li class="file ext_{}"><a rel="{}">{}</a></li>'.format(
+                ext, html.escape(rel_path, quote=True), rel_name))
     return items
 
 
@@ -120,7 +124,7 @@ async def dirlist(request: Request) -> Response:
 
     content = f'<ul class="jqueryFileTree" style="display: none;">{"".join(items)}</ul>'
     if error:
-        content += f"加载路径失败: {error}"
+        content += f"加载路径失败: {html.escape(error)}"
     return Response(content=content, media_type="text/html")
 
 
@@ -202,18 +206,41 @@ def backup() -> Response:
 # ------------------------
 # 通用图片中转 /img
 # ------------------------
+def _get_mediaserver_hosts() -> set[str]:
+    """
+    已配置的媒体服务器主机名，/img 只允许中转这些主机的图片
+    """
+    hosts = set()
+    for node in ("emby", "jellyfin", "plex"):
+        conf = Config().get_config(node) or {}
+        for key in ("host", "play_host"):
+            value = str(conf.get(key) or "").strip()
+            if not value:
+                continue
+            if "://" not in value:
+                value = "http://" + value
+            try:
+                host = urlparse(value).hostname
+            except ValueError:
+                host = None
+            if host:
+                hosts.add(host.lower())
+    return hosts
+
+
 def _is_allowed_image_url(url: str) -> bool:
     """
     校验 /img 的中转目标
 
-    /img 的主要用途是中转 Jellyfin / Emby / Plex 的海报，目标通常是内网或回环地址，
-    因此不能按 IP 段拦截；这里只限制 http/https，避免 file:// 等本地协议被读取。
+    /img 只用于中转媒体服务器的内网海报，目标主机必须是已配置的 Emby/Jellyfin/Plex。
     """
     try:
         parsed = urlparse(url)
     except ValueError:
         return False
-    return parsed.scheme in ("http", "https") and bool(parsed.hostname)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return False
+    return parsed.hostname.lower() in _get_mediaserver_hosts()
 
 
 async def _fetch_image(url: str) -> tuple[bytes | None, int]:
@@ -376,22 +403,14 @@ async def _proxy_site_image(
     """
     校验来源域名后转发图片
 
-    只允许配置过的图片域名，并在转发前做 DNS 解析防止 SSRF。
+    只允许配置过的图片域名，未走代理时在转发前做 DNS 解析防止 SSRF。
     """
     parsed = urlparse(url)
     if parsed.scheme != "https" \
             or not parsed.hostname \
             or not host_re.match(parsed.hostname):
+        log.warn(f"【Security】图片中转拒绝了非白名单地址: {url}")
         raise HTTPException(status_code=400, detail="Invalid url")
-
-    target_url = _force_webp(url) if force_webp else url
-    if not await _is_public_remote_url(target_url):
-        raise HTTPException(status_code=400, detail="Invalid url")
-
-    # 命中缓存时直接返回，避免重复回源
-    cached = _image_cache.get(target_url)
-    if cached:
-        return _image_response(*cached)
 
     proxy = None
     if use_proxy:
@@ -400,6 +419,17 @@ async def _proxy_site_image(
         # aiohttp 只支持 http(s) 代理
         if proxy and not proxy.startswith(("http://", "https://")):
             proxy = None
+
+    target_url = _force_webp(url) if force_webp else url
+    # 走代理时域名由代理解析，本地 DNS 可能被污染或拦截，不能据此拒绝请求
+    if not proxy and not await _is_public_remote_url(target_url):
+        log.warn(f"【Security】图片中转拒绝了非公网地址: {target_url}")
+        raise HTTPException(status_code=400, detail="Invalid url")
+
+    # 命中缓存时直接返回，避免重复回源
+    cached = _image_cache.get(target_url)
+    if cached:
+        return _image_response(*cached)
 
     session = get_async_session()
     headers = {

@@ -29,13 +29,15 @@ from app.modules.media_status import MediaStatusChecker
 from app.utils import JsonUtils
 from app.utils.time_utils import TimeUtils
 from app.utils.types import SearchType
-from log import active_sse_queues, log_buffer
+from log import SSE_CLOSE_SENTINEL, active_sse_queues, log_buffer
 
 # 流式/实时路由
 streaming_router = APIRouter()
 
 # 单条 SSE 事件最多携带的日志条数
 LOG_BATCH_SIZE = 200
+# 单个 SSE 客户端最多积压的日志条数，超出说明客户端已跟不上
+LOG_QUEUE_MAXSIZE = 2000
 
 # SSE 通用响应头:
 # - identity: 避免被 GZipMiddleware 压缩后产生缓冲
@@ -175,8 +177,8 @@ async def stream_logging(request: Request, source: str = ""):
     批量推送/渲染可避免逐条积压, 出现“任务已完成但日志还在滚动”的现象。
     """
 
-    # 创建此客户端专用的队列
-    my_queue: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
+    # 创建此客户端专用的队列，设置上限防止慢客户端无限占用内存
+    my_queue: asyncio.Queue[dict[str, Any]] = asyncio.Queue(maxsize=LOG_QUEUE_MAXSIZE)
 
     def match(log_data: dict[str, Any]) -> bool:
         return bool(log_data) and (not source or log_data.get("source") == source)
@@ -191,11 +193,15 @@ async def stream_logging(request: Request, source: str = ""):
             for log_data in list(log_buffer):
                 if match(log_data):
                     pending[log_data.get("seq")] = log_data
+            closed = False
             while True:
                 try:
                     log_data = my_queue.get_nowait()
                 except asyncio.QueueEmpty:
                     break
+                if log_data is SSE_CLOSE_SENTINEL:
+                    closed = True
+                    continue
                 if match(log_data):
                     pending[log_data.get("seq")] = log_data
 
@@ -204,6 +210,9 @@ async def stream_logging(request: Request, source: str = ""):
                 yield _sse_event(history[i:i + LOG_BATCH_SIZE])
                 # 释放控制权, 防止历史日志过多导致堵塞
                 await asyncio.sleep(0)
+            if closed:
+                # 队列已积压过多被移出广播列表，历史推送完成后关闭连接
+                return
 
             while True:
                 # 进程关闭时主动结束，避免服务端优雅关闭一直等这个连接
@@ -214,16 +223,25 @@ async def stream_logging(request: Request, source: str = ""):
                     log_data = await asyncio.wait_for(my_queue.get(), timeout=1)
                 except TimeoutError:
                     continue
+                # 积压过多已被移出广播列表, 收到结束标记后关闭连接
+                if log_data is SSE_CLOSE_SENTINEL:
+                    break
+                closed = False
                 batch = [log_data] if match(log_data) else []
                 while len(batch) < LOG_BATCH_SIZE:
                     try:
                         log_data = my_queue.get_nowait()
                     except asyncio.QueueEmpty:
                         break
+                    if log_data is SSE_CLOSE_SENTINEL:
+                        closed = True
+                        break
                     if match(log_data):
                         batch.append(log_data)
                 if batch:
                     yield _sse_event(batch)
+                if closed:
+                    break
                 # 仅让出事件循环, 不做限速
                 await asyncio.sleep(0)
 

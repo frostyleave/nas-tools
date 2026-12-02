@@ -666,7 +666,7 @@
     if (!siteid) {
       return;
     }
-    axios_post_do("test_site", { id: siteid }, function (ret) {
+    axios_post_do_async("test_site", { id: siteid }, function (ret) {
       if (ret.code === 0) {
         $(`#sitetest_item${siteid}`).html('<span class="badge bg-green me-1 mb-1">是</span>');
         $(`#sitetest_item${siteid}_time`).html(`<span class="text-green">${ret.time} 毫秒</span>`);
@@ -879,7 +879,7 @@
         </thead>
         <tbody class="fw-bold">
           <tr>
-            <td class="p-0 text-azure">${site.ratio == 0.0 || site.ratio > 10000 ? 'Infinity' : site.ratio.toFixed(2)}</td>
+            <td class="p-0 text-azure">${site.ratio > 10000 ? 'Infinity' : site.ratio.toFixed(2)}</td>
             <td class="p-0 text-indigo">${formatFileSize(site.upload)}</td>
             <td class="p-0 text-purple">${formatFileSize(site.download)}</td>
           </tr>
@@ -894,7 +894,7 @@
         <span title="上传量"><i class="ti ti-arrow-up text-indigo"></i> ${formatFileSize(site.upload)}</span>
         <span class="ms-1" title="下载量"><i class="ti ti-arrow-down text-purple"></i> ${formatFileSize(site.download)}</span>
         <span class="ms-1" title="做种数"><i class="ti ti-seedling text-orange"></i> ${site.seeding}</span>
-        <span class="ms-1" title="分享率"><i class="ti ti-share text-azure"></i> ${site.ratio == 0.0 || site.ratio > 10000 ? 'Infinity' : site.ratio.toFixed(2)}</span>
+        <span class="ms-1" title="分享率"><i class="ti ti-share text-azure"></i> ${site.ratio > 10000 ? 'Infinity' : site.ratio.toFixed(2)}</span>
         <span class="ms-1" title="魔力值"><i class="ti ti-diamond"></i> ${formatNumber(site.bonus)}</span>
       </div>
     `;
@@ -967,8 +967,8 @@
   // 页面加载完成后，使用axios_post请求/data/site接口获取数据并填充页面
   $(document).ready(function () {
 
-    // 监听站点启用-停用
-    $(document).on('change', 'input[name="indexer_sites"]', function () {
+    // 监听站点启用-停用（命名空间 + off，避免重复进入页面时叠加处理器）
+    $(document).off('change.site_indexer').on('change.site_indexer', 'input[name="indexer_sites"]', function () {
 
       var $checkbox = $(this);
       var previousChecked = !this.checked;

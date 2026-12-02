@@ -90,7 +90,7 @@
   <link rel="apple-touch-startup-image" href="../static/img/splash/apple-splash-1136-640.png"
     media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)">
 
-  <link rel="shortcut icon" href="../static/favicon.ico" type="image/x-icon">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' width='32' height='32'%3E%3Crect width='32' height='32' rx='3' fill='%23236cc4'/%3E%3Cpath fill='%23fff' d='M0 4.8h6.2V32H0zM21.2 4.8H27V32h-5.8zM8.3 6.85 27 31.3V32h-5.8L8.3 15.45z'/%3E%3C/svg%3E">
   <link rel="manifest" href="../static/site.webmanifest" crossorigin="use-credentials">
 
   <title>NAStool</title>
@@ -107,7 +107,7 @@
 </head>
 
 <body class="layout-fluid">
-  <div id="login-container" class="d-none d-flex flex-column justify-content-center align-items-center vh-100">
+  <div id="login-container" class="login-container d-none d-flex flex-column justify-content-center align-items-center vh-100">
     <div class="image-desc card card-md border-0 rounded-3" id="image-desc-container" style="display: none;">
       <a class="image-link" href="#" target="_blank" id="image-link">
         <i class="ti ti-link"></i>
@@ -120,7 +120,7 @@
           <div class="card-body">
             <div class="text-center mb-3">
               <h1 class="login_title">
-                <img src="../static/favicon.ico">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' width='32' height='32'%3E%3Crect width='32' height='32' rx='3' fill='%23236cc4'/%3E%3Cpath fill='%23fff' d='M0 4.8h6.2V32H0zM21.2 4.8H27V32h-5.8zM8.3 6.85 27 31.3V32h-5.8L8.3 15.45z'/%3E%3C/svg%3E">
                 <label>nastool</label>
               </h1>
             </div>
@@ -160,7 +160,7 @@
       <div id="loading-tips" style="display: none;">
         <loading-indicator></loading-indicator>
       </div>
-      <div id="page-content" style="display: none;">
+      <div id="page-content" class="page-content" style="display: none;">
       </div>
     </div>
   </div>
@@ -183,7 +183,7 @@
   <button id="scrollToTop" class="scroll-to-top" aria-label="Back to top">
     <i class="ti ti-arrow-big-up-lines"></i>
   </button>
-  <div class="modal fade" id="messageCenterModal" tabindex="-1" aria-labelledby="消息中心" aria-hidden="true">
+  <div class="modal message-center-modal fade" id="messageCenterModal" tabindex="-1" aria-labelledby="消息中心" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
       <div class="modal-content">
         <!-- header -->
@@ -225,7 +225,7 @@
   <!-- 进度框 -->
   <div class="modal modal-blur" id="modal-process" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-md modal-dialog-centered" role="document">
-      <div class="modal-content">
+      <div class="modal-content overflow-hidden">
         <div class="card border-0">
           <div class="progress rounded-0">
             <div class="progress-bar progress-bar-striped progress-bar-animated" id="modal_process_bar" style="width: 0"
@@ -243,7 +243,7 @@
   <!-- 危险确认提示框 -->
   <div class="modal modal-blur fade" id="system-confirm-modal" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-sm modal-dialog-centered" role="document">
-      <div class="modal-content">
+      <div class="modal-content overflow-hidden">
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         <div class="modal-status bg-danger"></div>
         <div class="modal-body text-center py-4">
@@ -273,7 +273,7 @@
   <!-- 成功带后续操作提示框 -->
   <div class="modal modal-blur fade" id="system-success-action-modal" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-sm modal-dialog-centered" role="document">
-      <div class="modal-content">
+      <div class="modal-content overflow-hidden">
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         <div class="modal-status bg-success"></div>
         <div class="modal-body text-center py-4">
@@ -301,7 +301,7 @@
     </div>
   </div>
   <!-- 询问框 -->
-  <div class="modal modal-blur fade" id="system-ask-modal" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal system-ask-modal modal-blur fade" id="system-ask-modal" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-sm modal-dialog-centered" role="document">
       <div class="modal-content">
         <div class="modal-body">
@@ -318,7 +318,7 @@
   <!-- 成功提示 -->
   <div class="modal modal-blur fade" id="system-success-modal" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-sm modal-dialog-centered" role="document">
-      <div class="modal-content">
+      <div class="modal-content overflow-hidden">
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         <div class="modal-status bg-success"></div>
         <div class="modal-body text-center py-4">
@@ -344,7 +344,7 @@
   <!-- 失败提示 -->
   <div class="modal modal-blur fade" id="system-fail-modal" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-sm modal-dialog-centered" role="document">
-      <div class="modal-content">
+      <div class="modal-content overflow-hidden">
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         <div class="modal-status bg-danger"></div>
         <div class="modal-body text-center py-4">
@@ -369,7 +369,7 @@
   <!-- 警告提示 -->
   <div class="modal modal-blur fade" id="system-warning-modal" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-sm modal-dialog-centered" role="document">
-      <div class="modal-content">
+      <div class="modal-content overflow-hidden">
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         <div class="modal-status bg-warning"></div>
         <div class="modal-body text-center py-4">
@@ -706,10 +706,21 @@
             <div class="col-xl-4">
               <div class="mb-3">
                 <label class="form-check form-switch">
-                  <input class="form-check-input" type="checkbox" id="over_edition">
+                  <input class="form-check-input" type="checkbox" id="over_edition" onchange="sync_rss_edition_mutex()">
                   <span class="form-check-label">洗版 <span class="form-help"
                       title="开启洗版后不会检查本地是否已存在，满足订阅条件即会下载；除非匹配了对应的过滤规则中最高优先级的那条规则否则不会删除订阅（未明确过滤规则时使用默认规则），同一优先级的资源只下载一次；多个资源下载后如命名一致，则只会保留文件体积较大的，如需都保留则需要在文件重命名规则中增加相关要素以做区分"
                       data-bs-toggle="tooltip">?</span></span>
+                </label>
+              </div>
+            </div>
+            <div class="col-xl-4" id="rss_tc_cam_div">
+              <div class="mb-3">
+                <label class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="tc_cam" onchange="sync_rss_edition_mutex()">
+                  <span class="form-check-label">枪版尝鲜 
+                    <span class="form-help" data-bs-toggle="tooltip"
+                      title="与洗版互斥；未开启时，订阅会排除 TC、CAM 等摄录版本，开启后，允许下载这类资源；如命中枪版资源，订阅不会结束，会自动转为 4K 洗版继续查找正式版本">?</span>
+                  </span>
                 </label>
               </div>
             </div>

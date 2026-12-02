@@ -131,6 +131,8 @@ class NexusPhpSiteUserInfo(_ISiteUserInfo):
         download_match = re.search(r"[^总子影力]下[载載]量?[:：_<>/a-zA-Z-=\"'\s#;]+([\d,.\s]+[KMGTPI]*B)", html_text,
                                    re.IGNORECASE)
         self.download = StringUtils.num_filesize(download_match.group(1).strip()) if download_match else 0
+        # 命中“上传量/下载量”标签即视为流量区块可读，数值为 0 也属正常结果
+        self.traffic_parsed = bool(upload_match or download_match)
 
         # 分享率
         ratio_match = re.search(r"分享率[:：_<>/a-zA-Z-=\"'\s#;]+([\d,.\s]+)", html_text)
@@ -169,6 +171,8 @@ class NexusPhpSiteUserInfo(_ISiteUserInfo):
 
     def __parse_user_infopanel(self, panel):
 
+        self.traffic_parsed = True
+
         # 分享率
         share_ratio = panel.xpath('.//div[contains(text(), "[分享率]")]/text()')
         share_ratio = self.clean_text_list(share_ratio)
@@ -202,6 +206,8 @@ class NexusPhpSiteUserInfo(_ISiteUserInfo):
             self.bonus = StringUtils.str_float(beans[0].strip())
 
     def __parse_user_pannl(self, panel):
+
+        self.traffic_parsed = True
 
         # 分享率
         share_ratio = panel.xpath('.//svg/title[text()="分享率"]/../following-sibling::a/text()')
@@ -365,6 +371,21 @@ class NexusPhpSiteUserInfo(_ISiteUserInfo):
         if not html:
             return
 
+        # 详情页“传输”区块是上传/下载/分享率的权威来源：
+        # 首页可能混入活动流（如“上传量 10 GB”），或把数值放在标签前、单位拆到其它节点，
+        # 通用正则在整页匹配时容易取错；这里按纯文本重新读取并覆盖
+        text = re.sub(r"[\r\n\t ]+", " ", " ".join(html.itertext()))
+        text = re.sub(r"\s+", " ", text)
+        up_match = re.search(r"(?<!总)(?<!实际)上传量\s*[:：]\s*([\d,.\s]+[KMGTPI]*B)", text, re.IGNORECASE)
+        down_match = re.search(r"(?<!总)(?<!实际)下载量\s*[:：]\s*([\d,.\s]+[KMGTPI]*B)", text, re.IGNORECASE)
+        if up_match and down_match and 0 <= down_match.start() - up_match.end() <= 200:
+            self.upload = StringUtils.num_filesize(up_match.group(1))
+            self.download = StringUtils.num_filesize(down_match.group(1))
+            ratio_match = re.search(r"(?<!总)(?<!实际)分享率\s*[:：]\s*([\d,.]+)", text)
+            if ratio_match:
+                self.ratio = StringUtils.str_float(ratio_match.group(1))
+            self.traffic_parsed = True
+
         # 用户名：部分模板的详情页标题（<h1><span class="nowrap"><b>用户名</b></span></h1>）
         username = html.xpath('//h1//span[contains(@class, "nowrap")]//b//text()')
         if username and username[0].strip():
@@ -410,6 +431,8 @@ class NexusPhpSiteUserInfo(_ISiteUserInfo):
             self.upload = self.__parse_labeled_filesize(html, "上传量")
         if not self.download:
             self.download = self.__parse_labeled_filesize(html, "下载量")
+        if not self.ratio:
+            self.ratio = self.__parse_labeled_ratio(html)
 
         # 做种体积 & 做种数
         # seeding 页面获取不到的话，此处再获取一次
@@ -461,7 +484,8 @@ class NexusPhpSiteUserInfo(_ISiteUserInfo):
         if not self.seeding:
             seeding = html.xpath('.//img[@alt="Torrents seeding"]/following-sibling::text()')
             seeding = self.clean_text_list(seeding)
-            self.seeding = StringUtils.str_int(seeding[0].strip())
+            if seeding:
+                self.seeding = StringUtils.str_int(seeding[0].strip())
         if not self.seeding_size:
             seeding_size_text = html.xpath('//tr/td[text()="做种大小"]/following-sibling::td[1]/text()')
             if seeding_size_text:
@@ -500,6 +524,22 @@ class NexusPhpSiteUserInfo(_ISiteUserInfo):
             if size_match:
                 return StringUtils.num_filesize(size_match.group())
 
+        return 0
+
+    @staticmethod
+    def __parse_labeled_ratio(html):
+        """
+        从“分享率: 2.625（实际分享率：0.138）”中取站点分享率
+
+        数值可能在标签后的文本节点，也可能在紧跟的元素里，取标签所在单元格的完整文本匹配
+        """
+        labels = html.xpath(
+            '//*[self::strong or self::b or self::span][normalize-space(text())="分享率"]'
+        )
+        for label in labels:
+            match = re.search(r"(?<!实际)分享率\s*[:：]\s*([\d,.]+)", label.xpath("string(..)"))
+            if match:
+                return StringUtils.str_float(match.group(1))
         return 0
 
     def extract_seed_info(html_tree):
@@ -647,7 +687,7 @@ class NexusPhpSiteUserInfo(_ISiteUserInfo):
 
     def __fixup_traffic_info(self, html):
         # fixup bonus
-        if not self.bonus:
+        if not self.bonus or self.bonus < 1000:
             bonus_text = html.xpath('//tr/td[text()="魔力值" or text()="猫粮"]/following-sibling::td[1]/text()')
             if bonus_text:
                 self.bonus = StringUtils.str_float(bonus_text[0].strip())

@@ -100,6 +100,8 @@ class SiteSchema(Enum):
     TNode = "TNode"
     MTorrent = "MTorrent"
     YemaPT = "YemaPT"
+    ColaPT = "ColaPT"
+    SpeedApp = "SpeedApp"
 
 
 # 解析器类型
@@ -107,8 +109,11 @@ class Spider(Enum):
     TorrentSpider = ""
     TorrentLeech = "TorrentLeech"
     TNodeSpider = "TNodeSpider"
+    TheRarbg = "TheRarbg"
     MTorrentSpider = "MTorrentSpider"
     YemaSpider = "YemaSpider"
+    ColaPTSpider = "ColaPTSpider"
+    SpeedAppSpider = "SpeedAppSpider"
 
 
 # 可监听事件

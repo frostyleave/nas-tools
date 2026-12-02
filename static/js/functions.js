@@ -28,6 +28,28 @@ let PageLoadedTime = new Date();
 // 基础索引配置ID（站点匹配不到索引器时兜底，禁止修改）
 const BASE_INDEXER_ID = "_nexus_";
 
+// HTML 文本转义：用于把外部数据拼进 innerHTML
+function escape_html(value) {
+  return String(value === undefined || value === null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// 内联事件参数转义：用于双引号属性内、再包一层单引号 JS 字符串的场景
+function escape_js_arg(value) {
+  return String(value === undefined || value === null ? '' : value)
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, "\\'")
+    .replace(/\r?\n/g, ' ')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
 
 /**
  * 公共函数区
@@ -160,9 +182,10 @@ function render_logging(logData) {
 function build_logging_row(logData) {
   let tdstyle = "padding-top: 0.5rem; padding-bottom: 0.5rem";
 
-  let text = logData.text || "";
-  const source = logData.source;
-  const time = logData.time;
+  // 日志内容来自外部，先转义再拼接，避免其中的标签/引号注入页面
+  let text = escape_html(logData.text || "");
+  const source = escape_html(logData.source);
+  const time = escape_html(logData.time);
   const level = logData.level;
 
   let tcolor = '';
@@ -186,7 +209,9 @@ function build_logging_row(logData) {
   }
   if (text.includes("http") || text.includes("magnet")) {
     tstyle = `${tstyle} word-break: break-all;`
-    text = text.replace(/：((?:http|magnet).+?)(?:\s|$)/g, "：<a href='$1' target='_blank'>$1</a>")
+    // 仅识别 http(s) 与 magnet 链接，转义后的内容拼进属性不会有闭合风险
+    text = text.replace(/：((?:https?:\/\/|magnet:\?)[^\s<]+)/g,
+      (match, url) => `：<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`)
   }
 
   return `<tr>
@@ -290,8 +315,8 @@ function connectMessage() {
     get_message('');
   };
   MessageWS.onerror = function (event) {
-    MessageWS.close();
-    MessageWS = undefined;
+    // 交由 ReconnectingWebSocket 自动重连，实例必须保留
+    console.warn('消息服务连接异常，等待自动重连');
   }
 
 }
@@ -330,9 +355,9 @@ function render_message(ret) {
   }
   // 下一次处理
   if (lst_time) {
-    setTimeout(`get_message('${lst_time}')`, 3000);
+    setTimeout(function () { get_message(lst_time); }, 3000);
   } else if (msgs) {
-    setTimeout(`get_message('')`, 3000);
+    setTimeout(function () { get_message(''); }, 3000);
   }
 }
 
@@ -746,10 +771,24 @@ function search_mediainfo_media(tmdbid, title, typestr) {
   media_search(tmdbid, title, typestr);
 }
 
+// 洗版与枪版尝鲜互斥
+function sync_rss_edition_mutex() {
+  const over_edition = $("#over_edition").prop("checked");
+  const tc_cam = $("#tc_cam").prop("checked");
+  if (over_edition) {
+    $("#tc_cam").prop("checked", false);
+  } else if (tc_cam) {
+    $("#over_edition").prop("checked", false);
+  }
+  $("#tc_cam").prop("disabled", over_edition);
+  $("#over_edition").prop("disabled", tc_cam && !over_edition);
+}
+
 // 新增订阅
 function add_rss_manual() {
 
   const rssid = $("#rss_id").val();
+  const is_edit = !!rssid;
   const mtype = $("#rss_type").val();
   const name = $("#rss_name").val();
   const year = $("#rss_year").val();
@@ -757,6 +796,7 @@ function add_rss_manual() {
   const season = $("#rss_season").val();
   const mediaid = $("#rss_tmdbid").val();
   const over_edition = $("#over_edition").prop("checked");
+  const tc_cam = $("#tc_cam").prop("checked");
   const filter_restype = $("#rss_restype").val();
   const filter_pix = $("#rss_pix").val();
   const filter_team = $("#rss_team").val();
@@ -827,6 +867,7 @@ function add_rss_manual() {
       "season": season,
       "mediaid": mediaid,
       "over_edition": over_edition,
+      "tc_cam": tc_cam,
       "total_ep": total_ep,
       "current_ep": current_ep,
       "rssid": rssid,
@@ -837,7 +878,16 @@ function add_rss_manual() {
   $("#modal-manual-rss").modal("hide");
   axios_post_do("add_rss_media", data, function (ret) {
     if (ret.code === 0) {
-      if (CurrentPageUri.startsWith("tv_rss") || CurrentPageUri.startsWith("movie_rss")) {
+      if (is_edit) {
+        // 编辑订阅后仅局部刷新卡片，找不到卡片时才刷新当前菜单
+        const card_type = (mtype === "MOV" || mtype === "电影") ? "MOV" : "TV";
+        const card_updated = CurrentPageUri === "rss" && ret.data
+          && typeof apply_rss_item_update === "function"
+          && apply_rss_item_update(ret.rssid, card_type, ret.data);
+        if (!card_updated) {
+          window_history_refresh();
+        }
+      } else if (CurrentPageUri.startsWith("tv_rss") || CurrentPageUri.startsWith("movie_rss")) {
         window_history_refresh();
       } else {
         show_rss_success_modal(ret.rssid, mtype, name + " 添加订阅成功！");
@@ -947,9 +997,12 @@ function show_add_rss_media_modal(mtype, tmdbid, rss_name, rss_year, rss_season=
   $("#rss_keyword").val("");
   $("#rss_tmdbid").val(tmdbid || '');
   $("#over_edition").prop("checked", false);
+  $("#tc_cam").prop("checked", false);
+  $("#rss_tc_cam_div").toggle(mtype === "MOV");
   $("#rss_season").val("");
   $("#rss_total_ep").val("");
   $("#rss_current_ep").val("");
+  sync_rss_edition_mutex();
 
   if (mtype === "TV") {
     $("#rss_type").val("TV");
@@ -981,6 +1034,7 @@ function show_add_rss_media_modal(mtype, tmdbid, rss_name, rss_year, rss_season=
       $("#rss_exclude").val(rss_setting.exclude || '');
       $("#rss_download_setting").val(rss_setting.download_setting || '');
       $("#over_edition").prop("checked", String(rss_setting.over_edition) === "1");
+      sync_rss_edition_mutex();
       refresh_savepath_select('rss_save_path', false, rss_setting.download_setting || '');
       check_manual_input_path("rss_save_path", "rss_save_path_manual", "");
       // 空列表表示不启用该渠道，按实际选中的站点回显
@@ -999,6 +1053,8 @@ function show_add_rss_media_modal(mtype, tmdbid, rss_name, rss_year, rss_season=
       $("#rss_save_path_manual").val('');
       $("#rss_download_setting").val('');
       $("#over_edition").prop("checked", false);
+      $("#tc_cam").prop("checked", false);
+      sync_rss_edition_mutex();
       select_SelectALL(false, "rss_sites");
       select_SelectALL(false, "search_sites");
     }
@@ -1028,6 +1084,7 @@ function show_edit_rss_media_modal(rssid, type) {
   $("#rss_type").val(type);
   const is_tv = type === "TV" || type === "电视剧";
   $("#rss_modal_title").text("编辑订阅-" + (is_tv ? "电视剧" : "电影"));
+  $("#rss_tc_cam_div").toggle(!is_tv);
 
   // 刷新下拉框，站点列表渲染完成后才能回显选中的站点
   const sites_ready = refresh_rss_download_setting_dirs();
@@ -1067,6 +1124,8 @@ function show_edit_rss_media_modal(rssid, type) {
       } else {
         $("#over_edition").prop("checked", false);
       }
+      $("#tc_cam").prop("checked", !!ret.detail.tc_cam);
+      sync_rss_edition_mutex();
       $("#rss_restype").val(ret.detail.filter_restype);
       $("#rss_pix").val(ret.detail.filter_pix);
       $("#rss_team").val(ret.detail.filter_team);
@@ -1452,6 +1511,15 @@ function openFileBrowser(el, root, filter, on_folders, on_files, close_on_select
   // Add a new span and load fileTree
   p.after("<div id='fileTree" + r + "' class='fileTree card shadow-sm' style='z-index: 99999;'></div>");
   const ft = $('#fileTree' + r);
+  // 关闭时同时解绑全局监听，避免每打开一次就残留一个 document 处理器
+  const closeNs = 'mouseup.fileTree' + r;
+  const closeTree = function () {
+    $(document).off(closeNs);
+    p.off('keydown.fileTree');
+    ft.slideUp('fast', function () {
+      ft.remove();
+    });
+  };
   ft.fileTree({
     script: 'dirlist',
     root: root,
@@ -1463,9 +1531,7 @@ function openFileBrowser(el, root, filter, on_folders, on_files, close_on_select
         p.val(file);
         p.trigger('change');
         if (close_on_select) {
-          ft.slideUp('fast', function () {
-            ft.remove();
-          });
+          closeTree();
         }
       }
     },
@@ -1474,27 +1540,21 @@ function openFileBrowser(el, root, filter, on_folders, on_files, close_on_select
         p.val(folder);
         p.trigger('change');
         if (close_on_select) {
-          $(ft).slideUp('fast', function () {
-            $(ft).remove();
-          });
+          closeTree();
         }
       }
     });
   // Format fileTree according to parent position, height and width
   ft.css({ 'left': p.position().left, 'top': (p.position().top + p.outerHeight()), 'width': (p.parent().width()) });
   // close if click elsewhere
-  $(document).mouseup(function (e) {
+  $(document).on(closeNs, function (e) {
     if (!ft.is(e.target) && ft.has(e.target).length === 0) {
-      ft.slideUp('fast', function () {
-        $(ft).remove();
-      });
+      closeTree();
     }
   });
   // close if parent changed
-  p.bind("keydown", function () {
-    ft.slideUp('fast', function () {
-      $(ft).remove();
-    });
+  p.off('keydown.fileTree').on('keydown.fileTree', function () {
+    closeTree();
   });
   // Open fileTree
   ft.slideDown('fast');
@@ -1953,16 +2013,25 @@ function theme_toggle(element) {
 // 主题设置
 function applyTheme(targetTheme) {
 
-  // 先移除旧的 class
-  document.body.classList.remove("theme-dark", "theme-light");
-  // 加上新的 class
-  document.body.classList.add("theme-" + targetTheme);
-  // 保存到 localStorage
-  localStorage.setItem("theme", targetTheme);
-  // 绑定
-  document.documentElement.setAttribute('data-bs-theme', targetTheme);
+  const theme = ["light", "dark", "midnight"].includes(targetTheme) ? targetTheme : "light";
+  // 午夜紫基于暗色主题，需同时挂上 theme-dark，复用既有的暗色样式规则
+  const bsTheme = theme === "midnight" ? "dark" : theme;
 
-  $("html").attr("data-bs-theme", targetTheme);
+  document.body.classList.remove("theme-dark", "theme-light", "theme-midnight");
+  document.body.classList.add("theme-" + theme);
+  if (theme === "midnight") {
+    document.body.classList.add("theme-dark");
+  }
+
+  document.documentElement.classList.remove("theme-dark", "theme-light", "theme-midnight");
+  document.documentElement.classList.add("theme-" + theme);
+
+  // 保存到 localStorage
+  localStorage.setItem("theme", theme);
+  // 绑定
+  document.documentElement.setAttribute('data-bs-theme', bsTheme);
+
+  $("html").attr("data-bs-theme", bsTheme);
 
 }
 

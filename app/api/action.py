@@ -1,19 +1,18 @@
 import base64
 import copy
-import datetime
 import inspect
 import json
 import os.path
 import re
 import threading
 import time
-from typing import Annotated, ClassVar
+from pathlib import Path
+from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Body, Depends
 
 import log
 from app.conf import ModuleConf, SystemConfig
-from app.core.cmd_handler import CommandHandler
 from app.core.initializer import diff_config, reload_config
 from app.core.jobcenter import JobCenter
 from app.core.runtime_state import BOOT_ID
@@ -27,7 +26,13 @@ from app.media.meta import MetaInfo
 from app.mediaserver import MediaServer
 from app.message import MessageService
 from app.middleware.security import CurrentUser, get_current_user
-from app.models.user import LEVEL_OPERATOR, User, UserManager
+from app.models.user import (
+    LEVEL_OPERATOR,
+    LEVEL_SYSADMIN,
+    LEVEL_USER,
+    User,
+    UserManager,
+)
 from app.modules.brushtaskv2 import BrushTaskV2 as BrushTask
 from app.modules.filetransfer import FileTransfer
 from app.modules.filter import Filter
@@ -46,7 +51,6 @@ from app.utils import (
     JsonUtils,
     MediaUtils,
     PathUtils,
-    RequestUtils,
     StringUtils,
     SystemUtils,
 )
@@ -65,6 +69,156 @@ from config import Config
 
 # action接口路由
 action_router = APIRouter(dependencies=[Depends(get_current_user)])
+
+# 各命令允许的最低用户等级，未列出的命令按管理员处理
+ACTION_MIN_LEVEL = {
+    # 普通用户：首页、搜索、订阅、媒体详情等页面
+    "logout": LEVEL_USER,
+    "change_password": LEVEL_USER,
+    "get_transfer_statistics": LEVEL_USER,
+    "mediasync_state": LEVEL_USER,
+    "start_mediasync": LEVEL_USER,
+    "get_recommend": LEVEL_USER,
+    "media_info": LEVEL_USER,
+    "media_brief_info": LEVEL_USER,
+    "media_extra_info": LEVEL_USER,
+    "media_person": LEVEL_USER,
+    "get_season_episodes": LEVEL_USER,
+    "movie_calendar_data": LEVEL_USER,
+    "tv_calendar_data": LEVEL_USER,
+    "get_default_rss_setting": LEVEL_USER,
+    "set_rss_state": LEVEL_USER,
+    "add_rss_media": LEVEL_USER,
+    "remove_rss_media": LEVEL_USER,
+    "refresh_rss": LEVEL_USER,
+    "rss_detail": LEVEL_USER,
+    "get_tvseason_list": LEVEL_USER,
+    "get_filterrules": LEVEL_USER,
+    "get_sites": LEVEL_USER,
+    "get_indexers": LEVEL_USER,
+    "get_download_dirs": LEVEL_USER,
+    "get_download_setting": LEVEL_USER,
+    "name_test": LEVEL_USER,
+    "search_media_infos": LEVEL_USER,
+    "download": LEVEL_USER,
+    "download_link": LEVEL_USER,
+    "get_userrss_task": LEVEL_USER,
+    "update_userrss_task": LEVEL_USER,
+    "delete_userrss_task": LEVEL_USER,
+    "check_userrss_task": LEVEL_USER,
+    "run_userrss": LEVEL_USER,
+    "list_rss_articles": LEVEL_USER,
+    "list_rss_history": LEVEL_USER,
+    "rss_article_test": LEVEL_USER,
+    "rss_articles_check": LEVEL_USER,
+    "rss_articles_download": LEVEL_USER,
+    # 管理员：下载、文件、站点统计、刷流、删种等页面
+    "download_torrent": LEVEL_OPERATOR,
+    "pt_start": LEVEL_OPERATOR,
+    "pt_stop": LEVEL_OPERATOR,
+    "pt_remove": LEVEL_OPERATOR,
+    "pt_info": LEVEL_OPERATOR,
+    "get_downloaders": LEVEL_OPERATOR,
+    "update_downloader": LEVEL_OPERATOR,
+    "del_downloader": LEVEL_OPERATOR,
+    "check_downloader": LEVEL_OPERATOR,
+    "test_downloader": LEVEL_OPERATOR,
+    "update_download_setting": LEVEL_OPERATOR,
+    "delete_download_setting": LEVEL_OPERATOR,
+    "get_site": LEVEL_OPERATOR,
+    "del_unknown_path": LEVEL_OPERATOR,
+    "rename": LEVEL_OPERATOR,
+    "rename_udf": LEVEL_OPERATOR,
+    "re_identification": LEVEL_OPERATOR,
+    "delete_history": LEVEL_OPERATOR,
+    "get_sub_path": LEVEL_OPERATOR,
+    "download_subtitle": LEVEL_OPERATOR,
+    "find_hardlinks": LEVEL_OPERATOR,
+    "media_path_scrap": LEVEL_OPERATOR,
+    "get_site_activity": LEVEL_OPERATOR,
+    "get_site_history": LEVEL_OPERATOR,
+    "get_site_seeding_info": LEVEL_OPERATOR,
+    "get_site_statistic_sites": LEVEL_OPERATOR,
+    "save_site_statistic_sites": LEVEL_OPERATOR,
+    "delete_tmdb_cache": LEVEL_OPERATOR,
+    "clear_tmdb_cache": LEVEL_OPERATOR,
+    "modify_tmdb_cache": LEVEL_OPERATOR,
+    "add_brushtask": LEVEL_OPERATOR,
+    "del_brushtask": LEVEL_OPERATOR,
+    "brushtask_detail": LEVEL_OPERATOR,
+    "update_brushtask_state": LEVEL_OPERATOR,
+    "run_brushtask": LEVEL_OPERATOR,
+    "list_brushtask_torrents": LEVEL_OPERATOR,
+    "add_custom_word_group": LEVEL_OPERATOR,
+    "delete_custom_word_group": LEVEL_OPERATOR,
+    "add_or_edit_custom_word": LEVEL_OPERATOR,
+    "get_custom_word": LEVEL_OPERATOR,
+    "delete_custom_words": LEVEL_OPERATOR,
+    "check_custom_words": LEVEL_OPERATOR,
+    "export_custom_words": LEVEL_OPERATOR,
+    "analyse_import_custom_words_code": LEVEL_OPERATOR,
+    "import_custom_words": LEVEL_OPERATOR,
+    "re_rss_history": LEVEL_OPERATOR,
+    "delete_rss_history": LEVEL_OPERATOR,
+    "get_rssparser": LEVEL_OPERATOR,
+    "delete_rssparser": LEVEL_OPERATOR,
+    "update_rssparser": LEVEL_OPERATOR,
+    "update_torrent_remove_task": LEVEL_OPERATOR,
+    "get_torrent_remove_task": LEVEL_OPERATOR,
+    "delete_torrent_remove_task": LEVEL_OPERATOR,
+    "get_remove_torrents": LEVEL_OPERATOR,
+    "auto_remove_torrents": LEVEL_OPERATOR,
+    "get_plugin_apps": LEVEL_OPERATOR,
+    "get_plugin_page": LEVEL_OPERATOR,
+    # 系统管理员：站点维护、媒体库、通知、目录同步、过滤、系统服务等页面
+    "update_site": LEVEL_SYSADMIN,
+    "del_site": LEVEL_SYSADMIN,
+    "get_indexer": LEVEL_SYSADMIN,
+    "add_indexer": LEVEL_SYSADMIN,
+    "update_indexer": LEVEL_SYSADMIN,
+    "delete_indexer": LEVEL_SYSADMIN,
+    "set_user_indexer_sites": LEVEL_SYSADMIN,
+    "get_message_client": LEVEL_SYSADMIN,
+    "update_message_client": LEVEL_SYSADMIN,
+    "delete_message_client": LEVEL_SYSADMIN,
+    "check_message_client": LEVEL_SYSADMIN,
+    "test_message_client": LEVEL_SYSADMIN,
+    "send_custom_message": LEVEL_SYSADMIN,
+    "add_or_edit_sync_path": LEVEL_SYSADMIN,
+    "get_sync_path": LEVEL_SYSADMIN,
+    "delete_sync_path": LEVEL_SYSADMIN,
+    "check_sync_path": LEVEL_SYSADMIN,
+    "add_filtergroup": LEVEL_SYSADMIN,
+    "restore_filtergroup": LEVEL_SYSADMIN,
+    "set_default_filtergroup": LEVEL_SYSADMIN,
+    "del_filtergroup": LEVEL_SYSADMIN,
+    "add_filterrule": LEVEL_SYSADMIN,
+    "del_filterrule": LEVEL_SYSADMIN,
+    "filterrule_detail": LEVEL_SYSADMIN,
+    "share_filtergroup": LEVEL_SYSADMIN,
+    "import_filtergroup": LEVEL_SYSADMIN,
+    "get_category_config": LEVEL_SYSADMIN,
+    "update_category_config": LEVEL_SYSADMIN,
+    "update_directory": LEVEL_SYSADMIN,
+    "sch": LEVEL_SYSADMIN,
+    "rule_test": LEVEL_SYSADMIN,
+    "truncate_blacklist": LEVEL_SYSADMIN,
+    "truncate_rsshistory": LEVEL_SYSADMIN,
+    "get_system_processes": LEVEL_SYSADMIN,
+    "get_jobs": LEVEL_SYSADMIN,
+    "run_directory_sync": LEVEL_SYSADMIN,
+    # set_system_config 的 key 另行校验
+    "set_system_config": LEVEL_USER,
+}
+
+# set_system_config 各配置键允许的最低用户等级，未列出的按系统管理员处理
+SYS_CONFIG_MIN_LEVEL = {
+    "SyncLibrary": LEVEL_USER,
+    "DefaultRssSettingMOV": LEVEL_USER,
+    "DefaultRssSettingTV": LEVEL_USER,
+    "DefaultDownloadSetting": LEVEL_OPERATOR,
+    "DefaultDownloader": LEVEL_OPERATOR,
+}
 
 # 事件响应
 @action_router.post("/do")
@@ -175,14 +329,13 @@ def search_rss(background_tasks: BackgroundTasks, data: Annotated[dict, Body(...
         log.exception("处理/search_rss请求出错")
         return {"code": -1, "msg": str(e)}
 
+
 class WebAction:
     
     _actions: dict
     _current_user : User | None = None
     _douBan = DouBan()
     _background_tasks : BackgroundTasks | None = None
-    _pt_depiler_version_cache: ClassVar[dict] = {"expire": 0.0, "version": None}
-    _PT_DEPILER_VERSION_TTL: ClassVar[int] = 600
 
     def __init__(self, current_user:User | None=None, background_tasks:BackgroundTasks | None=None):
         # WEB请求响应
@@ -212,7 +365,6 @@ class WebAction:
             "add_rss_media": self.__add_rss_media,
             "re_identification": self.__re_identification,
             "media_info": self.__media_info,
-            "test_mediaserver": self.__test_mediaserver,
             "change_password": self.__change_password,
             "refresh_rss": self.__refresh_rss,
             "set_rss_state": self.__set_rss_state,
@@ -229,7 +381,6 @@ class WebAction:
             "update_brushtask_state": self.__update_brushtask_state,
             "name_test": self.__name_test,
             "rule_test": self.__rule_test,
-            "net_test": self.__net_test,
             "add_filtergroup": self.__add_filtergroup,
             "restore_filtergroup": self.__restore_filtergroup,
             "set_default_filtergroup": self.__set_default_filtergroup,
@@ -238,7 +389,6 @@ class WebAction:
             "del_filterrule": self.__del_filterrule,
             "filterrule_detail": self.__filterrule_detail,
             "get_site_activity": self.__get_site_activity,
-            "get_activity_log": self.__get_activity_log,
             "get_site_history": self.__get_site_history,
             "get_recommend": self.__get_recommend,
             "batch_get_media_exists_info": self.__batch_get_media_exists_info,
@@ -279,8 +429,6 @@ class WebAction:
             "get_transfer_statistics": self.__get_transfer_statistics,
             "search_media_infos": self.__search_media_infos,
             "get_filterrules": self.__get_filterrules,
-            "get_downloading": self.__get_downloading,
-            "test_site": self.__test_site,
             "get_sub_path": self.__get_sub_path,
             "download_subtitle": self.__download_subtitle,
             "get_download_setting": self.__get_download_setting,
@@ -330,8 +478,6 @@ class WebAction:
             "update_category_config": self.__update_category_config,
             "get_category_config": self.__get_category_config,
             "get_system_processes": self.__get_system_processes,
-            "refresh_pt_statistics": self.__refresh_pt_statistics,
-            "pt_depiler_version": self.__pt_depiler_version,
             "get_jobs": self.__get_jobs
         }
         # 用户绑定
@@ -346,10 +492,17 @@ class WebAction:
         func = self._actions.get(cmd)
         if not func:
             return {"code": -1, "msg": "无效请求！"}
-        elif inspect.signature(func).parameters:
+        level = self._current_user.level if self._current_user else 0
+        if level < ACTION_MIN_LEVEL.get(cmd, LEVEL_OPERATOR):
+            log.warn(f"用户{getattr(self._current_user, 'username', '')}无权执行命令: {cmd}")
+            return {"code": -1, "msg": "权限不足！"}
+        if cmd == "set_system_config":
+            key = (data or {}).get("key")
+            if level < SYS_CONFIG_MIN_LEVEL.get(key, LEVEL_SYSADMIN):
+                return {"code": -1, "msg": "权限不足！"}
+        if inspect.signature(func).parameters:
             return func(data)
-        else:
-            return func()
+        return func()
 
     def set_config_directory(self, cfg, oper, cfg_key, cfg_value, update_value=None):
         """
@@ -500,8 +653,15 @@ class WebAction:
         for file_item in files:
             if not file_item:
                 continue
-            file_name = file_item.get("upload", {}).get("filename")
-            file_path = os.path.join(Config().get_temp_path(), file_name)
+            raw_name = (file_item.get("upload") or {}).get("filename") or ""
+            file_name = PathUtils.safe_filename(raw_name)
+            if not file_name:
+                return {"code": -1, "msg": "非法的种子文件名"}
+            temp_path = Path(Config().get_temp_path()).resolve()
+            file_path = (temp_path / file_name).resolve()
+            if not PathUtils.is_within_dir(file_path, temp_path) or file_path.parent != temp_path:
+                return {"code": -1, "msg": "非法的种子文件名"}
+            file_path = str(file_path)
             media_info = MediaService().get_media_info(title=file_name)
             if media_info:
                 media_info.site = "WEB"
@@ -551,7 +711,7 @@ class WebAction:
         开始下载
         """
         tid = data.get("id")
-        if id:
+        if tid:
             Downloader().start_torrents(ids=tid)
         return {"retcode": 0, "id": tid}
 
@@ -560,7 +720,7 @@ class WebAction:
         停止下载
         """
         tid = data.get("id")
-        if id:
+        if tid:
             Downloader().stop_torrents(ids=tid)
         return {"retcode": 0, "id": tid}
 
@@ -569,7 +729,7 @@ class WebAction:
         删除下载
         """
         tid = data.get("id")
-        if id:
+        if tid:
             Downloader().delete_torrents(ids=tid, delete_file=True)
         return {"retcode": 0, "id": tid}
 
@@ -905,9 +1065,10 @@ class WebAction:
         site_free = False
         site_2xfree = False
         site_hr = False
+        ret = None
         if tid:
             ret = SitesManager().get_site(siteid=tid)
-            if ret.rssurl:
+            if ret and ret.rssurl:
                 site_attr = SiteConf().get_grap_conf(ret.rssurl)
                 if site_attr.get("FREE"):
                     site_free = True
@@ -915,8 +1076,22 @@ class WebAction:
                     site_2xfree = True
                 if site_attr.get("HR"):
                     site_hr = True
-        else:
-            ret = []
+        if ret:
+            if not self._current_user or self._current_user.level < LEVEL_SYSADMIN:
+                # 普通管理员只需要站点基础信息，凭据仅下发给系统管理员
+                ret = {
+                    "id": ret.id,
+                    "name": ret.name,
+                    "rule": ret.rule,
+                    "download_setting": ret.download_setting,
+                    "proxy": ret.proxy,
+                    "parse": ret.parse_detail,
+                    "unread_msg_notify": ret.unread_msg_notify,
+                }
+            else:
+                # 前端使用 parse 字段，模型里对应 parse_detail
+                ret = ret.model_dump()
+                ret["parse"] = ret.get("parse_detail")
         return {"code": 0, "site": ret, "site_free": site_free, "site_2xfree": site_2xfree, "site_hr": site_hr}
 
     def __get_sites(self, data):
@@ -926,13 +1101,7 @@ class WebAction:
         rss = bool(data.get("rss"))
         brush = bool(data.get("brush"))
         statistic = bool(data.get("statistic"))
-        basic = bool(data.get("basic"))
-        if basic:
-            sites = SitesManager().get_site_dict(rss=rss,
-                                                 brush=brush,
-                                                 statistic=statistic)
-        else:
-            sites = SitesManager().get_sites(rss=rss,
+        sites = SitesManager().get_site_dict(rss=rss,
                                              brush=brush,
                                              statistic=statistic)
         return {"code": 0, "sites": sites}
@@ -1113,6 +1282,7 @@ class WebAction:
         rss_sites = data.get("rss_sites")
         search_sites = data.get("search_sites")
         over_edition = data.get("over_edition")
+        tc_cam = data.get("tc_cam")
         filter_restype = data.get("filter_restype")
         filter_pix = data.get("filter_pix")
         filter_team = data.get("filter_team")
@@ -1136,60 +1306,43 @@ class WebAction:
                 state = "P"
 
         media_info = None
-        if isinstance(season, list):
-            code = 0
-            msg = ""
-            for sea in season:
-                code, msg, media_info = _subscribe.add_rss_subscribe(mtype=mtype,
-                                                                     name=name,
-                                                                     year=year,
-                                                                     channel=channel,
-                                                                     keyword=keyword,
-                                                                     season=sea,
-                                                                     mediaid=mediaid,
-                                                                     rss_sites=rss_sites,
-                                                                     search_sites=search_sites,
-                                                                     over_edition=over_edition,
-                                                                     filter_restype=filter_restype,
-                                                                     filter_pix=filter_pix,
-                                                                     filter_team=filter_team,
-                                                                     filter_rule=filter_rule,
-                                                                     filter_include=filter_include,
-                                                                     filter_exclude=filter_exclude,
-                                                                     save_path=save_path,
-                                                                     download_setting=download_setting,
-                                                                     state=state,
-                                                                     rssid=rssid)
-                if code != 0:
-                    break
-        else:
-            code, msg, media_info = _subscribe.add_rss_subscribe(mtype=mtype,
-                                                                 name=name,
-                                                                 year=year,
-                                                                 channel=channel,
-                                                                 keyword=keyword,
-                                                                 season=season,
-                                                                 mediaid=mediaid,
-                                                                 rss_sites=rss_sites,
-                                                                 search_sites=search_sites,
-                                                                 over_edition=over_edition,
-                                                                 filter_restype=filter_restype,
-                                                                 filter_pix=filter_pix,
-                                                                 filter_team=filter_team,
-                                                                 filter_rule=filter_rule,
-                                                                 filter_include=filter_include,
-                                                                 filter_exclude=filter_exclude,
-                                                                 save_path=save_path,
-                                                                 download_setting=download_setting,
-                                                                 total_ep=total_ep,
-                                                                 current_ep=current_ep,
-                                                                 state=state,
-                                                                 rssid=rssid)
+        code, msg, media_info = _subscribe.add_rss_subscribe(
+            mtype=mtype,
+            name=name,
+            year=year,
+            channel=channel,
+            keyword=keyword,
+            season=season,
+            mediaid=mediaid,
+            rss_sites=rss_sites,
+            search_sites=search_sites,
+            over_edition=over_edition,
+            tc_cam=tc_cam,
+            filter_restype=filter_restype,
+            filter_pix=filter_pix,
+            filter_team=filter_team,
+            filter_rule=filter_rule,
+            filter_include=filter_include,
+            filter_exclude=filter_exclude,
+            save_path=save_path,
+            download_setting=download_setting,
+            total_ep=total_ep,
+            current_ep=current_ep,
+            state=state,
+            rssid=rssid)
         if not rssid and media_info:
             rssid = _subscribe.get_subscribe_id(mtype=mtype,
                                                 title=name,
                                                 tmdbid=media_info.tmdb_id)
-        return {"code": code, "msg": msg, "page": page, "name": name, "rssid": rssid}
+        # 返回单条订阅数据，供前端编辑后局部刷新卡片
+        rss_info = {}
+        if code == 0 and rssid:
+            if mtype == MediaType.MOVIE:
+                rss_info = _subscribe.get_subscribe_movies(rid=rssid)
+            else:
+                rss_info = _subscribe.get_subscribe_tvs(rid=rssid)
+        return {"code": code, "msg": msg, "page": page, "name": name, "rssid": rssid,
+                "data": rss_info.get(str(rssid)) if rss_info else None}
 
     def __re_identification(self, data):
         """
@@ -1301,18 +1454,6 @@ class WebAction:
             "seasons": seasons
         }
 
-    def __test_mediaserver(self, data):
-        """
-        测试媒体服务器连通性
-        :param data: {"type": "emby/jellyfin/plex"}
-        """
-        server_type = (data or {}).get("type")
-        if not server_type or server_type not in ModuleConf.MEDIASERVER_CONF:
-            return {"code": 1, "msg": "不支持的媒体服务器类型"}
-
-        ret = MediaServer().test_connection(server_type)
-        return {"code": 0 if ret else 1}
-
     def __change_password(self, data):
         """
         修改当前登录用户的密码
@@ -1358,7 +1499,7 @@ class WebAction:
 
     def __set_rss_state(self, data):
         """
-        暂停/恢复订阅
+        暂停/恢复订阅，返回更新后的订阅卡片数据
         """
         rssid = data.get("rssid")
         state = data.get("state")
@@ -1368,9 +1509,16 @@ class WebAction:
         Subscribe().update_rss_state(rtype=mtype, rssid=rssid, state=state)
         if state == "P":
             log.info(f"【Subscribe】暂停订阅：{mtype.value} {rssid}")
-            return {"code": 0, "msg": "订阅已暂停"}
-        log.info(f"【Subscribe】恢复订阅：{mtype.value} {rssid}")
-        return {"code": 0, "msg": "订阅已恢复"}
+            msg = "订阅已暂停"
+        else:
+            log.info(f"【Subscribe】恢复订阅：{mtype.value} {rssid}")
+            msg = "订阅已恢复"
+        # 返回单条订阅数据，供前端局部刷新订阅卡片
+        if mtype == MediaType.MOVIE:
+            rss_info = Subscribe().get_subscribe_movies(rid=rssid)
+        else:
+            rss_info = Subscribe().get_subscribe_tvs(rid=rssid)
+        return {"code": 0, "msg": msg, "data": rss_info.get(str(rssid))}
 
     def __delete_tmdb_cache(self, data):
         """
@@ -1698,40 +1846,6 @@ class WebAction:
             "order": 100 - res_order if res_order else 0
         }
 
-    def __net_test(self, data):
-        target = data
-        if target == "image.tmdb.org":
-            target = target + "/t/p/w500/wwemzKWzjKYJFfCeiB57q3r4Bcm.png"
-        if target == "qyapi.weixin.qq.com":
-            target = target + "/cgi-bin/message/send"
-        target = "https://" + target
-        start_time = datetime.datetime.now()
-        if target.find("themoviedb") != -1 \
-                or target.find("telegram") != -1 \
-                or target.find("fanart") != -1 \
-                or target.find("tmdb") != -1:
-            res = RequestUtils(proxies=Config().get_proxies(),
-                               timeout=5).get_res(target)
-        else:
-            res = RequestUtils(timeout=5).get_res(target)
-        seconds = int((datetime.datetime.now() -
-                       start_time).microseconds / 1000)
-        if not res:
-            return {"res": False, "time": f"{seconds} 毫秒"}
-        elif res.ok:
-            return {"res": True, "time": f"{seconds} 毫秒"}
-        else:
-            return {"res": False, "time": f"{seconds} 毫秒"}
-
-    def __get_activity_log(self):
-        """
-        查询首页播放记录
-        """
-        return {
-            "code": 0,
-            "activitys": MediaServer().get_activity_log(30)
-        }
-
     def __get_site_activity(self, data):
         """
         查询site活动[上传，下载，魔力值]
@@ -1906,15 +2020,14 @@ class WebAction:
             return {"code": 1, "msg": '没有查到'}
 
         # 补充存在与订阅状态
-        fav = data.get("fav", 1)
-        if fav:
-            for res in res_list:
-                fav, rssid, item_url = MediaStatusChecker().get_media_exists_info(mtype=res.get("type"),
-                                                                title=res.get("title"),
-                                                                year=res.get("year"),
-                                                                mediaid=res.get("id"))
+        if data.get("fav", 1):
+            results = MediaStatusChecker().get_media_exists_info_batch([
+                (res.get("type"), res.get("title"), res.get("year"), res.get("id"))
+                for res in res_list
+            ])
+            for res, (fav_value, rssid, item_url) in zip(res_list, results):
                 res.update({
-                    'fav': fav,
+                    'fav': fav_value,
                     'rssid': rssid,
                     'item_url': item_url
                 })
@@ -1929,11 +2042,11 @@ class WebAction:
         if not media_list:
             return {"code": 0, "Items": []} 
 
-        for item in media_list:
-            fav, rssid, item_url = MediaStatusChecker().get_media_exists_info(mtype=item.get("type"),
-                                                              title=item.get("title"),
-                                                              year=item.get("year"),
-                                                              mediaid=item.get("tmdbid"))
+        results = MediaStatusChecker().get_media_exists_info_batch([
+            (item.get("type"), item.get("title"), item.get("year"), item.get("tmdbid"))
+            for item in media_list
+        ])
+        for item, (fav, rssid, item_url) in zip(media_list, results):
             item.update({
                 'fav': fav,
                 'rssid': rssid,
@@ -2436,7 +2549,7 @@ class WebAction:
                     return {"code": 1, "msg": "偏移集数格式有误"}
                 # 试算校验，确保表达式能正常运算
                 try:
-                    int(eval(offset.replace("EP", "1")))
+                    int(StringUtils.eval_arithmetic(offset.replace("EP", "1")))
                 except Exception:
                     return {"code": 1, "msg": "偏移集数格式有误"}
             if wid:
@@ -2876,44 +2989,6 @@ class WebAction:
 
         return {"code": 0, "result": [media.to_dict() for media in medias]}
 
-    def __get_downloading(self, data):
-        """
-        查询正在下载的任务
-        """
-        downloader_id = data.get("downloader_id")
-
-        downloaderHandler = Downloader()
-        torrents = downloaderHandler.get_downloading_progress(downloader_id=downloader_id)
-        for torrent in torrents:
-            # 先查询下载记录，没有再识别
-            name = torrent.get("name")
-            download_info = downloaderHandler.get_download_history_by_downloader(
-                downloader=downloader_id,
-                download_id=torrent.get("id")
-            )
-            if download_info:
-                name = download_info.TITLE
-                year = download_info.YEAR
-                poster_path = download_info.POSTER
-                backdrop = download_info.BACKDROP
-                se = download_info.SE
-                title = f"{name}({year})" if year and download_info.TYPE == '电影' else name
-                tpye_str = 'MOV' if download_info.TYPE == '电影' else 'TV'
-                vote = download_info.VOTE
-
-                torrent.update({
-                    "tmdbid": download_info.TMDBID,
-                    "title": title,
-                    "se": se,
-                    "image": poster_path or "",
-                    "backdrop" : backdrop or "",
-                    "type": tpye_str,
-                    "vote": vote,
-                    "site": download_info.SITE
-                })
-
-        return {"code": 0, "result": torrents}
-
     def __get_filterrules(self):
         """
         查询所有过滤规则
@@ -2940,14 +3015,6 @@ class WebAction:
         # 按变更内容重新初始化受影响的服务
         reload_config(diff_config(old_cfg, cfg))
         return {"code": 0}
-
-    def __test_site(self, data):
-        """
-        测试站点连通性
-        """
-        flag, msg, times = SitesManager().test_connection(data.get("id"))
-        code = 0 if flag else -1
-        return {"code": code, "msg": msg, "time": times}
 
     def __get_sub_path(self, data):
         """
@@ -3821,52 +3888,6 @@ class WebAction:
         IndexerManager().delete_indexer(indexer_id)
         return {"code": 0, "msg": "更新成功"}
 
-    def __refresh_pt_statistics(self, data):
-        """
-        刷新站点数据
-        """
-        if not self._current_user:
-            return {"code": 1, "msg": "未登录"}
-
-        site_name = data.get('site')
-        if site_name:
-            # 单站点刷新为同步执行，接口返回时刷新已完成，直接返回本次刷新结果
-            result = SitesDataStatisticsCenter().refresh_site_data_now(specify_site=site_name)
-            if not result:
-                return {"code": 1, "msg": "刷新失败，请查看日志"}
-
-            site_results = result.get("sites") or []
-            if not site_results:
-                return {"code": 1, "msg": result.get("msg") or "站点不存在或未启用站点统计"}
-
-            failed = [item for item in site_results if not item.get("success")]
-            if failed:
-                return {
-                    "code": 1,
-                    "msg": "；".join(f"【{item['site']}】刷新失败：{item.get('msg') or '解析失败'}"
-                                    for item in failed)
-                }
-
-            missing = [item for item in site_results if item.get("missing")]
-            if missing:
-                # 刷新成功但有字段未解析到，交给前端提示
-                return {
-                    "code": 0,
-                    "msg": "刷新完成，但" + "；".join(
-                        f"【{item['site']}】以下字段未解析到：{'、'.join(item['missing'])}"
-                        for item in missing),
-                    "missing": missing
-                }
-
-            return {"code": 0, "msg": "刷新完成", "result": site_results}
-
-        # 全部站点刷新耗时较长，仍走后台任务
-        CommandHandler().handle_message_job("/sta",
-                                            in_from=SearchType.WEB,
-                                            user_id=self._current_user.id,
-                                            user_name=self._current_user.username)
-        return {"code": 0, "msg": "已提交"}
-
     def __get_default_rss_setting(self, data):
         """
         获取默认订阅设置
@@ -3921,9 +3942,14 @@ class WebAction:
         category_name = data.get("category_name")
         if not category_name:
             return {"code": 1, "msg": "请输入二级分类策略名称"}
-        if category_name == "config":
+        if category_name == "config" or any(ch in category_name for ch in (".", "/", "\\", "\x00")):
             return {"code": 1, "msg": "非法二级分类策略名称"}
-        category_path = os.path.join(Config().get_config_path(), f"{category_name}.yaml")
+        config_path = Config().get_config_path()
+        category_path = os.path.join(config_path, f"{category_name}.yaml")
+        # 只允许读取配置目录下的直接子文件
+        if not PathUtils.is_within_dir(category_path, config_path) \
+                or os.path.realpath(os.path.dirname(category_path)) != os.path.realpath(config_path):
+            return {"code": 1, "msg": "非法二级分类策略名称"}
         if not os.path.exists(category_path):
             return {"code": 1, "msg": "请保存生成配置文件"}
         # 读取category配置文件数据
@@ -3943,61 +3969,3 @@ class WebAction:
         """
         result = JobCenter().get_jobs()
         return {"code": 0, "result": result, "boot_id": BOOT_ID}
-
-    def __pt_depiler_version(self):
-        """
-        获取 PT Depiler 最新版本号（标签+提交号），供统计分享图水印展示
-        """
-        now = time.time()
-        cached = self._pt_depiler_version_cache
-        if now >= cached["expire"]:
-            cached["version"] = self.__fetch_pt_depiler_version()
-            cached["expire"] = now + self._PT_DEPILER_VERSION_TTL
-
-        if not cached["version"]:
-            return {"code": -1, "msg": "fail to fetch PT Depiler release version "}
-        return {"code": 0, "msg": "success", "data": {"version": cached["version"]}}
-
-    @staticmethod
-    def __fetch_pt_depiler_version():
-        """
-        获取版本号+提交号
-        """
-        proxies = Config().get_proxies()
-        api_headers = {"Accept": "application/vnd.github+json"}
-        tag = None
-        commit = None
-
-        # 优先 GitHub API：releases/latest 取标签，commits/{tag} 取提交号
-        res = RequestUtils(headers=api_headers, proxies=proxies).get_res(
-            "https://api.github.com/repos/pt-plugins/PT-depiler/releases/latest")
-        if res is not None and res.status_code == 200:
-            try:
-                tag = str(res.json().get("tag_name") or "").strip() or None
-            except Exception:
-                tag = None
-
-        if tag:
-            res = RequestUtils(headers=api_headers, proxies=proxies).get_res(
-                f"https://api.github.com/repos/pt-plugins/PT-depiler/commits/{tag}")
-            if res is not None and res.status_code == 200:
-                try:
-                    commit = str(res.json().get("sha") or "").strip() or None
-                except Exception:
-                    commit = None
-
-        # API 被限流时，从 releases/latest 跳转后的标签页解析标签与提交号
-        if not tag or not commit:
-            res = RequestUtils(proxies=proxies).get_res(
-                "https://github.com/pt-plugins/PT-depiler/releases/latest")
-            if res is not None and res.status_code == 200:
-                if not tag:
-                    matched = re.search(r"/releases/tag/([^/?#]+)", res.url)
-                    tag = matched.group(1) if matched else None
-                if tag and not commit:
-                    matched = re.search(r"/commit/([0-9a-f]{7,40})", res.text)
-                    commit = matched.group(1) if matched else None
-
-        if not tag:
-            return None
-        return f"{tag}+{commit[:7]}" if commit else tag

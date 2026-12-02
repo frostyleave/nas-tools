@@ -1,11 +1,14 @@
+import asyncio
+import base64
 import copy
 import os
 import threading
 from typing import Annotated
+from urllib.parse import quote
 
-from fastapi import APIRouter, Body, Depends
+from fastapi import APIRouter, Body, Depends, HTTPException
 from fastapi.encoders import jsonable_encoder
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 import log
 from app.conf.moduleconf import ModuleConf
@@ -178,23 +181,23 @@ def basic():
 
 # 开始页面
 @data_router.post("/index")
-def index():
+async def index():
 
-    # 磁盘空间
-    library_spaces = _get_library_spacesize()
+    # 磁盘空间统计与媒体服务器查询并发执行
+    try:
+        library_spaces, (media_librarys, latest_adds, media_counts) = await asyncio.gather(
+            asyncio.to_thread(_get_library_spacesize),
+            MediaServer().get_index_data_async(),
+        )
+    except Exception:
+        log.exception("【首页】获取媒体数据失败")
+        library_spaces, media_librarys, latest_adds, media_counts = {}, [], [], None
+
     # 媒体库配置
     library_sync_conf = SystemConfig().get(SystemConfigKey.SyncLibrary) or []
     # 媒体服务器类型
     server_type = Config().get_config('media').get('media_server')
 
-    # 媒体库
-    media_server = MediaServer()
-
-    media_librarys = media_server.get_libraries()
-    latest_adds = media_server.get_latest()
-
-    # 获取媒体数量
-    media_counts = media_server.get_medias_count()
     if media_counts:
         server_sucess = True
         movie_count = "{:,}".format(media_counts.get('MovieCount'))
@@ -258,7 +261,7 @@ def rss():
 @data_router.post("/rss_history")
 def rss_history():
 
-    rss_history = [rec.as_dict() for rec in Rss().get_rss_history()]
+    rss_history = [rec.as_dict() for rec in Rss().get_rss_history(limit=1000)]
 
     return response(data={"Items": rss_history})
 
@@ -398,17 +401,14 @@ def sites_page():
     # 按 URL 关联，统计表里的站名可能未随站点改名而更新
     statistic_dict = {obj.URL: obj for obj in site_user_statistics} if site_user_statistics else {}
 
-    # 站点图标：只使用与当前站点地址一致的图标，站点改地址后旧地址的图标不再关联
-    site_favicons = {
-        favicon.URL: favicon.FAVICON
-        for favicon in DbHelper().get_site_favicons()
-        if favicon.URL and DbHelper.is_valid_site_favicon(favicon.FAVICON)
-    }
+    # 站点图标：列表只返回按需加载的地址，不内联 base64 图标数据
+    favicon_urls = DbHelper().get_site_favicon_urls()
 
     enriched = []
     for it in cfg_sites:
         new_item = _site_view(it)
-        new_item['favicon'] = site_favicons.get(it.strict_url, '') if it.strict_url else ''
+        new_item['favicon'] = f"/data/site_favicon?url={quote(it.strict_url, safe='')}" \
+            if it.strict_url and it.strict_url in favicon_urls else ''
         enriched.append(new_item)
         # 填充统计数据
         statistic_info = statistic_dict.get(it.strict_url)
@@ -436,6 +436,34 @@ def sites_page():
             "sourceTypes": SOURCE_TYPES,
         }
     )
+
+
+@data_router.get("/site_favicon")
+def site_favicon(url: str = ""):
+    """
+    按站点地址返回图标图片，供站点列表按需加载
+    """
+    favicon = DbHelper().get_site_favicon(url)
+    if not favicon:
+        raise HTTPException(status_code=404, detail="favicon not found")
+    _, _, payload = favicon.partition(",")
+    try:
+        content = base64.b64decode(payload)
+    except Exception:
+        raise HTTPException(status_code=404, detail="favicon not found") from None
+    media_type = DbHelper.favicon_media_type(content)
+    if not media_type:
+        raise HTTPException(status_code=404, detail="favicon not found")
+    headers = {
+        "Cache-Control": "private, max-age=86400",
+        "X-Content-Type-Options": "nosniff",
+    }
+    if media_type == "image/svg+xml":
+        # SVG 可携带脚本，直接打开时用 CSP 沙箱禁止执行和外部加载
+        headers["Content-Security-Policy"] = (
+            "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:"
+        )
+    return Response(content=content, media_type=media_type, headers=headers)
 
 
 # 媒体库页面
@@ -1206,7 +1234,7 @@ def download_history(data: Annotated[dict, Body(...)]):
         "TotalCount": total_count,
         "TotalPage": total_page,
         "CurrentPage": current_page,
-        "PageNum": page_size,
+        "PageNum": current_page,
         "Type": search_type,
         "Tmdbid": search_tmdbid,
         "Site": search_site,

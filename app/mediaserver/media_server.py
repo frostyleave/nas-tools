@@ -1,3 +1,4 @@
+import asyncio
 import threading
 
 import log
@@ -54,15 +55,64 @@ class MediaServer:
                 log.exception("【MediaServer】实例化媒体服务器对象 出错: ")
         return None
 
-    @property
-    def server(self):
+    def __get_server_cached(self):
         with server_lock:
             if not self._server:
                 self._server = self.__get_server(self._server_type)
             return self._server
 
+    @property
+    def server(self):
+        server = self.__get_server_cached()
+        if server and hasattr(server, "ensure_ready"):
+            server.ensure_ready()
+        return server
+
     def __get_server(self, ctype: tuple[MediaServerType, str], conf=None):
         return self.__build_class(ctype=ctype, conf=conf)
+
+    @staticmethod
+    async def __call_async(func, default, *args, **kwargs):
+        """
+        执行异步方法，异常时返回默认值
+        """
+        try:
+            return await func(*args, **kwargs)
+        except Exception:
+            log.exception("【MediaServer】获取媒体服务器数据出错: ")
+            return default
+
+    def __get_index_data_sync(self, server):
+        """
+        按顺序获取首页媒体数据，供没有异步接口的媒体服务器使用
+        """
+        def _call(func, default):
+            try:
+                return func()
+            except Exception:
+                log.exception("【MediaServer】获取首页媒体数据出错: ")
+                return default
+
+        return (_call(server.get_libraries, []),
+                _call(server.get_latest, []),
+                _call(server.get_medias_count, None))
+
+    async def get_index_data_async(self):
+        """
+        异步获取首页媒体数据：媒体库、最近添加、媒体统计
+        """
+        # 实例化媒体服务器可能带上同步网络请求（Plex），放到线程中执行
+        server = await asyncio.to_thread(self.__get_server_cached)
+        if not server:
+            return [], [], None
+        if hasattr(server, "ensure_ready_async") and hasattr(server, "get_libraries_async"):
+            await server.ensure_ready_async()
+            return await asyncio.gather(
+                self.__call_async(server.get_libraries_async, []),
+                self.__call_async(server.get_latest_async, []),
+                self.__call_async(server.get_medias_count_async, None),
+            )
+        return await asyncio.to_thread(self.__get_index_data_sync, server)
 
     def get_type(self):
         """
@@ -84,6 +134,22 @@ class MediaServer:
             log.exception(f"【MediaServer】测试媒体服务器 {ctype} 连通性出错: ")
             return False
 
+    async def test_connection_async(self, ctype: str) -> bool:
+        """
+        异步测试指定媒体服务器的连通性（使用已保存的配置）
+        :param ctype: 媒体服务器类型，emby/jellyfin/plex
+        """
+        try:
+            server = await asyncio.to_thread(self.__build_class, ctype=ctype, conf=None)
+            if not server:
+                return False
+            if hasattr(server, "get_status_async"):
+                return bool(await server.get_status_async())
+            return bool(await asyncio.to_thread(server.get_status))
+        except Exception:
+            log.exception(f"【MediaServer】测试媒体服务器 {ctype} 连通性出错: ")
+            return False
+
     def get_activity_log(self, limit):
         """
         获取媒体服务器的活动日志
@@ -92,6 +158,23 @@ class MediaServer:
         if not self.server:
             return []
         return self.server.get_activity_log(limit)
+
+    async def get_activity_log_async(self, limit):
+        """
+        异步获取媒体服务器的活动日志
+        :param limit: 条数限制
+        """
+        server = await asyncio.to_thread(self.__get_server_cached)
+        if not server:
+            return []
+        if hasattr(server, "get_activity_log_async"):
+            return await self.__call_async(server.get_activity_log_async, [], limit)
+        # 没有异步接口的客户端放到线程中执行
+        try:
+            return await asyncio.to_thread(server.get_activity_log, limit)
+        except Exception:
+            log.exception("【MediaServer】获取媒体服务器活动日志出错: ")
+            return []
 
     def get_user_count(self):
         """
@@ -257,39 +340,46 @@ class MediaServer:
             total_count = 0
             movie_count = 0
             tv_count = 0
-            # 清空登记薄
-            self.mediadb.empty(server_type=self._server_type)
-            for library in self.get_libraries():
-                if str(library.get("id")) not in librarys:
-                    continue
-                # 获取媒体库所有项目
-                __update_progress(message="正在获取 {} 数据...".format(library.get("name")))
-                for item in self.get_items(library.get("id")):
-                    if not item:
-                        continue
-                    seasoninfo = []
-                    total_count += 1
-                    if item.get("type") in ['Movie', 'movie']:
-                        movie_count += 1
-                    elif item.get("type") in ['Series', 'show']:
-                        tv_count += 1
-                        # 查询剧集信息
-                        seasoninfo = self.get_tv_episodes(item.get("id"))
-                    # 更新进度
-                    if total_media_count:
-                        __update_progress(progress=round(100 * total_count / total_media_count, 1),
-                                          message="正在同步 {}，已完成：{} / {} ...".format(
-                                              library.get("name"), total_count, total_media_count))
-                    # 插入数据
-                    self.mediadb.insert(server_type=self._server_type,
-                                        iteminfo=item,
-                                        seasoninfo=seasoninfo)
 
-            # 更新总体同步情况
-            self.mediadb.statistics(server_type=self._server_type,
-                                    total_count=total_count,
-                                    movie_count=movie_count,
-                                    tv_count=tv_count)
+            def iter_sync_items():
+                """
+                逐条读取媒体库条目，交给 sync_items 边读边写
+                """
+                nonlocal total_count, movie_count, tv_count
+                for library in self.get_libraries():
+                    if str(library.get("id")) not in librarys:
+                        continue
+                    # 获取媒体库所有项目
+                    __update_progress(message="正在获取 {} 数据...".format(library.get("name")))
+                    for item in self.get_items(library.get("id")):
+                        if not item:
+                            continue
+                        seasoninfo = []
+                        total_count += 1
+                        if item.get("type") in ['Movie', 'movie']:
+                            movie_count += 1
+                        elif item.get("type") in ['Series', 'show']:
+                            tv_count += 1
+                            # 查询剧集信息
+                            seasoninfo = self.get_tv_episodes(item.get("id"))
+                        # 更新进度
+                        if total_media_count:
+                            __update_progress(progress=round(100 * total_count / total_media_count, 1),
+                                              message="正在同步 {}，已完成：{} / {} ...".format(
+                                                  library.get("name"), total_count, total_media_count))
+                        yield item, seasoninfo
+
+            def get_sync_stats():
+                return {
+                    "total": total_count,
+                    "movie": movie_count,
+                    "tv": tv_count,
+                }
+
+            # 清空、写入条目与统计共用一个事务
+            self.mediadb.sync_items(server_type=self._server_type,
+                                    items=iter_sync_items(),
+                                    stats_cb=get_sync_stats)
             __update_progress(progress=100,
                               message=f"媒体库数据同步完成，同步数量：{total_count}")
             log.info(f"【MediaServer】媒体库数据同步完成，同步数量：{total_count}")
@@ -326,13 +416,13 @@ class MediaServer:
             season = 1
         if season is not None and season != "":
             # 匹配剧集是否存在
-            seasoninfos = JsonUtils.loads(media.JSON or "[]", default=[])
+            seasoninfos = JsonUtils.loads(media.get("JSON") or "[]", default=[])
             for seasoninfo in seasoninfos:
                 if seasoninfo.get("season_num") == int(season) and (not episode or seasoninfo.get("episode_num") == int(episode)):
-                    return media.ITEM_ID
+                    return media.get("ITEM_ID")
             return None
         else:
-            return media.ITEM_ID
+            return media.get("ITEM_ID")
 
     def get_mediasync_status(self):
         """

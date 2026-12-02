@@ -5,6 +5,7 @@ import os.path
 from enum import Enum
 
 from sqlalchemy import cast, func
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from app.db.main_db import DbPersist, MainDb
 from app.db.models import *
@@ -14,6 +15,16 @@ from app.utils.types import MediaType, RmtMode
 
 class DbHelper:
     _db = MainDb()
+    # 站点图标允许返回的图片类型，SVG 由接口额外加 CSP 沙箱后返回
+    SITE_FAVICON_MEDIA_TYPES = (
+        "image/png",
+        "image/gif",
+        "image/jpeg",
+        "image/webp",
+        "image/bmp",
+        "image/x-icon",
+        "image/svg+xml",
+    )
 
     @DbPersist(_db)
     def insert_search_results(self, media_items: list, title=None, ident_flag=True):
@@ -235,11 +246,15 @@ class DbHelper:
         """
         self._db.query(TRANSFERHISTORY).filter(TRANSFERHISTORY.ID == int(logid)).delete()
 
-    def get_transfer_unknown_paths(self):
+    def get_transfer_unknown_paths(self, limit=None):
         """
         查询未识别的记录列表
+        :param limit: 最多返回的记录数
         """
-        return self._db.query(TRANSFERUNKNOWN).filter(TRANSFERUNKNOWN.STATE == 'N').all()
+        query = self._db.query(TRANSFERUNKNOWN).filter(TRANSFERUNKNOWN.STATE == 'N')
+        if limit:
+            query = query.limit(int(limit))
+        return query.all()
 
     def get_transfer_unknown_paths_by_page(self, search, page, rownum):
         """
@@ -640,14 +655,16 @@ class DbHelper:
         else:
             return 0
 
-    def is_exists_rss_movie(self, tmdbid):
+    def is_exists_rss_movie(self, tmdbid, exclude_rid=None):
         """
-        判断RSS电影是否存在
+        判断RSS电影是否存在，exclude_rid 用于编辑时排除自身
         """
         if not tmdbid:
             return False
-        count = self._db.query(RSSMOVIES).filter(RSSMOVIES.TMDBID == tmdbid).count()
-        return count > 0
+        query = self._db.query(RSSMOVIES).filter(RSSMOVIES.TMDBID == tmdbid)
+        if exclude_rid:
+            query = query.filter(RSSMOVIES.ID != int(exclude_rid))
+        return query.count() > 0
 
     @DbPersist(_db)
     def insert_rss_movie(self, media_info,
@@ -655,6 +672,7 @@ class DbHelper:
                          rss_sites=None,
                          search_sites=None,
                          over_edition=0,
+                         tc_cam=0,
                          filter_restype=None,
                          filter_pix=None,
                          filter_team=None,
@@ -688,6 +706,7 @@ class DbHelper:
             RSS_SITES=json.dumps(rss_sites),
             SEARCH_SITES=json.dumps(search_sites),
             OVER_EDITION=over_edition,
+            TC_CAM=tc_cam,
             FILTER_RESTYPE=filter_restype,
             FILTER_PIX=filter_pix,
             FILTER_RULE=filter_rule,
@@ -702,6 +721,69 @@ class DbHelper:
             KEYWORD=keyword
         ))
         return 0
+
+    @DbPersist(_db)
+    def update_rss_movie(self, rid, media_info,
+                         rss_sites=None,
+                         search_sites=None,
+                         over_edition=0,
+                         tc_cam=0,
+                         filter_restype=None,
+                         filter_pix=None,
+                         filter_team=None,
+                         filter_rule=None,
+                         filter_include=None,
+                         filter_exclude=None,
+                         save_path=None,
+                         download_setting=-1,
+                         desc=None,
+                         note=None,
+                         keyword=None):
+        """
+        更新RSS电影，保留ID、状态和洗版进度
+        """
+        if not rid or not media_info:
+            return -1
+        if search_sites is None:
+            search_sites = []
+        if rss_sites is None:
+            rss_sites = []
+        self._db.query(RSSMOVIES).filter(RSSMOVIES.ID == int(rid)).update({
+            "NAME": media_info.title,
+            "YEAR": media_info.year,
+            "TMDBID": media_info.tmdb_id,
+            "IMAGE": media_info.get_message_image(),
+            "RSS_SITES": json.dumps(rss_sites),
+            "SEARCH_SITES": json.dumps(search_sites),
+            "OVER_EDITION": over_edition,
+            "TC_CAM": tc_cam,
+            "FILTER_RESTYPE": filter_restype,
+            "FILTER_PIX": filter_pix,
+            "FILTER_RULE": filter_rule,
+            "FILTER_TEAM": filter_team,
+            "FILTER_INCLUDE": filter_include,
+            "FILTER_EXCLUDE": filter_exclude,
+            "SAVE_PATH": save_path,
+            "DOWNLOAD_SETTING": download_setting,
+            "DESC": desc,
+            "NOTE": note,
+            "KEYWORD": keyword
+        })
+        return 0
+
+    @DbPersist(_db)
+    def update_rss_movie_over_edition(self, rid, filter_pix):
+        """
+        电影订阅转为洗版：开启洗版、关闭枪版尝鲜并设置分辨率过滤
+        """
+        if not rid:
+            return
+        self._db.query(RSSMOVIES).filter(RSSMOVIES.ID == int(rid)).update({
+            "OVER_EDITION": 1,
+            "TC_CAM": 0,
+            "FILTER_PIX": filter_pix,
+            "FILTER_ORDER": 0
+        })
 
     @DbPersist(_db)
     def delete_rss_movie(self, title=None, year=None, rssid=None, tmdbid=None):
@@ -818,18 +900,18 @@ class DbHelper:
             }
         )
 
-    def is_exists_rss_tv(self, tmdbid, season=None):
+    def is_exists_rss_tv(self, tmdbid, season=None, exclude_rid=None):
         """
-        判断RSS电视剧是否存在
+        判断RSS电视剧是否存在，exclude_rid 用于编辑时排除自身
         """
         if not tmdbid:
             return False
+        query = self._db.query(RSSTVS).filter(RSSTVS.TMDBID == tmdbid)
         if season:
-            count = self._db.query(RSSTVS).filter(RSSTVS.TMDBID == tmdbid,
-                                                  RSSTVS.SEASON == season).count()
-        else:
-            count = self._db.query(RSSTVS).filter(RSSTVS.TMDBID == tmdbid).count()
-        return count > 0
+            query = query.filter(RSSTVS.SEASON == season)
+        if exclude_rid:
+            query = query.filter(RSSTVS.ID != int(exclude_rid))
+        return query.count() > 0
 
     @DbPersist(_db)
     def insert_rss_tv(self,
@@ -895,6 +977,63 @@ class DbHelper:
             NOTE=note,
             KEYWORD=keyword
         ))
+        return 0
+
+    @DbPersist(_db)
+    def update_rss_tv(self, rid, media_info, total=None, lack=0,
+                      rss_sites=None,
+                      search_sites=None,
+                      over_edition=0,
+                      filter_restype=None,
+                      filter_pix=None,
+                      filter_team=None,
+                      filter_rule=None,
+                      filter_include=None,
+                      filter_exclude=None,
+                      save_path=None,
+                      download_setting=-1,
+                      total_ep=None,
+                      current_ep=None,
+                      desc=None,
+                      note=None,
+                      keyword=None):
+        """
+        更新RSS电视剧，保留ID、状态和洗版进度
+        """
+        if not rid or not media_info:
+            return -1
+        if search_sites is None:
+            search_sites = []
+        if rss_sites is None:
+            rss_sites = []
+        values = {
+            "NAME": media_info.title,
+            "YEAR": media_info.year,
+            "SEASON": media_info.get_season_string(),
+            "TMDBID": media_info.tmdb_id,
+            "IMAGE": media_info.get_message_image(),
+            "RSS_SITES": json.dumps(rss_sites),
+            "SEARCH_SITES": json.dumps(search_sites),
+            "OVER_EDITION": over_edition,
+            "FILTER_RESTYPE": filter_restype,
+            "FILTER_PIX": filter_pix,
+            "FILTER_RULE": filter_rule,
+            "FILTER_TEAM": filter_team,
+            "FILTER_INCLUDE": filter_include,
+            "FILTER_EXCLUDE": filter_exclude,
+            "SAVE_PATH": save_path,
+            "DOWNLOAD_SETTING": download_setting,
+            "TOTAL_EP": total_ep,
+            "CURRENT_EP": current_ep,
+            "DESC": desc,
+            "NOTE": note,
+            "KEYWORD": keyword
+        }
+        # 季号与集数口径未变化时保留现有总集数与缺失集进度
+        if total is not None:
+            values["TOTAL"] = total
+            values["LACK"] = lack
+        self._db.query(RSSTVS).filter(RSSTVS.ID == int(rid)).update(values)
         return 0
 
     @DbPersist(_db)
@@ -1265,69 +1404,46 @@ class DbHelper:
         if not site_user_infos:
             return
         update_at = TimeUtils.now_str()
-        for site_user_info in site_user_infos:
-            site = site_user_info.site_name
-            username = site_user_info.username
-            user_level = site_user_info.user_level
-            join_at = site_user_info.join_at
-            upload = site_user_info.upload
-            download = site_user_info.download
-            ratio = site_user_info.ratio
-            seeding = site_user_info.seeding
-            seeding_size = site_user_info.seeding_size
-            leeching = site_user_info.leeching
-            bonus = site_user_info.bonus
-            url = site_user_info.site_url
-            msg_unread = site_user_info.message_unread
-            if not self.is_exists_site_user_statistics(url):
-                self._db.insert(SITEUSERINFOSTATS(
-                    SITE=site,
-                    USERNAME=username,
-                    USER_LEVEL=user_level,
-                    JOIN_AT=join_at,
-                    UPDATE_AT=update_at,
-                    UPLOAD=upload,
-                    DOWNLOAD=download,
-                    RATIO=ratio,
-                    SEEDING=seeding,
-                    LEECHING=leeching,
-                    SEEDING_SIZE=seeding_size,
-                    BONUS=bonus,
-                    URL=url,
-                    MSG_UNREAD=msg_unread
-                ))
-            else:
-                # 按 URL 命中旧记录时同步站名：站点改名（或新增站点复用了历史 URL）后，
-                # 统计表里的站名不会一直停留在旧值
-                update_dic = {'SITE': site}
-
-                if username:
-                    update_dic['USERNAME'] = username
-                if user_level:
-                    update_dic['USER_LEVEL'] = user_level
-                if join_at is not None:
-                    update_dic['JOIN_AT'] = join_at
-
-                if upload:
-                    update_dic['UPLOAD'] = upload
-                if download:
-                    update_dic['DOWNLOAD'] = download
-                if ratio:
-                    update_dic['RATIO'] = ratio
-                if seeding:
-                    update_dic['SEEDING'] = seeding
-                if leeching:
-                    update_dic['LEECHING'] = leeching
-                if seeding_size:
-                    update_dic['SEEDING_SIZE'] = seeding_size
-                if bonus:
-                    update_dic['BONUS'] = bonus
-                if msg_unread is not None:
-                    update_dic['MSG_UNREAD'] = msg_unread
-
-                update_dic['UPDATE_AT'] = update_at
-                
-                self._db.query(SITEUSERINFOSTATS).filter(SITEUSERINFOSTATS.URL == url).update(update_dic)
+        values = [{
+            "SITE": site_user_info.site_name,
+            "USERNAME": site_user_info.username,
+            "USER_LEVEL": site_user_info.user_level,
+            "JOIN_AT": site_user_info.join_at,
+            "UPDATE_AT": update_at,
+            "UPLOAD": site_user_info.upload,
+            "DOWNLOAD": site_user_info.download,
+            "RATIO": site_user_info.ratio,
+            "SEEDING": site_user_info.seeding,
+            "LEECHING": site_user_info.leeching,
+            "SEEDING_SIZE": site_user_info.seeding_size,
+            "BONUS": site_user_info.bonus,
+            "URL": site_user_info.site_url,
+            "MSG_UNREAD": site_user_info.message_unread,
+        } for site_user_info in site_user_infos]
+        stmt = sqlite_insert(SITEUSERINFOSTATS).values(values)
+        self._db.session.execute(stmt.on_conflict_do_update(
+            index_elements=[SITEUSERINFOSTATS.URL],
+            set_={
+                # 按 URL 命中旧记录时同步站名，避免站点改名后一直停留在旧值
+                "SITE": stmt.excluded.SITE,
+                "UPDATE_AT": stmt.excluded.UPDATE_AT,
+                # 解析不到的用户名/等级/注册时间保留原值
+                "USERNAME": func.coalesce(func.nullif(stmt.excluded.USERNAME, ""),
+                                          SITEUSERINFOSTATS.USERNAME),
+                "USER_LEVEL": func.coalesce(func.nullif(stmt.excluded.USER_LEVEL, ""),
+                                            SITEUSERINFOSTATS.USER_LEVEL),
+                "JOIN_AT": func.coalesce(stmt.excluded.JOIN_AT, SITEUSERINFOSTATS.JOIN_AT),
+                # 数值字段（含 0）整体覆盖，否则归零后会保留上一次的值
+                "UPLOAD": func.coalesce(stmt.excluded.UPLOAD, 0),
+                "DOWNLOAD": func.coalesce(stmt.excluded.DOWNLOAD, 0),
+                "RATIO": func.coalesce(stmt.excluded.RATIO, 0),
+                "SEEDING": func.coalesce(stmt.excluded.SEEDING, 0),
+                "LEECHING": func.coalesce(stmt.excluded.LEECHING, 0),
+                "SEEDING_SIZE": func.coalesce(stmt.excluded.SEEDING_SIZE, 0),
+                "BONUS": func.coalesce(stmt.excluded.BONUS, 0),
+                "MSG_UNREAD": func.coalesce(stmt.excluded.MSG_UNREAD, 0),
+            }
+        ))
 
     def is_exists_site_user_statistics(self, url):
         """
@@ -1350,35 +1466,92 @@ class DbHelper:
         )
 
     @staticmethod
-    def __favicon_data_uri(favicon: str) -> str:
+    def _favicon_mime(raw: bytes) -> str | None:
         """
-        根据图标内容生成 data URI（SVG/PNG 等需要正确的 MIME 才能正常显示）
+        根据文件头识别图标类型，无法识别时返回 None
         """
-        mime = "image/x-icon"
+        if raw.startswith((b"\x00\x00\x01\x00", b"\x00\x00\x02\x00")):
+            return "image/x-icon"
+        if raw.startswith(b"\x89PNG"):
+            return "image/png"
+        if raw.startswith(b"GIF8"):
+            return "image/gif"
+        if raw.startswith(b"\xff\xd8\xff"):
+            return "image/jpeg"
+        if raw.startswith(b"RIFF") and raw[8:12] == b"WEBP":
+            return "image/webp"
+        if raw.startswith(b"BM"):
+            return "image/bmp"
+        if b"<svg" in raw[:200]:
+            return "image/svg+xml"
+        return None
+
+    @classmethod
+    def __favicon_data_uri(cls, favicon: str) -> str:
+        """
+        根据图标内容生成 data URI（不同格式需要正确的 MIME 才能正常显示）
+        """
         try:
-            raw = base64.b64decode(favicon)
-            if raw.startswith(b"\x89PNG"):
-                mime = "image/png"
-            elif raw.startswith(b"GIF8"):
-                mime = "image/gif"
-            elif raw.startswith(b"\xff\xd8\xff"):
-                mime = "image/jpeg"
-            elif raw.startswith(b"RIFF") and raw[8:12] == b"WEBP":
-                mime = "image/webp"
-            elif b"<svg" in raw[:200]:
-                mime = "image/svg+xml"
+            mime = cls._favicon_mime(base64.b64decode(favicon)) or "image/x-icon"
         except Exception:
-            pass
+            mime = "image/x-icon"
         return f"data:{mime};base64,{favicon}"
 
+    @classmethod
+    def favicon_media_type(cls, raw: bytes) -> str | None:
+        """
+        返回字节内容对应的可展示图片类型，无法识别时返回 None
+        """
+        mime = cls._favicon_mime(raw)
+        return mime if mime in cls.SITE_FAVICON_MEDIA_TYPES else None
+
     @staticmethod
-    def is_valid_site_favicon(favicon: str | None) -> bool:
+    def _decode_favicon(favicon: str | None) -> bytes | None:
+        """
+        解码图标 data URI 的内容，非内联图标或解码失败时返回 None
+        """
+        if not favicon or not favicon.startswith("data:image/"):
+            return None
+        _, _, payload = favicon.partition(",")
+        try:
+            return base64.b64decode(payload)
+        except Exception:
+            return None
+
+    @classmethod
+    def site_favicon_media_type(cls, favicon: str | None) -> str | None:
+        """
+        返回图标数据的实际图片类型，无法识别时返回 None
+
+        以内容为准判断类型，历史数据里写错的 MIME 不会影响展示；
+        SVG 由 /data/site_favicon 加 CSP 沙箱后返回，脚本在文档模式下不会执行
+        """
+        raw = cls._decode_favicon(favicon)
+        return cls.favicon_media_type(raw) if raw is not None else None
+
+    @classmethod
+    def normalize_site_favicon(cls, favicon: str | None) -> str | None:
+        """
+        按实际内容重写图标 data URI 的 MIME，无法展示时返回 None
+
+        供直接内联图标的场景（如站点统计导出）使用，避免历史写错的 MIME 导致不显示
+        """
+        raw = cls._decode_favicon(favicon)
+        if raw is None:
+            return None
+        mime = cls.favicon_media_type(raw)
+        if not mime:
+            return None
+        return f"data:{mime};base64,{base64.b64encode(raw).decode()}"
+
+    @classmethod
+    def is_valid_site_favicon(cls, favicon: str | None) -> bool:
         """
         是否为可直接展示/导出的站点图标
 
         历史遗留的远程地址无法在导出时内联，按无效处理
         """
-        return bool(favicon) and favicon.startswith("data:image/")
+        return cls.site_favicon_media_type(favicon) is not None
 
     @DbPersist(_db)
     def update_site_favicon(self, site_user_infos: list):
@@ -1422,6 +1595,27 @@ class DbHelper:
             return self._db.query(SITEFAVICON).filter(SITEFAVICON.URL == url).all()
         else:
             return self._db.query(SITEFAVICON).all()
+
+    def get_site_favicon_urls(self) -> set:
+        """
+        只返回图标可正常展示的站点地址
+
+        按图标内容判断能否展示，失效或损坏的历史图标不返回，统计任务会重新抓取
+        """
+        rows = self._db.query(SITEFAVICON.URL, SITEFAVICON.FAVICON).all()
+        return {
+            url for url, favicon in rows
+            if url and self.site_favicon_media_type(favicon)
+        }
+
+    def get_site_favicon(self, url):
+        """
+        查询单个站点的图标内容
+        """
+        if not url:
+            return ""
+        ret = self._db.query(SITEFAVICON.FAVICON).filter(SITEFAVICON.URL == url).first()
+        return ret[0] if ret else ""
 
     @DbPersist(_db)
     def update_site_seed_info_site_name(self, url, name):
@@ -1567,10 +1761,12 @@ class DbHelper:
         """
         if not url:
             return []
-        return self._db.query(SITESTATISTICSHISTORY).filter(
+        # 取最近 days 条，再按时间正序返回
+        records = self._db.query(SITESTATISTICSHISTORY).filter(
             SITESTATISTICSHISTORY.URL == url).order_by(
-            SITESTATISTICSHISTORY.DATE.asc()
+            SITESTATISTICSHISTORY.DATE.desc()
         ).limit(days).all()
+        return list(reversed(records))
 
     def get_site_seeding_info(self, url):
         """
@@ -1746,14 +1942,25 @@ class DbHelper:
             DOWNLOADHISTORY.SAVE_PATH == os.path.normpath(path)
         ).order_by(DOWNLOADHISTORY.DATE.desc()).first()
 
-    def get_download_history_by_downloader(self, downloader, download_id) -> DOWNLOADHISTORY:
+    def get_download_histories_by_downloader(self, downloader, download_ids) -> dict:
         """
-        根据下载器查找下载历史
+        根据下载器批量查找下载历史，按种子ID返回最新一条
         """
-        return self._db.query(DOWNLOADHISTORY).filter(
-            DOWNLOADHISTORY.DOWNLOADER == downloader,
-            DOWNLOADHISTORY.DOWNLOAD_ID == download_id
-        ).order_by(DOWNLOADHISTORY.DATE.desc()).first()
+        download_ids = list(dict.fromkeys(item for item in (download_ids or []) if item))
+        if not download_ids:
+            return {}
+        histories = {}
+        # 分批查询，避免 IN 子句的参数数量超过 SQLite 上限
+        batch_size = 500
+        for index in range(0, len(download_ids), batch_size):
+            batch = download_ids[index:index + batch_size]
+            for item in self._db.query(DOWNLOADHISTORY).filter(
+                    DOWNLOADHISTORY.DOWNLOADER == downloader,
+                    DOWNLOADHISTORY.DOWNLOAD_ID.in_(batch)).all():
+                current = histories.get(item.DOWNLOAD_ID)
+                if not current or (item.DATE or "") > (current.DATE or ""):
+                    histories[item.DOWNLOAD_ID] = item
+        return histories
 
     @DbPersist(_db)
     def update_brushtask(self, brush_id, item):
@@ -1818,6 +2025,17 @@ class DbHelper:
         return self._db.query(SITEBRUSHTASK) \
             .join(CONFIGSITE, SITEBRUSHTASK.SITE == CONFIGSITE.ID) \
             .order_by(CONFIGSITE.PRI.asc()).all()
+
+    def get_brushtask_totalsizes(self) -> dict:
+        """
+        一次查询所有刷流任务的总体积
+        """
+        rets = self._db.query(
+            SITEBRUSHTORRENTS.TASK_ID,
+            func.sum(cast(SITEBRUSHTORRENTS.TORRENT_SIZE, Integer))
+        ).filter(SITEBRUSHTORRENTS.DOWNLOAD_ID != '0') \
+            .group_by(SITEBRUSHTORRENTS.TASK_ID).all()
+        return {str(task_id): int(size or 0) for task_id, size in rets}
 
     def get_brushtask_totalsize(self, brush_id):
         """
@@ -2223,16 +2441,21 @@ class DbHelper:
         return self._db.query(USERRSSTASKHISTORY).filter(USERRSSTASKHISTORY.TASK_ID == task_id) \
             .order_by(USERRSSTASKHISTORY.DATE.desc()).all()
 
-    def get_rss_history(self, rtype=None, rid=None):
+    def get_rss_history(self, rtype=None, rid=None, limit=None):
         """
         查询RSS历史
+        :param limit: 最多返回的记录数
         """
         if rid:
             return self._db.query(RSSHISTORY).filter(RSSHISTORY.ID == int(rid)).all()
-        elif rtype:
-            return self._db.query(RSSHISTORY).filter(RSSHISTORY.TYPE == rtype) \
-                .order_by(RSSHISTORY.FINISH_TIME.desc()).all()
-        return self._db.query(RSSHISTORY).order_by(RSSHISTORY.FINISH_TIME.desc()).all()
+        if rtype:
+            query = self._db.query(RSSHISTORY).filter(RSSHISTORY.TYPE == rtype)
+        else:
+            query = self._db.query(RSSHISTORY)
+        query = query.order_by(RSSHISTORY.FINISH_TIME.desc())
+        if limit:
+            query = query.limit(int(limit))
+        return query.all()
 
     def is_exists_rss_history(self, rssid):
         """
@@ -2310,6 +2533,7 @@ class DbHelper:
         """
         if not wid:
             self._db.query(CUSTOMWORDS).delete()
+            return
         self._db.query(CUSTOMWORDS).filter(CUSTOMWORDS.ID == int(wid)).delete()
 
     @DbPersist(_db)

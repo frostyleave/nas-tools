@@ -1,10 +1,11 @@
+from functools import lru_cache
 from typing import ClassVar
 
-import jsonpath
 from apscheduler.executors.pool import ThreadPoolExecutor
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.schedulers.base import STATE_STOPPED
 from apscheduler.triggers.cron import CronTrigger
+from jsonpath_ng.ext import parse as _parse_jsonpath
 from lxml import etree
 
 import log
@@ -18,8 +19,20 @@ from app.modules.searcher import Searcher
 from app.modules.subscribe import Subscribe
 from app.utils import JsonUtils, RequestUtils, StringUtils, TimeUtils
 from app.utils.commons import singleton
+from app.utils.scheduler_utils import DEFAULT_JOB_DEFAULTS
 from app.utils.types import MediaType, RssType, SearchType
 from config import Config
+
+
+@lru_cache(maxsize=256)
+def _compile_jsonpath(path: str):
+    """编译 JSONPath 表达式，同一表达式重复取用时复用解析结果"""
+    return _parse_jsonpath(path)
+
+
+def _jsonpath_find(data, path: str) -> list:
+    """按 JSONPath 取值，返回所有匹配节点"""
+    return [match.value for match in _compile_jsonpath(path).find(data)]
 
 
 @singleton
@@ -118,7 +131,9 @@ class RssChecker:
         if not self._rss_tasks:
             return
         
-        self._scheduler = BackgroundScheduler(timezone=Config().get_timezone(), executors={"default": ThreadPoolExecutor(5)})
+        self._scheduler = BackgroundScheduler(timezone=Config().get_timezone(),
+                                              executors={"default": ThreadPoolExecutor(5)},
+                                              job_defaults=DEFAULT_JOB_DEFAULTS)
 
         for task in self._rss_tasks:
             if not task.get("state") or not task.get("interval"):
@@ -151,13 +166,10 @@ class RssChecker:
         获取单个RSS任务详细信息
         """
         if taskid:
-            if str(taskid).isdigit():
-                taskid = int(taskid)
-                for task in self._rss_tasks:
-                    if task.get("id") == taskid:
-                        return task
-            else:
-                return {}
+            for task in self._rss_tasks:
+                if str(task.get("id")) == str(taskid):
+                    return task
+            return {}
         return self._rss_tasks
 
     def check_task_rss(self, taskid):
@@ -438,12 +450,12 @@ class RssChecker:
                         for key, attr in rss_parser_format.get("item", {}).items():
                             if attr.get("path"):
                                 if attr.get("namespaces"):
-                                    value = item.xpath("//ns:{}".format(attr.get("path")),
+                                    value = item.xpath(".//ns:{}".format(attr.get("path")),
                                                        namespaces={"ns": attr.get("namespaces")})
                                 else:
                                     value = item.xpath(attr.get("path"))
                             elif attr.get("value"):
-                                value = attr.get("value")
+                                value = [attr.get("value")]
                             else:
                                 continue
                             if value:
@@ -458,23 +470,28 @@ class RssChecker:
                 if result_json is None:
                     log.error("【RssChecker】任务 %s RSS地址 %s 获取的订阅报文不是合法的Json格式: ", task_name, rss_url)
                     continue
-                item_list = jsonpath.jsonpath(result_json, rss_parser_format.get("list"))[0]
-                if not isinstance(item_list, list):
-                    log.error("【RssChecker】任务 %s RSS地址 %s 获取的订阅报文list后不是列表", task_name, rss_url)
+                try:
+                    matched = _jsonpath_find(result_json, rss_parser_format.get("list"))
+                    item_list = matched[0] if matched else []
+                    if not isinstance(item_list, list):
+                        log.error("【RssChecker】任务 %s RSS地址 %s 获取的订阅报文list后不是列表", task_name, rss_url)
+                        continue
+                    for item in item_list:
+                        rss_item = {}
+                        for key, attr in rss_parser_format.get("item", {}).items():
+                            if attr.get("path"):
+                                value = _jsonpath_find(item, attr.get("path"))
+                            elif attr.get("value"):
+                                value = [attr.get("value")]
+                            else:
+                                continue
+                            if value:
+                                rss_item.update({key: value[0]})
+                        rss_item.update({"address_index": i+1})
+                        rss_result.append(rss_item)
+                except Exception:
+                    log.exception("【RssChecker】任务 %s RSS地址 %s 获取的订阅报文无法解析：", task_name, rss_url)
                     continue
-                for item in item_list:
-                    rss_item = {}
-                    for key, attr in rss_parser_format.get("item", {}).items():
-                        if attr.get("path"):
-                            value = jsonpath.jsonpath(item, attr.get("path"))
-                        elif attr.get("value"):
-                            value = attr.get("value")
-                        else:
-                            continue
-                        if value:
-                            rss_item.update({key: value[0]})
-                    rss_item.update({"address_index": i+1})
-                    rss_result.append(rss_item)
         return rss_result
 
     def get_userrss_parser(self, pid=None):

@@ -10,7 +10,7 @@ from app.message import MessageService
 from app.models.model import UserSiteConf
 from app.sites import SitesManager
 from app.sites.site_schema import SitesschemaCenter
-from app.sites.siteuserinfo._base import fetch_site_favicon
+from app.sites.siteuserinfo._base import RATIO_INFINITY, fetch_site_favicon
 from app.utils import JsonUtils, StringUtils
 from app.utils.commons import singleton
 
@@ -42,7 +42,8 @@ def _get_missing_fields(site_user_info) -> list[str]:
 
     数值为 0 往往是页面的真实值（无下载量时分享率显示“无限”、未做种时做种数为 0、
     新账号上传/下载为 0 等），不能按 0 直接判定缺失；这里只检查互相矛盾的情况：
-    - 上传量、下载量同时为 0：流量数据大概率未解析到
+    - 上传量、下载量同时为 0 且未确认读到流量区块：流量数据大概率未解析到
+      （解析器已读到流量区块时，双 0 是账号真实值，如从未下载/做种的空账号）
     - 上传量、下载量都不为 0 而分享率为 0：分享率未解析到
     - 做种数不为 0 而做种体积为 0：做种体积未解析到
     """
@@ -60,7 +61,8 @@ def _get_missing_fields(site_user_info) -> list[str]:
     seeding = _to_float(getattr(site_user_info, "seeding", 0))
     seeding_size = _to_float(getattr(site_user_info, "seeding_size", 0))
 
-    if upload <= 0 and download <= 0:
+    # 解析器已确认读到流量区块时，0 是账号真实值（如从未下载/做种的空账号），不是缺失
+    if upload <= 0 and download <= 0 and not getattr(site_user_info, "traffic_parsed", False):
         missing.append("上传量/下载量")
     elif upload > 0 and download > 0 and ratio <= 0:
         missing.append("分享率")
@@ -112,7 +114,7 @@ class SitesDataStatisticsCenter:
         """
         更新单个site 数据信息
         :param site_info: 站点配置
-        :param cached_favicon_urls: 已有图标的站点地址，地址命中时跳过图标抓取
+        :param cached_favicon_urls: 已有可展示图标的站点地址，地址命中时跳过图标抓取
         :return: (解析结果, 失败原因)；成功时失败原因为 None
         """
         site_url = site_info.strict_url
@@ -138,6 +140,11 @@ class SitesDataStatisticsCenter:
                 log.warn(f'【Sites】 {site_name} 解析出错: {site_user_info.err_msg}')
                 return None, site_user_info.err_msg
 
+            # 下载量为 0 时站点分享率显示为 ∞，统一存哨兵值；
+            # 上传、下载都为 0 表示账号没有流量，保持 0，供前端区分
+            if _to_float(site_user_info.download) <= 0:
+                site_user_info.ratio = RATIO_INFINITY if _to_float(site_user_info.upload) > 0 else 0
+
             # 发送通知，存在未读消息（同步网络发送，放到线程池避免阻塞事件循环）
             unread_msg_notify = site_info.unread_msg_notify
             await asyncio.to_thread(self.__notify_unread_msg, site_name, site_user_info, unread_msg_notify)
@@ -153,9 +160,12 @@ class SitesDataStatisticsCenter:
             return None, f"解析异常: {e!s}"
 
     def __notify_unread_msg(self, site_name, site_user_info, unread_msg_notify):
+        # 记录本次未读数，供下次刷新时判断是否出现新消息
+        last_unread = self._sites_data.get(site_name, {}).get('message_unread')
+        self._sites_data.setdefault(site_name, {})['message_unread'] = site_user_info.message_unread
         if site_user_info.message_unread <= 0:
             return
-        if self._sites_data.get(site_name, {}).get('message_unread') == site_user_info.message_unread:
+        if last_unread == site_user_info.message_unread:
             return
         if not unread_msg_notify:
             return
@@ -228,9 +238,28 @@ class SitesDataStatisticsCenter:
             # 命令线程/线程池会吞掉异常，这里必须显式记录，否则统计失败时无任何日志
             log.exception("【Sites】站点数据统计执行失败: ")
             return
-        # 刷完发送消息
-        string_list = []
+        self.__notify_refresh_result()
+        # 返回本次刷新的逐站点结果（成功/失败/未解析到的字段），供调用方（如单站点刷新接口）使用
+        return result
 
+    async def refresh_site_data_now_async(self, specify_site=None):
+        """
+        异步强制刷新站点数据
+        """
+        log.info("【Sites】开始执行站点数据统计...")
+        try:
+            result = await self.__refresh_all_site_data(force=True, specify_site_name=specify_site)
+        except Exception:
+            log.exception("【Sites】站点数据统计执行失败: ")
+            return
+        # 消息发送为同步阻塞调用，放到线程中执行
+        await asyncio.to_thread(self.__notify_refresh_result)
+        return result
+
+    def __notify_refresh_result(self):
+        """
+        刷新完成后汇总并发送站点数据统计消息
+        """
         # 增量数据
         incUploads = 0
         incDownloads = 0
@@ -240,6 +269,7 @@ class SitesDataStatisticsCenter:
         data_list = list(zip(site, upload, download))
         data_list = sorted(data_list, key=lambda x: x[1], reverse=True)
 
+        string_list = []
         for data in data_list:
             site = data[0]
             upload = int(data[1])
@@ -260,8 +290,6 @@ class SitesDataStatisticsCenter:
 
             self.message.send_user_statistics_message(string_list)
         log.info("【Sites】站点数据统计执行完成")
-        # 返回本次刷新的逐站点结果（成功/失败/未解析到的字段），供调用方（如单站点刷新接口）使用
-        return result
 
     async def __refresh_all_site_data(self, force=False, specify_site_name=None):
         """
@@ -270,7 +298,10 @@ class SitesDataStatisticsCenter:
         if not self.sites.get_sites():
             return {"total": 0, "sites": [], "msg": "没有配置站点"}
 
-        with lock:
+        # 与其他刷新任务共用同一把锁：非阻塞获取，等待期间不阻塞事件循环
+        while not lock.acquire(blocking=False):
+            await asyncio.sleep(0.2)
+        try:
 
             if not force and not specify_site_name and self._last_update_time:
                 return
@@ -290,11 +321,9 @@ class SitesDataStatisticsCenter:
                     log.info(f"【Sites】{msg}")
                 return {"total": 0, "sites": [], "msg": msg}
 
-            # 已有有效图标的站点不再重复抓取（懒更新），站点改地址后按新地址重新抓取
-            cached_favicon_urls = {
-                favicon.URL for favicon in self.dbhelper.get_site_favicons()
-                if favicon.URL and self.dbhelper.is_valid_site_favicon(favicon.FAVICON)
-            }
+            # 已有可展示图标的站点不再重复抓取（懒更新）；
+            # 失效、损坏的历史图标不在集合内，本次会重新抓取并覆盖
+            cached_favicon_urls = self.dbhelper.get_site_favicon_urls()
 
             # 并发刷新：协程并发，限制最大并发数
             semaphore = asyncio.Semaphore(self._MAX_CONCURRENCY)
@@ -353,6 +382,8 @@ class SitesDataStatisticsCenter:
             self._last_update_time = datetime.now()
 
             return {"total": len(refresh_sites), "sites": site_results}
+        finally:
+            lock.release()
 
     def get_pt_site_statistics_history(self, days=7, end_day=None):
         """
@@ -399,11 +430,14 @@ class SitesDataStatisticsCenter:
             # 只使用站点图标表里已收录的图标，未收录的不做兜底
             # 历史遗留的远程图标地址无法在导出时内联，同样按未收录处理
             # 按图标抓取地址关联：站点改地址后旧地址的图标不再展示
-            favicons = {
-                favicon.URL: favicon.FAVICON
-                for favicon in self.dbhelper.get_site_favicons()
-                if favicon.URL and self.dbhelper.is_valid_site_favicon(favicon.FAVICON)
-            }
+            favicons = {}
+            for favicon in self.dbhelper.get_site_favicons():
+                if not favicon.URL:
+                    continue
+                # 按实际内容重写 MIME，历史数据写错的类型也能正常展示
+                data_uri = self.dbhelper.normalize_site_favicon(favicon.FAVICON)
+                if data_uri:
+                    favicons[favicon.URL] = data_uri
             for item in statistics:
                 item["favicon"] = favicons.get(item.get("url")) or ""
         return statistics

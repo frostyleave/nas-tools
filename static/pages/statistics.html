@@ -25,14 +25,16 @@
   <div class="container-xl">
     <div class="page-body mt-2 pb-4">
       <header class="d-flex align-items-center gap-3 flex-wrap pt-1">
-        <div class="lit-segment" id="st-view-switch" role="group" aria-label="统计视图">
-          <input type="radio" class="btn-check" name="statistics-view" id="st-tab-total" value="total"
-            autocomplete="off" checked onchange="switch_statistics_view('total')">
-          <label class="btn lit-segment-option" for="st-tab-total">总量信息</label>
-          <input type="radio" class="btn-check" name="statistics-view" id="st-tab-sites" value="sites"
-            autocomplete="off" onchange="switch_statistics_view('sites')">
-          <label class="btn lit-segment-option is-trailing" for="st-tab-sites">站点明细</label>
-        </div>
+        <ul class="nav lit-segment m-0" id="st-view-switch" role="tablist" aria-label="统计视图">
+          <li class="nav-item" role="presentation">
+            <a href="javascript:void(0)" class="nav-link lit-segment-option active" data-view="total" role="tab"
+              aria-selected="true" onclick="switch_statistics_view('total')">总量信息</a>
+          </li>
+          <li class="nav-item" role="presentation">
+            <a href="javascript:void(0)" class="nav-link lit-segment-option is-trailing" data-view="sites" role="tab"
+              aria-selected="false" onclick="switch_statistics_view('sites')">站点明细</a>
+          </li>
+        </ul>
         <div class="st-head-actions" id="st-total-actions">
           <a href="javascript:show_history()" class="btn st-btn" aria-label="历史数据" title="查看最近一周、一月或一年的总流量">
             <i class="ti ti-history"></i><span class="d-none d-sm-block">历史数据</span>
@@ -309,7 +311,7 @@
 
   // 图表配色跟随页面主题，强调色只用于上传与主指标
   function statistics_chart_palette() {
-    const styles = getComputedStyle(document.documentElement);
+    const styles = getComputedStyle(document.body);
     const read = (name, fallback) => {
       const value = (styles.getPropertyValue(name) || '').trim();
       return value || fallback;
@@ -318,10 +320,10 @@
     return {
       accent: read('--tblr-primary', '#696cff'),
       secondary: read('--tblr-secondary', '#616876'),
-      muted: dark ? '#8b98ad' : '#9aa4b2',
-      axis: dark ? '#cbd5e1' : '#475569',
-      hairline: dark ? '#313c52' : '#e6e7e9',
-      grid: dark ? 'rgba(148, 163, 184, .16)' : 'rgba(148, 163, 184, .22)'
+      muted: read('--tblr-secondary-color', '#9aa4b2'),
+      axis: read(dark ? '--tblr-secondary' : '--tblr-body-color', '#475569'),
+      hairline: read('--tblr-border-color', dark ? '#313c52' : '#e6e7e9'),
+      grid: dark ? 'rgba(148, 163, 184, .14)' : 'rgba(148, 163, 184, .22)'
     };
   }
 
@@ -361,7 +363,7 @@
 
   function statistics_ratio_text(value) {
     const num = Number(value || 0);
-    return (num === 0 || num > 10000) ? '∞' : num.toFixed(2);
+    return num > 10000 ? '∞' : num.toFixed(2);
   }
 
   // 把更新时间写成“3 分钟前”，比一串完整时间更好扫读
@@ -566,7 +568,13 @@
     $('#site-activity').modal("show");
   }
 
-  window.onresize = function () {
+  // 窗口尺寸变化时重排图表（切换页面后自动解绑）
+  $(window).off('resize.statistics_page').on('resize.statistics_page', function () {
+    // 已切到其它页面时自动解绑，避免继续操作已移除的图表
+    if (!document.getElementById('statistics-container')) {
+      $(window).off('resize.statistics_page');
+      return;
+    }
     if (chart_history) {
       chart_history.resize();
     }
@@ -574,7 +582,7 @@
       chart_site_activity.resize();
     }
     update_site_statistics_layout();
-  };
+  });
 
   // 站点卡片按列独立排布：展开一张卡片只会挤开同列的下一张
   // 列数不写死断点，按实际可用宽度和卡片最小宽度计算
@@ -619,6 +627,11 @@
   // 顶部视图切换：总量信息 / 站点明细
   function switch_statistics_view(view) {
     const show_sites = view === 'sites';
+    document.querySelectorAll('#st-view-switch .lit-segment-option').forEach(function (tab) {
+      const active = tab.dataset.view === view;
+      tab.classList.toggle('active', active);
+      tab.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
     document.getElementById('st-view-total').hidden = show_sites;
     document.getElementById('st-view-sites').hidden = !show_sites;
     // 两个 Tab 各自显示自己的工具按钮
@@ -783,7 +796,7 @@
 
   function site_statistics_sort_value(item) {
     if (site_statistics_sort_by === 'ratio') {
-      return (item.ratio == 0.0 || item.ratio > 10000) ? Infinity : Number(item.ratio || 0);
+      return item.ratio > 10000 ? Infinity : Number(item.ratio || 0);
     }
     return Number(item[site_statistics_sort_by] || 0);
   }
@@ -862,7 +875,10 @@
     const has_data = item.has_data !== false;
     const no_data = '<span class="text-secondary">—</span>';
     const ratio = has_data ? statistics_ratio_text(item.ratio) : no_data;
-    const site_arg = JSON.stringify(String(item.site || ''));
+    // 站点名作为 JS 字符串嵌入单引号属性；先转义 & 和单引号，避免破坏属性
+    const site_arg = JSON.stringify(String(item.site || ''))
+      .replace(/&/g, '&amp;')
+      .replace(/'/g, '&#39;');
     const detail_id = 'st-detail-' + index;
     const is_open = expanded_sites.has(String(item.site || ''));
     const message_icon = item.msg_unread > 0
@@ -1124,12 +1140,12 @@
 
   function statistics_pic_ratio(value) {
     const num = Number(value || 0);
-    return (num === 0 || num > 10000) ? '∞' : num.toFixed(2);
+    return num > 10000 ? '∞' : num.toFixed(2);
   }
 
   function statistics_pic_record_value(key, value) {
     const num = Number(value || 0);
-    if (key === 'ratio' && (num === 0 || num > 10000)) {
+    if (key === 'ratio' && num > 10000) {
       return Infinity;
     }
     return num;
@@ -1150,7 +1166,7 @@
   };
 
   function load_statistics_pic_depiler_version() {
-    axios_post_do('pt_depiler_version', {}, function (ret) {
+    axios_post_do_async('pt_depiler_version', {}, function (ret) {
       const tag = String((ret && ret.code === 0 && ret.data && ret.data.version) || '').trim();
       if (!tag) {
         return;
@@ -1302,7 +1318,7 @@
     const total_seeding = sites.reduce((sum, item) => sum + Number(item.seeding || 0), 0);
     const total_seeding_size = sites.reduce((sum, item) => sum + Number(item.seeding_size || 0), 0);
     const total_bonus = sites.reduce((sum, item) => sum + Number(item.bonus || 0), 0);
-    const total_ratio = total_download > 0 ? total_upload / total_download : 0;
+    const total_ratio = total_download > 0 ? total_upload / total_download : (total_upload > 0 ? Infinity : 0);
     const join_times = sites
       .map(item => item.join_at ? new Date(String(item.join_at).replace(/-/g, '/')).getTime() : NaN)
       .filter(time => !isNaN(time));
@@ -1473,7 +1489,7 @@
     var target = site_name ? '是否立即刷新【' + site_name + '】站点数据?' : "是否立即刷新所有站点的数据?";
 
     show_ask_modal(target, function () {
-      axios_post_do("refresh_pt_statistics", { 'site': site_name }, function (ret) {
+      axios_post_do_async("refresh_pt_statistics", { 'site': site_name }, function (ret) {
         if (ret.code !== 0) {
           show_fail_modal(ret.msg);
           return;

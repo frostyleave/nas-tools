@@ -18,6 +18,11 @@ from config import Config
 
 SITE_BASE_ORDER = 1000
 
+# 下载量为 0 且有上传量时，站点显示的分享率为“∞”。
+# 入库统一使用固定哨兵值，与“上传、下载都为 0”的真实空账号（ratio=0）区分；
+# 前端把 >10000 的分享率显示为 ∞。
+RATIO_INFINITY = 999999.0
+
 
 def resolve_proxy_url(use_proxy: bool) -> str | None:
     """
@@ -40,7 +45,7 @@ def build_async_session(site_cookie: str | None = None) -> aiohttp.ClientSession
     新建事件循环，因此不能复用启动时创建的全局会话。
     """
     kwargs = {
-        "connector": aiohttp.TCPConnector(ssl=False),
+        "connector": aiohttp.TCPConnector(),
         "timeout": aiohttp.ClientTimeout(total=60),
     }
     if site_cookie:
@@ -151,6 +156,8 @@ class _ISiteUserInfo(metaclass=ABCMeta):
         self.upload = 0
         self.download = 0
         self.ratio = 0
+        # 是否成功读取到流量区块：用于区分“解析失败”和“账号真实 0 流量”
+        self.traffic_parsed = False
 
         # 种子信息
         self.seeding = 0
@@ -260,6 +267,14 @@ class _ISiteUserInfo(metaclass=ABCMeta):
             # 关闭连接
             await self.close()
 
+    async def test_connection(self) -> tuple[bool, str]:
+        """
+        测试站点连通性，默认不支持；使用接口鉴权的解析器覆盖为轻量的凭证校验
+
+        :return: 是否连通、错误信息
+        """
+        return False, "当前解析器不支持连通性测试"
+
     @staticmethod
     async def _maybe_await(value):
         """
@@ -299,24 +314,40 @@ class _ISiteUserInfo(metaclass=ABCMeta):
 
     async def _parse_seeding_pages(self):
 
-        if self._torrent_seeding_page:
-            page_url = urljoin(self._base_url, self._torrent_seeding_page)
-            refer_url = urljoin(self._base_url, self._user_detail_page)
-            if self._torrent_seeding_headers:
-                self._torrent_seeding_headers.update({'Referer' : refer_url})
-            else:
-                self._torrent_seeding_headers = {'Referer' : refer_url}
+        if not self._torrent_seeding_page:
+            return
 
-            page_conent, _ = await self._get_page_content(page_url, self._torrent_seeding_params, self._torrent_seeding_headers)
-            # 第一页
-            next_page = await self._maybe_await(self._parse_user_torrent_seeding_info(page_conent))
+        page_url = urljoin(self._base_url, self._torrent_seeding_page)
+        refer_url = urljoin(self._base_url, self._user_detail_page)
+        if self._torrent_seeding_headers:
+            self._torrent_seeding_headers.update({'Referer' : refer_url})
+        else:
+            self._torrent_seeding_headers = {'Referer' : refer_url}
 
-            # 其他页处理
-            while next_page:
-                page_conent, _ = await self._get_page_content(urljoin(page_url, next_page),
-                                           self._torrent_seeding_params,
-                                           self._torrent_seeding_headers)
-                next_page = await self._maybe_await(self._parse_user_torrent_seeding_info(page_conent, multi_page=True))
+        page_conent, _ = await self._get_page_content(page_url, self._torrent_seeding_params, self._torrent_seeding_headers)
+        if not page_conent:
+            # 列表页请求失败时保留前置解析得到的汇总值
+            return
+
+        # 解析器按页累加做种数据，先清空汇总值，避免和前置解析的结果重复计算
+        summary = (self.seeding, self.seeding_size, self.seeding_info)
+        self.seeding = 0
+        self.seeding_size = 0
+        self.seeding_info = []
+
+        # 第一页
+        next_page = await self._maybe_await(self._parse_user_torrent_seeding_info(page_conent))
+        if not next_page and not self.seeding and not self.seeding_size \
+                and not self.seeding_info and any(summary):
+            # 列表页没有解析出数据时回退，避免丢失前置解析结果
+            self.seeding, self.seeding_size, self.seeding_info = summary
+
+        # 其他页处理
+        while next_page:
+            page_conent, _ = await self._get_page_content(urljoin(page_url, next_page),
+                                       self._torrent_seeding_params,
+                                       self._torrent_seeding_headers)
+            next_page = await self._maybe_await(self._parse_user_torrent_seeding_info(page_conent, multi_page=True))
 
     @staticmethod
     def _prepare_html_text(html_text):
