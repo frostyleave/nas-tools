@@ -320,12 +320,26 @@ class SitesManager:
     def __get_site_by_url(self, url) -> UserSiteConf | None:
         """
         根据地址查找站点配置
-        按主机名精确匹配（忽略协议、端口和 www. 前缀）
+        优先按主机名精确匹配（忽略协议、端口和 www. 前缀），
+        未命中时按主域名匹配，兼容 API 等子域名（如 api.m-team.cc 对应 kp.m-team.cc）
         """
         host = SiteUtils.get_url_host(url)
         if not host:
             return None
-        return self._siteByUrls.get(host) or None
+        return self._siteByUrls.get(host) or self.__get_site_by_domain(url)
+
+    def __get_site_by_domain(self, url) -> UserSiteConf | None:
+        """
+        根据地址的主域名查找站点配置
+        """
+        url_domain = SiteUtils.get_url_domain(url)
+        if not url_domain:
+            return None
+        for site in self._siteByIds.values():
+            site_url = site.strict_url or site.signurl or site.rssurl
+            if SiteUtils.get_url_domain(site_url) == url_domain:
+                return site
+        return None
 
     def get_sites(self,
                   siteids=None,
@@ -369,17 +383,7 @@ class SitesManager:
         """
         根据域名后缀获取站点配置（用于 CookieCloud 等只能提供主域名的场景）
         """
-        site_info = self.__get_site_by_url(suffix)
-        if site_info:
-            return site_info
-        suffix_domain = SiteUtils.get_url_domain(suffix)
-        if not suffix_domain:
-            return None
-        for site in self._siteByIds.values():
-            site_url = site.strict_url or site.signurl or site.rssurl
-            if SiteUtils.get_url_domain(site_url) == suffix_domain:
-                return site
-        return None
+        return self.__get_site_by_url(suffix)
 
     def get_sites_by_name(self, name) -> list[UserSiteConf]:
         """
