@@ -1,19 +1,14 @@
 <style>
-  #sites-container .site-name {
-    font-size: 14.5px;
-  }
-
-  #sites-container .site-level {
-    margin-top: 1px;
-    color: var(--tblr-secondary);
-    font-size: 11.5px;
-    line-height: 18px;
+  #sites-container .site-badges {
+    flex: 1 1 0%;
+    min-width: 0;
   }
 
   #sites-container .site-actions {
     display: flex;
     align-items: center;
     flex-shrink: 0;
+    min-height: 2.75rem;
     gap: 2px;
   }
 </style>
@@ -65,7 +60,7 @@
           aria-label="搜索站点">
       </div>
     </div>
-    <div class="d-grid gap-3 grid-info-card active-grid" id="active-list">
+    <div class="d-grid gap-3 grid-info-card" id="active-list">
     </div>
     <div class="site-divider" id="inactive-sites-divider" role="separator" style="display: none;">未启用</div>
     <div class="d-grid gap-3 grid-info-card" id="sites-list">
@@ -791,34 +786,6 @@
     });
   }
 
-  /**
-   * 纯数字大小格式化（1000 进制）
-   * 示例：1234 → 1.23K，2000000 → 2M
-   * @param {number} num 需要格式化的数字
-   * @returns {string} 格式化后的字符串，如 "1.23K"、"2M"
-   */
-  function formatNumber(num) {
-    if (num === 0) return '0';
-
-    const k = 1000;
-    const sizes = ['', 'K', 'M', 'B', 'T', 'P', 'E']; // 可根据需要增减
-
-    // 初始单位索引
-    let i = Math.floor(Math.log(num) / Math.log(k));
-    i = Math.min(i, sizes.length - 1);
-
-    let value = num / Math.pow(k, i);
-
-    // 四舍五入后若整数部分 >= 1000，则向上进一个单位
-    while (parseFloat(value.toFixed(2)) >= 1000 && i < sizes.length - 1) {
-      i++;
-      value = num / Math.pow(k, i);
-    }
-
-    // 保留两位小数并去掉多余的尾零
-    return parseFloat(value.toFixed(2)) + sizes[i];
-  }
-
   // 搜索站点：按卡片名称过滤
   function filter_site_cards(keyword) {
     const kw = (keyword || '').trim().toLowerCase();
@@ -862,44 +829,6 @@
 
 <script type="text/javascript">
 
-  function table_display(site) {
-    return `
-      <table class="table table-borderless table-transparent mb-0">
-        <colgroup>
-          <col style="width: 30%">
-          <col style="width: 35%">
-          <col style="width: 35%">
-        </colgroup>
-        <thead>
-          <tr>
-            <th class="p-0">分享率</th>
-            <th class="p-0">上传量</th>
-            <th class="p-0">下载量</th>
-          </tr>
-        </thead>
-        <tbody class="fw-bold">
-          <tr>
-            <td class="p-0 text-azure">${site.ratio > 10000 ? 'Infinity' : site.ratio.toFixed(2)}</td>
-            <td class="p-0 text-indigo">${formatFileSize(site.upload)}</td>
-            <td class="p-0 text-purple">${formatFileSize(site.download)}</td>
-          </tr>
-        </tbody>
-      </table>
-    `
-  }
-
-  function cell_display(site) {
-    return `
-      <div class="d-flex align-items-center">
-        <span title="上传量"><i class="ti ti-arrow-up text-indigo"></i> ${formatFileSize(site.upload)}</span>
-        <span class="ms-1" title="下载量"><i class="ti ti-arrow-down text-purple"></i> ${formatFileSize(site.download)}</span>
-        <span class="ms-1" title="做种数"><i class="ti ti-seedling text-orange"></i> ${site.seeding}</span>
-        <span class="ms-1" title="分享率"><i class="ti ti-share text-azure"></i> ${site.ratio > 10000 ? 'Infinity' : site.ratio.toFixed(2)}</span>
-        <span class="ms-1" title="魔力值"><i class="ti ti-diamond"></i> ${formatNumber(site.bonus)}</span>
-      </div>
-    `;
-  }
-
   // 站点图标（与统计页一致，未收录图标时显示默认图标）
   function site_favicon_html(site) {
     const image = site.favicon
@@ -915,53 +844,45 @@
     const siteLevel = String(site.level || '').replace(/[（(][^（）()]*[）)]/g, '').trim();
 
     return `
-              <div class="card glass-card" id='site-${site.id}-pop-card'>
-                <div class="card-body p-3" >
-                  <div class="col d-flex flex-column p-0 h-100">
-                    <div class="d-flex justify-content-between align-items-start gap-2 pb-2 border-bottom">
-                      <div class="d-flex align-items-start gap-2 flex-fill overflow-hidden">
-                        ${site_favicon_html(site)}
-                        <div class="flex-fill overflow-hidden lh-base">
-                          <a class="site-name card-text d-block text-truncate text-reset fw-semibold" href="${site.strict_url}" target="_blank" title="${site.name}">${site.name}</a>
-                          ${siteLevel ? `<div class="site-level text-truncate">${siteLevel}</div>` : ''}
-                        </div>
-                      </div>
-                      <div class="form-switch flex-shrink-0 ms-1" title="启用 / 停用站点">
-                        <input name="indexer_sites" type="checkbox" class="form-check-input" value="${site.indexer_id}" data-site-id="${site.id}" ${data.indexerSites.includes(site.indexer_id) ? 'checked' : ''}>
-                      </div>
-                    </div>
-                    <div class="flex-grow-1 px-1 py-2">
-                      <div class="d-flex align-items-center">
-                        <small>
-                          ${site.subscribe_enabled ? '<span class="badge bg-primary-lt text-blue me-1">订阅</span>' : ''}
-                          ${site.statistic_enabled ? '<span class="badge bg-primary-lt text-blue me-1">数据统计</span>' : ''}
-                          ${site.rule && data.RuleGroups && data.RuleGroups[site.rule] ? `<span class="badge bg-primary-lt text-rss me-1">${data.RuleGroups[site.rule]}</span>` : ''}
-                          ${site.download_setting && data.DownloadSettings && data.DownloadSettings[site.download_setting] ? `<span class="badge bg-primary-lt text-rss me-1">${data.DownloadSettings[site.download_setting]}</span>` : ''}
-                        </small>
-                        <small>
-                          ${site.parse ? '<span class="badge bg-primary-lt text-google me-1">解析</span>' : ''}
-                          ${site.unread_msg_notify ? '<span class="badge bg-primary-lt text-google me-1">消息</span>' : ''}
-                          ${site.proxy ? '<span class="badge bg-primary-lt text-teal me-1">代理</span>' : ''}
-                        </small>
-                      </div>
-                    </div>
-                    <div class="d-flex align-items-end justify-content-between gap-2 mt-2">
-                      <div class="flex-fill overflow-hidden">
-                        ${table_display(site)}
-                      </div>
-                      <div class="site-actions mb-1">
-                        <a class="lit-icon-btn" href="javascript:edit_indexer_conf('${site.strict_url}', true)" title="编辑索引">
-                          <i class="ti ti-tool fs-2"></i>
-                        </a>
-                        <a class="lit-icon-btn" href="javascript:edit_site('${site.id}')" title="配置站点">
-                          <i class="ti ti-settings fs-2"></i>
-                        </a>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            `;
+      <article class="card rounded-4 shadow-none" id="site-${site.id}-pop-card">
+        <div class="card-body p-3 pb-2">
+          <div class="d-flex align-items-start gap-2">
+            ${site_favicon_html(site)}
+            <div class="flex-fill overflow-hidden">
+              <a class="card-text d-inline-flex align-items-center gap-1 mw-100 fw-semibold fs-4 text-reset" href="${site.strict_url}" target="_blank" title="${site.name}"><span class="text-truncate">${site.name}</span></a>
+              ${siteLevel ? `<div class="text-truncate text-secondary fs-5 mt-1">${siteLevel}</div>` : ''}
+            </div>
+            <div class="form-switch flex-shrink-0 ms-1" title="启用 / 停用站点">
+              <input name="indexer_sites" type="checkbox" class="form-check-input" value="${site.indexer_id}" data-site-id="${site.id}" ${data.indexerSites.includes(site.indexer_id) ? 'checked' : ''}>
+            </div>
+          </div>
+          <div class="d-flex flex-wrap align-items-center gap-3 mt-2 fs-5 text-secondary">
+            <span title="上传量"><i class="ti ti-arrow-up me-1"></i>${formatFileSize(site.upload)}</span>
+            <span title="下载量"><i class="ti ti-arrow-down me-1"></i>${formatFileSize(site.download)}</span>
+            <span title="分享率"><i class="ti ti-share me-1"></i>${site.ratio > 10000 ? 'Infinity' : site.ratio.toFixed(2)}</span>
+          </div>
+          <div class="d-flex align-items-center justify-content-between gap-2 mt-3 pt-2 border-top">
+            <div class="site-badges d-flex flex-wrap align-items-center gap-1">
+              ${site.subscribe_enabled ? '<span class="badge bg-primary-lt text-blue">订阅</span>' : ''}
+              ${site.statistic_enabled ? '<span class="badge bg-primary-lt text-blue">数据统计</span>' : ''}
+              ${site.rule && data.RuleGroups && data.RuleGroups[site.rule] ? `<span class="badge bg-primary-lt text-rss">${data.RuleGroups[site.rule]}</span>` : ''}
+              ${site.download_setting && data.DownloadSettings && data.DownloadSettings[site.download_setting] ? `<span class="badge bg-primary-lt text-rss">${data.DownloadSettings[site.download_setting]}</span>` : ''}
+              ${site.parse ? '<span class="badge bg-primary-lt text-google">解析</span>' : ''}
+              ${site.unread_msg_notify ? '<span class="badge bg-primary-lt text-google">消息</span>' : ''}
+              ${site.proxy ? '<span class="badge bg-primary-lt text-teal">代理</span>' : ''}
+            </div>
+            <div class="site-actions">
+              <a class="lit-icon-btn" href="javascript:edit_indexer_conf('${site.strict_url}', true)" title="编辑索引">
+                <i class="ti ti-tool fs-2"></i>
+              </a>
+              <a class="lit-icon-btn" href="javascript:edit_site('${site.id}')" title="配置站点">
+                <i class="ti ti-settings fs-2"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      </article>
+    `;
   }
 
   // 页面加载完成后，使用axios_post请求/data/site接口获取数据并填充页面

@@ -1749,10 +1749,6 @@ a:hover {
     background: rgba(255, 255, 255, 0.15);
 }
 
-.active-grid .glass-card {
-    border-color: var(--tblr-primary);
-}
-
 .liquid-glass-panel {
     backdrop-filter: blur(28px) saturate(170%) !important;
     -webkit-backdrop-filter: blur(28px) saturate(170%) !important;
