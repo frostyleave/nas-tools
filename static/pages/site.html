@@ -1,15 +1,23 @@
 <style>
   #sites-container .site-badges {
-    flex: 1 1 0%;
+    min-height: 2.5rem;
+  }
+
+  #sites-container .card-text {
     min-width: 0;
   }
 
-  #sites-container .site-actions {
-    display: flex;
-    align-items: center;
-    flex-shrink: 0;
-    min-height: 2.75rem;
-    gap: 2px;
+  #sites-container .site-more-menu {
+    min-width: 0;
+    padding: 0.25rem;
+  }
+
+  #sites-container .site-more-menu .dropdown-item {
+    min-width: 0;
+    justify-content: center;
+    padding: 0.375rem 0.75rem;
+    border-radius: 4px;
+    font-weight: 500;
   }
 </style>
 
@@ -839,46 +847,46 @@
 
   // 生成单个站点卡片
   function site_card_html(site, data) {
-
-    // 站点等级去掉括号及其中的内容，如“Power User（xxx）”
-    const siteLevel = String(site.level || '').replace(/[（(][^（）()]*[）)]/g, '').trim();
+    const badges = [
+      site.subscribe_enabled ? '<span class="badge bg-primary-lt text-blue">订阅</span>' : '',
+      site.statistic_enabled ? '<span class="badge bg-primary-lt text-blue">数据统计</span>' : '',
+      site.rule && data.RuleGroups && data.RuleGroups[site.rule] ? `<span class="badge bg-primary-lt text-rss">${data.RuleGroups[site.rule]}</span>` : '',
+      site.download_setting && data.DownloadSettings && data.DownloadSettings[site.download_setting] ? `<span class="badge bg-primary-lt text-rss">${data.DownloadSettings[site.download_setting]}</span>` : '',
+      site.parse ? '<span class="badge bg-primary-lt text-google">解析</span>' : '',
+      site.unread_msg_notify ? '<span class="badge bg-primary-lt text-google">消息</span>' : '',
+      site.proxy ? '<span class="badge bg-primary-lt text-teal">代理</span>' : ''
+    ].filter(Boolean).join('');
 
     return `
       <article class="card rounded-4 shadow-none" id="site-${site.id}-pop-card">
         <div class="card-body p-3 pb-2">
-          <div class="d-flex align-items-start gap-2">
+          <div class="d-flex align-items-center gap-2">
             ${site_favicon_html(site)}
-            <div class="flex-fill overflow-hidden">
-              <a class="card-text d-inline-flex align-items-center gap-1 mw-100 fw-semibold fs-4 text-reset" href="${site.strict_url}" target="_blank" title="${site.name}"><span class="text-truncate">${site.name}</span></a>
-              ${siteLevel ? `<div class="text-truncate text-secondary fs-5 mt-1">${siteLevel}</div>` : ''}
-            </div>
-            <div class="form-switch flex-shrink-0 ms-1" title="启用 / 停用站点">
-              <input name="indexer_sites" type="checkbox" class="form-check-input" value="${site.indexer_id}" data-site-id="${site.id}" ${data.indexerSites.includes(site.indexer_id) ? 'checked' : ''}>
+            <div class="flex-fill">
+              <div class="d-flex align-items-center">
+                <a class="card-text d-inline-flex align-items-center gap-1 flex-fill mw-100 fw-semibold fs-4 text-reset" href="${site.strict_url}" target="_blank" title="${site.name}"><span class="text-truncate">${site.name}</span></a>
+                <div class="form-switch flex-shrink-0" title="启用 / 停用站点">
+                  <input name="indexer_sites" type="checkbox" class="form-check-input" value="${site.indexer_id}" data-site-id="${site.id}" ${data.indexerSites.includes(site.indexer_id) ? 'checked' : ''}>
+                </div>
+                <div class="dropdown flex-shrink-0">
+                  <button type="button" class="lit-icon-btn" data-bs-toggle="dropdown" aria-expanded="false" title="更多操作" aria-label="更多操作">
+                    <i class="ti ti-dots-vertical fs-2"></i>
+                  </button>
+                  <div class="dropdown-menu dropdown-menu-end site-more-menu">
+                    <a class="dropdown-item" href="javascript:edit_indexer_conf('${site.strict_url}', true)">编辑索引</a>
+                    <a class="dropdown-item" href="javascript:edit_site('${site.id}')">配置站点</a>
+                  </div>
+                </div>
+              </div>
+              <div class="d-flex align-items-center gap-2 fs-5 text-secondary">
+                <span title="上传量"><i class="ti ti-arrow-up me-1"></i>${formatFileSize(site.upload)}</span>
+                <span title="下载量"><i class="ti ti-arrow-down me-1"></i>${formatFileSize(site.download)}</span>
+                <span title="分享率"><i class="ti ti-share me-1"></i>${site.ratio > 10000 ? 'Infinity' : site.ratio.toFixed(2)}</span>
+              </div>
             </div>
           </div>
-          <div class="d-flex flex-wrap align-items-center gap-3 mt-2 fs-5 text-secondary">
-            <span title="上传量"><i class="ti ti-arrow-up me-1"></i>${formatFileSize(site.upload)}</span>
-            <span title="下载量"><i class="ti ti-arrow-down me-1"></i>${formatFileSize(site.download)}</span>
-            <span title="分享率"><i class="ti ti-share me-1"></i>${site.ratio > 10000 ? 'Infinity' : site.ratio.toFixed(2)}</span>
-          </div>
-          <div class="d-flex align-items-center justify-content-between gap-2 mt-3 pt-2 border-top">
-            <div class="site-badges d-flex flex-wrap align-items-center gap-1">
-              ${site.subscribe_enabled ? '<span class="badge bg-primary-lt text-blue">订阅</span>' : ''}
-              ${site.statistic_enabled ? '<span class="badge bg-primary-lt text-blue">数据统计</span>' : ''}
-              ${site.rule && data.RuleGroups && data.RuleGroups[site.rule] ? `<span class="badge bg-primary-lt text-rss">${data.RuleGroups[site.rule]}</span>` : ''}
-              ${site.download_setting && data.DownloadSettings && data.DownloadSettings[site.download_setting] ? `<span class="badge bg-primary-lt text-rss">${data.DownloadSettings[site.download_setting]}</span>` : ''}
-              ${site.parse ? '<span class="badge bg-primary-lt text-google">解析</span>' : ''}
-              ${site.unread_msg_notify ? '<span class="badge bg-primary-lt text-google">消息</span>' : ''}
-              ${site.proxy ? '<span class="badge bg-primary-lt text-teal">代理</span>' : ''}
-            </div>
-            <div class="site-actions">
-              <a class="lit-icon-btn" href="javascript:edit_indexer_conf('${site.strict_url}', true)" title="编辑索引">
-                <i class="ti ti-tool fs-2"></i>
-              </a>
-              <a class="lit-icon-btn" href="javascript:edit_site('${site.id}')" title="配置站点">
-                <i class="ti ti-settings fs-2"></i>
-              </a>
-            </div>
+          <div class="mt-2 pt-3 border-top">
+            <div class="site-badges d-flex pb-2 flex-wrap align-content-start gap-1">${badges}</div>
           </div>
         </div>
       </article>

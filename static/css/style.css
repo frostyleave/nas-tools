@@ -1826,6 +1826,15 @@ a:hover {
     backdrop-filter: blur(1rem)
 }
 
+.password-eye {
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+.password-eye:hover {
+    color: var(--tblr-primary);
+}
+
 .image-desc {
     background-color: rgba(34, 34, 34, .8);
     position: absolute;

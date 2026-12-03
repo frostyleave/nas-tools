@@ -137,6 +137,9 @@
                 <i class="ti ti-keyboard"></i>
               </span>
               <input type="password" class="form-control" name="password" placeholder="password" autocomplete="off">
+              <span class="input-icon-addon d-flex align-items-center password-eye" id="password_toggle" role="button" aria-label="显示密码">
+                <i class="ti ti-eye"></i>
+              </span>
             </div>
             <div class="form-footer">
               <button type="submit" class="btn btn-primary w-100">登录</button>
@@ -1369,6 +1372,16 @@
         if (e.which === 13) { // Enter键
           performLogin();
         }
+      });
+
+      // 密码明文/星号切换
+      $('#password_toggle').on('click', function () {
+        const $input = $('input[name="password"]');
+        const visible = $input.attr('type') === 'password';
+        $input.attr('type', visible ? 'text' : 'password');
+        $(this).toggleClass('is-visible', visible)
+          .attr('aria-label', visible ? '隐藏密码' : '显示密码')
+          .find('i').toggleClass('ti-eye', !visible).toggleClass('ti-eye-off', visible);
       });
 
       // 绑定表单提交事件
