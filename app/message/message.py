@@ -289,7 +289,7 @@ class MessageService:
         if can_item.hit_and_run:
             msg_text = f"{msg_text}\nHit&Run：是"
         if can_item.description:
-            html_re = re.compile(r'<[^>]+>', re.S)
+            html_re = re.compile(r'<[^>]+>', re.DOTALL)
             description = html_re.sub('', can_item.description)
             can_item.description = re.sub(r'<[^>]+>', '', description)
             msg_text = f"{msg_text}\n描述：{can_item.description}"

@@ -96,7 +96,7 @@ class SynologyChat(_IMessageClient):
         try:
             if not title or not isinstance(medias, list):
                 return False, "数据错误"
-            index, image, caption = 1, "", "*%s*" % title
+            index, image, caption = 1, "", f"*{title}*"
             for media in medias:
                 if not image:
                     image = media.get_message_image()

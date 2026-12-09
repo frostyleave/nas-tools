@@ -196,7 +196,7 @@ class MetaAnime(MetaBase):
                         name_cn = next(filter(lambda x: StringUtils.contain_chinese(x), name_list), None)
                         name_other = next(filter(lambda x: not StringUtils.contain_chinese(x), name_list), None)
                         if name_cn and name_other:
-                            splited_text = list(filter(None, re.split(r'%s' % Constants.SPLIT_CHARS, name_other)))
+                            splited_text = list(filter(None, re.split(Constants.SPLIT_CHARS, name_other)))
                             if len(splited_text) > 2:
                                 numbers = list(filter(lambda x: x.isdigit(), splited_text))
                                 if len(numbers) > 1:

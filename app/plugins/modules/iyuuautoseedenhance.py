@@ -981,7 +981,7 @@ class IYUUAutoSeedEnhance(_IPluginModule):
                                       flags=re.IGNORECASE)
                 return f"{site.strict_url}/{download_url}"
         except Exception as e:
-            self.warn(f"站点 {site.name} Url转换失败：{str(e)}，尝试通过详情页面获取种子下载链接 ...")
+            self.warn(f"站点 {site.name} Url转换失败：{e!s}，尝试通过详情页面获取种子下载链接 ...")
             return self.__get_torrent_url_from_page(seed=seed, site=site)
 
     def __get_torrent_url_from_page(self, seed, site: UserSiteConf):

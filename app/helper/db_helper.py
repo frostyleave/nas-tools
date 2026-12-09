@@ -1037,7 +1037,7 @@ class DbHelper:
         return 0
 
     @DbPersist(_db)
-    def update_rss_tv_lack(self, title=None, year=None, season=None, rssid=None, lack_episodes: list = None):
+    def update_rss_tv_lack(self, title=None, year=None, season=None, rssid=None, lack_episodes: list | None = None):
         """
         更新电视剧缺失的集数
         """
@@ -1800,8 +1800,8 @@ class DbHelper:
         if end_day:
             try:
                 end = datetime.datetime.strptime(end_day, "%Y-%m-%d")
-            except Exception:
-                pass
+            except Exception as e:
+                print(e)
 
         # 开始时间
         b_date = (end - datetime.timedelta(days=days)).strftime("%Y-%m-%d")
@@ -3013,7 +3013,7 @@ class DbHelper:
         """
         # 统一按 UTC 持久化（读取时也按 UTC 解析），避免带时区的 pubDate 丢失偏移
         if last_pub_time.tzinfo is not None:
-            last_pub_time = last_pub_time.astimezone(datetime.timezone.utc)
+            last_pub_time = last_pub_time.astimezone(datetime.UTC)
         time_str = last_pub_time.strftime('%Y-%m-%d %H:%M:%S')
         # 尝试更新
         if self._db.query(SITERSSFORWARD).filter(SITERSSFORWARD.SITE_ID == site_id).update({"LAST_PUB_TIME": time_str}) > 0:

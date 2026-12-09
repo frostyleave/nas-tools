@@ -1,5 +1,3 @@
-
-
 from app.downloader.downloader import Downloader
 from app.helper.rss_helper import RssHelper
 from app.modules.filetransfer import FileTransfer

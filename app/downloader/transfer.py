@@ -59,9 +59,9 @@ class TransferManager:
         if self._transfer_job:
             try:
                 self._get_scheduler().remove_job(self._transfer_job.id)
-            except JobLookupError:
+            except JobLookupError as e:
                 # 任务已随配置重载被统一清理
-                pass
+                print(e)
             except Exception:
                 log.exception('【Downloader】定时转移任务移除失败: ')
             finally:

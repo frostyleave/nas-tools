@@ -79,7 +79,7 @@ class HistoryCleanup:
                 else:
                     log.info(f"【HistoryCleanup】{name} 无需清理")
             except Exception as e:
-                log.error(f"【HistoryCleanup】{name} 清理失败: {str(e)}")
+                log.error(f"【HistoryCleanup】{name} 清理失败: {e!s}")
 
         log.info(f"【HistoryCleanup】历史数据清理完成，共删除 {total_deleted} 条记录")
 

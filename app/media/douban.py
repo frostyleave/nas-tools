@@ -382,7 +382,6 @@ class DouBan:
             # 标题
             title = web_info.get("title")
             if title:
-                title = title
                 metainfo = MetaInfo(title=title)
                 if metainfo.cn_name:
                     title = metainfo.cn_name

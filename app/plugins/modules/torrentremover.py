@@ -136,7 +136,7 @@ class TorrentRemover(_IPluginModule):
                         self.downloader.delete_torrents(downloader_id=from_download,
                                                         ids=from_download_id)
                 except Exception as e:
-                    self.error(f"删除源下载任务 {history_key} 失败: {str(e)}")
+                    self.error(f"删除源下载任务 {history_key} 失败: {e!s}")
 
         # 删除标志
         delete_flag = False

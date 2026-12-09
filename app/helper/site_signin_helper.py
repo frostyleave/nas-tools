@@ -40,7 +40,7 @@ BLOCK_PATTERNS = [
     re.compile(r"<h1>\s*403\s+forbidden\s*</h1>", re.IGNORECASE),
     re.compile(r"<center>\s*403\s+forbidden", re.IGNORECASE),
     re.compile(r"access\s+denied", re.IGNORECASE),
-    re.compile(r"\bnginx\b.*forbidden", re.IGNORECASE | re.S),
+    re.compile(r"\bnginx\b.*forbidden", re.IGNORECASE | re.DOTALL),
 ]
 
 # ---------- 正向：自己站点的“正常页面必有”特征 ----------

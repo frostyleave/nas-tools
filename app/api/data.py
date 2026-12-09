@@ -1172,7 +1172,7 @@ def _get_library_spacesize():
         # 已使用空间
         used_sapce = total_space - free_space
         # 百分比格式化
-        used_percent = "%0.1f" % ((used_sapce / total_space) * 100)
+        used_percent = f"{(used_sapce / total_space) * 100:.1f}"
         # 总剩余空间 格式化
         if free_space > 1024:
             free_space = f"{round(free_space / 1024, 2):,} TB"

@@ -149,14 +149,14 @@ def broadcast_logs(records: list[dict[str, Any]]):
                 # 避免生成器一直空闲等待、连接长期挂着
                 try:
                     active_sse_queues.remove(q)
-                except ValueError:
-                    pass
+                except ValueError as e:
+                    print(e)
                 try:
                     while not q.empty():
                         q.get_nowait()
                     q.put_nowait(SSE_CLOSE_SENTINEL)
-                except Exception:
-                    pass
+                except Exception as e:
+                    print(e)
                 break
             except Exception:
                 # 其他异常, 例如队列已关闭
@@ -244,9 +244,9 @@ class SSEHandler(logging.Handler):
             if _event_loop:
                 _schedule_broadcast(log_data)
 
-        except asyncio.QueueFull:
+        except asyncio.QueueFull as e:
             # 如果队列满了，丢弃这条日志
-            pass
+            print(e)
         except Exception:
             # 处理其他可能的错误 (例如队列被关闭)
             self.handleError(record)

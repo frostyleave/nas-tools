@@ -330,9 +330,9 @@ class TorrentRemover:
         for job_item in self.scheduler_jobs:
             try:
                 self.get_scheduler().remove_job(job_item.id)
-            except JobLookupError:
+            except JobLookupError as e:
                 # 任务已随配置重载被统一清理
-                pass
+                print(e)
             except Exception as e:
                 print(str(e))
         self.scheduler_jobs = []

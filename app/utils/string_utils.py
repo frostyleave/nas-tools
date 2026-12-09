@@ -336,7 +336,7 @@ class StringUtils:
         """
         if size is None:
             return ""
-        size = re.sub(r"\s|B|iB", "", str(size), re.I)
+        size = re.sub(r"\s|B|iB", "", str(size), re.IGNORECASE)
         if size.replace(".", "").isdigit():
             try:
                 size = float(size)
@@ -576,8 +576,8 @@ class StringUtils:
             values = [int(value) if value else 0 for value in cn_match.groups()]
             try:
                 return datetime(*values).strftime('%Y-%m-%d %H:%M:%S')
-            except ValueError:
-                pass
+            except ValueError as e:
+                print(e)
 
         # 纯数字按 Unix 时间戳处理（秒/毫秒），部分站点注册时间返回时间戳
         if re.fullmatch(r'\d{10}(?:\.\d+)?|\d{13}', stripped):
@@ -586,22 +586,22 @@ class StringUtils:
                 if len(stripped.split('.', 1)[0]) == 13:
                     timestamp = timestamp / 1000
                 return TimeUtils.timestamp_to_datetime(timestamp).strftime('%Y-%m-%d %H:%M:%S')
-            except (ValueError, OSError, OverflowError):
-                pass
+            except (ValueError, OSError, OverflowError) as e:
+                print(e)
 
         try:
             # 使用 dateutil 解析绝对时间格式
             result_time = parse_date(time_str)
             return result_time.strftime('%Y-%m-%d %H:%M:%S')
-        except (ValueError, TypeError):
-            pass
+        except (ValueError, TypeError) as e:
+            print(e)
 
         # 处理 ISO 8601 格式的日期时间（带T、Z、毫秒）
         try:
             result_time = isoparse(time_str)
             return result_time.strftime('%Y-%m-%d %H:%M:%S')
-        except (ValueError, TypeError):
-            pass
+        except (ValueError, TypeError) as e:
+            print(e)
 
         log.warn(f"Unsupported time format: {time_str}")
         return time_str

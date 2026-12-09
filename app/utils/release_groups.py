@@ -80,7 +80,7 @@ class ReleaseGroupsMatcher:
 
     @classmethod
     def __compile_groups(cls, groups):
-        return re.compile(cls._GROUP_PATTERN.format(groups), re.I)
+        return re.compile(cls._GROUP_PATTERN.format(groups), re.IGNORECASE)
 
     def match(self, title=None, groups=None):
         """

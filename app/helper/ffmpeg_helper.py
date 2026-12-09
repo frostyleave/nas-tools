@@ -46,7 +46,7 @@ class FfmpegHelper:
 
         try:
             command = ['ffprobe', '-v', 'quiet', '-print_format', 'json', '-show_format', '-show_streams', video_path]
-            result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
+            result = subprocess.run(command, capture_output=True, check=False)
             if result.returncode == 0:
                 return JsonUtils.loads(result.stdout.decode("utf-8"))
         except Exception as e:

@@ -180,8 +180,8 @@ async def upload(request: Request):
         if file_path and os.path.exists(file_path):
             try:
                 os.remove(file_path)
-            except OSError:
-                pass
+            except OSError as e:
+                print(e)
         log.exception("[App]文件上传失败: ")
         return {"code": 1, "msg": str(err), "filepath": ""}
 

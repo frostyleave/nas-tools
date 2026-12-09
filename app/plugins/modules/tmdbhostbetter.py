@@ -750,8 +750,8 @@ class TmdbHostBetter(_IPluginModule):
             port = int(port)
             if 0 < port < 65536:
                 return port
-        except (TypeError, ValueError):
-            pass
+        except (TypeError, ValueError) as e:
+            print(e)
         return 443
 
     @staticmethod

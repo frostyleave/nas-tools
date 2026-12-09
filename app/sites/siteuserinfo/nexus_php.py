@@ -586,11 +586,10 @@ class NexusPhpSiteUserInfo(_ISiteUserInfo):
             if user_js and user_js.group(1).strip():
                 self.userid = user_js.group(1).strip()
                 self._torrent_seeding_page = f"getusertorrentlistajax.php?userid={self.userid}&type=seeding"
-        elif seeding_url_text and csrf_text:
-            if csrf_text[0].strip():
-                self._torrent_seeding_page \
-                    = "ajax_getusertorrentlist.php"
-                self._torrent_seeding_params = {'userid': self.userid, 'type': 'seeding', 'csrf': csrf_text[0].strip()}
+        elif seeding_url_text and csrf_text and csrf_text[0].strip():
+            self._torrent_seeding_page \
+                = "ajax_getusertorrentlist.php"
+            self._torrent_seeding_params = {'userid': self.userid, 'type': 'seeding', 'csrf': csrf_text[0].strip()}
 
         # 分类做种模式
         # 临时屏蔽

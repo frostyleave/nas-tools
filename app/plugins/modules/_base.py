@@ -51,8 +51,8 @@ def _history_text_of_media(value: dict) -> str:
     if rating:
         try:
             parts.append(f"评分 {float(rating):.1f}")
-        except (TypeError, ValueError):
-            pass
+        except (TypeError, ValueError) as e:
+            print(e)
     return " · ".join(parts)
 
 
@@ -434,8 +434,8 @@ class _IPluginModule(metaclass=ABCMeta):
         if job_info:
             try:
                 self.get_scheduler().remove_job(job_info.id)
-            except JobLookupError:
+            except JobLookupError as e:
                 # 任务已随配置重载被统一清理
-                pass
+                print(e)
             except Exception as err:
                 log.exception(f'【Plugin】定时任务{job_info.id}移除失败: ')

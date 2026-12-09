@@ -24,6 +24,7 @@
 
 .btn {
     --tblr-btn-border-radius: 10px;
+    --tblr-shadow-button-inset: 0 0 0 transparent;
 }
 
 .card {

@@ -2218,7 +2218,7 @@ class WebAction:
         except Exception as e:
             log.exception("媒体库同步任务执行出错, task_id=%s", task_id)
             TaskStore().finish_task(task_id=task_id,
-                                            message=f"媒体库同步失败：{str(e)}",
+                                            message=f"媒体库同步失败：{e!s}",
                                             result={"code": 1, "msg": str(e)})
 
     def __mediasync_state(self):

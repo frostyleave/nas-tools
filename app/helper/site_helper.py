@@ -1,5 +1,6 @@
 import os
 import re
+from typing import ClassVar
 
 from lxml import etree
 
@@ -9,6 +10,20 @@ from app.utils.time_utils import TimeUtils
 
 
 class SiteHelper:
+
+    # 未登录页特征：密码输入框
+    PASSWORD_INPUT_XPATH = "//input[@type='password']"
+    # 已登录页特征：登出链接或表单
+    LOGGED_IN_XPATHS: ClassVar[list[str]] = [
+        '//a[contains(@href, "logout")'
+        + ' or contains(@data-url, "logout")'
+        + ' or contains(@href, "mybonus")'
+        + ' or contains(@onclick, "logout")'
+        + ' or contains(@href, "usercp")]',
+        '//form[contains(@action, "logout")]'
+    ]
+    # 已登录页特征：用户信息面板
+    USER_INFO_XPATH = '//div[@class="user-info-side"]'
 
     @classmethod
     def is_logged_in(cls, html_text):
@@ -21,19 +36,13 @@ class SiteHelper:
         if not html:
             return False
         # 存在明显的密码输入框，说明未登录
-        if html.xpath("//input[@type='password']"):
+        if html.xpath(cls.PASSWORD_INPUT_XPATH):
             return False
         # 是否存在登出和用户面板等链接
-        xpaths = ['//a[contains(@href, "logout")'
-                  ' or contains(@data-url, "logout")'
-                  ' or contains(@href, "mybonus") '
-                  ' or contains(@onclick, "logout")'
-                  ' or contains(@href, "usercp")]',
-                  '//form[contains(@action, "logout")]']
-        for xpath in xpaths:
+        for xpath in cls.LOGGED_IN_XPATHS:
             if html.xpath(xpath):
                 return True
-        user_info_div = html.xpath('//div[@class="user-info-side"]')
+        user_info_div = html.xpath(cls.USER_INFO_XPATH)
         return bool(user_info_div)
 
     @staticmethod

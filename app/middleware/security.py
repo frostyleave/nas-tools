@@ -1,10 +1,11 @@
+import ipaddress
 from datetime import UTC, datetime, timedelta
 from functools import partial, wraps
 from inspect import Parameter, isawaitable, iscoroutinefunction, signature
 from typing import Annotated
 
 import jwt
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, HTTPException, Request, Response, status
 from fastapi.requests import HTTPConnection
 from jwt.exceptions import InvalidTokenError
 
@@ -24,6 +25,8 @@ ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 10      # 访问 token 过期时间
 REFRESH_TOKEN_EXPIRE_DAYS = 7         # 刷新 token 过期时间
 COOKIE_MAX_AGE = REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60  # cookie最大生存时间
+ACCESS_TOKEN_COOKIE = "nastool_access_token"
+REFRESH_TOKEN_COOKIE = "nastool_refresh_token"
 
 # ------------------------
 # 密码与用户工具函数
@@ -81,7 +84,7 @@ def validate_refresh_token(token: str) -> str | None:
 # 解析http请求中的用户
 # 同步依赖：FastAPI 会将其放到线程池执行，避免每次鉴权都在事件循环上同步查库
 def get_current_user(request: HTTPConnection) -> User | None:
-    token = request.cookies.get("access_token")
+    token = request.cookies.get(ACCESS_TOKEN_COOKIE)
     if not token:
         raise HTTPException(status_code=401, detail="no access token")
     username = decode_access_token(token)
@@ -194,3 +197,59 @@ def auth_check(min_level: int = LEVEL_USER):
         return wrapper
 
     return decorator
+
+
+def _is_local_address(ip: str) -> bool:
+    """
+    判断地址是否为本机或内网地址（Docker 反向代理、内网服务的直连对端）
+    """
+    try:
+        ipaddr = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    if isinstance(ipaddr, ipaddress.IPv6Address) and ipaddr.ipv4_mapped:
+        ipaddr = ipaddr.ipv4_mapped
+    return ipaddr.is_loopback or ipaddr.is_private or ipaddr.is_link_local
+
+
+def get_real_ip(request: Request) -> str:
+    """
+    获取请求的真实ip：直连对端是本机或内网反向代理时才采信转发头
+    """
+    if not request.client:
+        return "unknown"
+    peer = request.client.host
+    if not _is_local_address(peer):
+        return peer
+    # 从右往左跳过本机/内网代理，取第一个外部地址
+    x_forwarded_for = request.headers.get("x-forwarded-for") or ""
+    chain = [item.strip() for item in x_forwarded_for.split(",") if item.strip()]
+    for ip in reversed(chain):
+        if not _is_local_address(ip):
+            return ip
+    if chain:
+        # 整条链路都是内网地址时无法区分代理与直连客户端，以直连对端为准
+        return peer
+    x_real_ip = (request.headers.get("x-real-ip") or "").strip()
+    if x_real_ip:
+        return x_real_ip
+    return peer
+
+
+def ip_whitelist_check(request: Request, allow_ips, use_peer: bool = False) -> Response | None:
+    """
+    校验请求来源 IP 是否在白名单内，未通过时返回 403 响应
+    :param request: 当前请求
+    :param allow_ips: 允许的IP范围 {"ipv4":, "ipv6":}
+    :param use_peer: 使用不可伪造的直连对端地址
+    """
+    if use_peer:
+        real_ip = request.client.host if request.client else "unknown"
+    else:
+        real_ip = get_real_ip(request)
+
+    if SecurityCenter().allow_access(allow_ips, real_ip):
+        return None
+    
+    log.warn(f"【Security】{request.url.path} 非法IP地址访问: {real_ip}")
+    return Response(content="403 Forbidden", status_code=status.HTTP_403_FORBIDDEN)

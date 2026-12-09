@@ -63,8 +63,8 @@ class EventManager:
                 handlerList.remove(handler)
             if not handlerList:
                 del self._handlers[etype.value]
-        except KeyError:
-            pass
+        except KeyError as e:
+            print(e)
 
     def send_event(self, etype: EventType, data: dict = None):
         """

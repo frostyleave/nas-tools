@@ -26,7 +26,7 @@ class PyAria2:
         session: string, aria2 rpc session saving.
         """
         self._server_uri = SERVER_URI_FORMAT % (host, port)
-        self._secret = "token:%s" % (secret or "")
+        self._secret = f"token:{secret or ''}"
         self._headers = {
             "Content-Type": "application/json",
             "Authorization": f"Bearer {self._secret}" if self._secret else None

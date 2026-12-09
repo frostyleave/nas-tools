@@ -54,8 +54,8 @@ class Config:
         if hasattr(time, "tzset"):
             try:
                 time.tzset()
-            except Exception:
-                pass
+            except Exception as e:
+                print(e)
         self._config = {}
         self.init_config()
 
@@ -75,7 +75,7 @@ class Config:
                     print(f"正在加载配置：{self._config_path}")
                     self._config = ruamel.yaml.YAML().load(cf)
                 except Exception as e:
-                    print(f"【Config】配置文件 config.yaml 格式出现严重错误! 请检查：{str(e)}")
+                    print(f"【Config】配置文件 config.yaml 格式出现严重错误! 请检查：{e!s}")
                     self._config = {}
 
             with open(os.path.join(inner_cfg_path, "menu.json"), "rb") as f:
