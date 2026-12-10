@@ -25,3 +25,10 @@
 /.probe_tools
 /.impeccable
 /run.p/config
+/DESIGN.md
+/PRODUCT.md
+/ruff.toml
+/scripts/dbscript_gen.py
+/scripts/export_indexer_sites.py
+/scripts/fix_uhddolby_tracker.py
+/scripts/sqlite_recover.py
