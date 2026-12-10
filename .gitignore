@@ -7,6 +7,7 @@
 /build/**
 /venv/**
 /cloudflarespeedtest/**
+/config/config.yaml
 /config/services.json
 /web/backend/user.7z
 /config/sites
