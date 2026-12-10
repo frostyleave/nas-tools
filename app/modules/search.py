@@ -563,16 +563,10 @@ class SearchProxy:
 
         # 批量载入订阅集合，避免逐项查库
         need_status_items = [item for item in search_results.values() if item.get("tmdbid")]
-        if need_status_items:
-            status_results = MediaStatusChecker().get_media_exists_info_batch([
-                (item.get("type_key", ""),
-                 item.get("title", ""),
-                 item.get("year", ""),
-                 item.get("tmdbid"))
-                for item in need_status_items])
-            for item, (fav, rssid, _) in zip(need_status_items, status_results):
-                item["fav"] = fav
-                item["rssid"] = rssid
+        MediaStatusChecker().fill_media_exists_info(need_status_items,
+                                                    mediaid_key="tmdbid",
+                                                    type_key="type_key",
+                                                    include_url=False)
 
         for item in search_results.values():
             # 排序筛选器: 季倒序

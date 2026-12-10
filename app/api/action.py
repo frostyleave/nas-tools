@@ -21,7 +21,7 @@ from app.downloader import Downloader
 from app.helper import FileHelper, MetaHelper, RssHelper, ThreadHelper, WordsHelper
 from app.indexer import Indexer
 from app.indexer.manager import IndexerManager
-from app.media import Bangumi, Category, DouBan, MediaService, Scraper
+from app.media import Category, DouBan, MediaService, Scraper
 from app.media.meta import MetaInfo
 from app.mediaserver import MediaServer
 from app.message import MessageService
@@ -37,6 +37,7 @@ from app.modules.brushtaskv2 import BrushTaskV2 as BrushTask
 from app.modules.filetransfer import FileTransfer
 from app.modules.filter import Filter
 from app.modules.media_status import MediaStatusChecker
+from app.modules.ranking import Ranking
 from app.modules.rss import Rss
 from app.modules.rsschecker import RssChecker
 from app.modules.search import SearchProxy
@@ -1972,142 +1973,71 @@ class WebAction:
         else:
             CurrentPage = int(CurrentPage)
 
-        res_list = []
-        if Type in ['MOV', 'TV', 'ANI', 'ALL']:
-            res_list = self.__get_randking_data(data, Type, SubType, CurrentPage)
-        elif Type == "SEARCH":
-            # 搜索词条
-            Keyword = data.get("keyword")
-            Source = data.get("source")
-            mtype = Constants.MEDIA_TYPE_MAP.get(data.get("subtype"), None)
-            medias = SearchProxy().search_media_by_keyword(keyword=Keyword, source=Source, page=CurrentPage, media_type=mtype)
-            res_list = [media.to_dict() for media in medias]
-            # 相关性排序
-            res_list = self.__sort_search_results(res_list, Keyword)
-        elif Type == "TRENDING":
-            # TMDB流行趋势
-            if SubType == "trendingmv":
-                res_list = MediaService().get_tmdb_trending_movie_week(page=CurrentPage)
-            elif SubType == "trendingtv":
-                res_list = MediaService().get_tmdb_trending_tv_week(page=CurrentPage)
+        # 榜单页数据源
+        res_list = Ranking.get_ranking_list(data)
+        if res_list is None:
+            if Type == "SEARCH":
+                res_list = self.__search_media(data, CurrentPage)
+            elif Type == "DISCOVER":
+                res_list = self.__get_tmdb_discover(data, SubType, CurrentPage)
+            elif Type == "DOUBANTAG":
+                res_list = self.__get_douban_tag_media(data, SubType, CurrentPage)
             else:
-                res_list = MediaService().get_tmdb_trending_all_week(page=CurrentPage)
-        elif Type == "DISCOVER":
-            # TMDB发现
-            mtype = MediaType.MOVIE if SubType in Constants.MOVIE_TYPES else MediaType.TV
-            # 过滤参数 with_genres with_original_language
-            params = data.get("params") or {}
-
-            res_list = MediaService().get_tmdb_discover(mtype=mtype, page=CurrentPage, params=params)
-        elif Type == "DOUBANTAG":
-            # 豆瓣发现
-            mtype = MediaType.MOVIE if SubType in Constants.MOVIE_TYPES else MediaType.TV
-            # 参数
-            params = data.get("params") or {}
-            # 排序
-            sort = params.get("sort") or "R"
-            # 选中的分类
-            tags = params.get("tags") or ""
-            # 过滤参数
-            res_list = self._douBan.get_douban_disover(mtype=mtype,
-                                                   sort=sort,
-                                                   tags=tags,
-                                                   page=CurrentPage)
-        else:
-             return {"code": 1, "msg": f"未知类型: {Type}"}
+                res_list = self.__get_related_media(data, Type, SubType, CurrentPage)
         
         if not res_list:
             return {"code": 1, "msg": '没有查到'}
 
         # 补充存在与订阅状态
         if data.get("fav", 1):
-            results = MediaStatusChecker().get_media_exists_info_batch([
-                (res.get("type"), res.get("title"), res.get("year"), res.get("id"))
-                for res in res_list
-            ])
-            for res, (fav_value, rssid, item_url) in zip(res_list, results):
-                res.update({
-                    'fav': fav_value,
-                    'rssid': rssid,
-                    'item_url': item_url
-                })
+            MediaStatusChecker().fill_media_exists_info(res_list)
 
         return {"code": 0, "Items": res_list}
-    
+
+    def __search_media(self, data, page):
+        """
+        按关键字搜索媒体词条
+        """
+        keyword = data.get("keyword")
+        source = data.get("source")
+        mtype = Constants.MEDIA_TYPE_MAP.get(data.get("subtype"), None)
+        medias = SearchProxy().search_media_by_keyword(keyword=keyword, source=source,
+                                                       page=page, media_type=mtype)
+        return self.__sort_search_results([media.to_dict() for media in medias], keyword)
+
+    def __get_tmdb_discover(self, data, subtype, page):
+        """
+        TMDB发现
+        """
+        mtype = MediaType.MOVIE if subtype in Constants.MOVIE_TYPES else MediaType.TV
+        params = data.get("params") or {}
+        return MediaService().get_tmdb_discover(mtype=mtype, page=page, params=params)
+
+    def __get_douban_tag_media(self, data, subtype, page):
+        """
+        豆瓣分类发现
+        """
+        mtype = MediaType.MOVIE if subtype in Constants.MOVIE_TYPES else MediaType.TV
+        params = data.get("params") or {}
+        sort = params.get("sort") or "R"
+        tags = params.get("tags") or ""
+        return self._douBan.get_douban_disover(mtype=mtype, sort=sort, tags=tags, page=page)
+
     def __batch_get_media_exists_info(self, data):
         """
         批量获取媒体存在标记：是否存在、是否订阅
         """
         media_list = data.get("list")
         if not media_list:
-            return {"code": 0, "Items": []} 
+            return {"code": 0, "Items": []}
 
-        results = MediaStatusChecker().get_media_exists_info_batch([
-            (item.get("type"), item.get("title"), item.get("year"), item.get("tmdbid"))
-            for item in media_list
-        ])
-        for item, (fav, rssid, item_url) in zip(media_list, results):
-            item.update({
-                'fav': fav,
-                'rssid': rssid,
-                'item_url': item_url
-            })
+        MediaStatusChecker().fill_media_exists_info(media_list, mediaid_key="tmdbid")
         return {"code": 0, "items": media_list}
 
-    def __get_randking_data(self, data, Type, SubType, CurrentPage):
-        
-        if SubType == "hm":
-            # TMDB热门电影
-            return MediaService().get_tmdb_hot_movies(CurrentPage)
-        
-        if SubType == "ht":
-            # TMDB热门电视剧
-            return MediaService().get_tmdb_hot_tvs(CurrentPage)
-        
-        if SubType == "nm":
-            # TMDB最新电影
-            return MediaService().get_tmdb_new_movies(CurrentPage)
-        
-        if SubType == "nt":
-            # TMDB最新电视剧
-            return MediaService().get_tmdb_new_tvs(CurrentPage)
-        
-        if SubType == "dbom":
-                # 豆瓣正在上映
-            return self._douBan.get_douban_online_movie(CurrentPage)
-        
-        if SubType == "dbhm":
-            # 豆瓣热门电影
-            return self._douBan.get_douban_hot_movie(CurrentPage)
-        
-        if SubType == "dbht":
-            # 豆瓣热门电视剧
-            return self._douBan.get_douban_hot_tv(CurrentPage)
-        
-        if SubType == "dbdh":
-            # 豆瓣热门动画
-            return self._douBan.get_douban_hot_anime(CurrentPage)
-        
-        if SubType == "dbnm":
-            # 豆瓣最新电影
-            return self._douBan.get_douban_new_movie(CurrentPage)
-        
-        if SubType == "dbtop":
-            # 豆瓣TOP250电影
-            return self._douBan.get_douban_top250_movie(CurrentPage)
-        
-        if SubType == "dbzy":
-            # 豆瓣热门综艺
-            return self._douBan.get_douban_hot_show(CurrentPage)
-        
-        if SubType == "dbct":
-            # 华语口碑剧集榜
-            return self._douBan.get_douban_chinese_weekly_tv(CurrentPage)
-        
-        if SubType == "dbgt":
-            # 全球口碑剧集榜
-            return self._douBan.get_douban_weekly_tv_global(CurrentPage)
-        
+    def __get_related_media(self, data, Type, SubType, CurrentPage):
+        """
+        查询媒体详情页、人物页使用的关联媒体
+        """
         if SubType == "sim":
             # 相似推荐
             TmdbId = data.get("tmdbid")
@@ -2131,12 +2061,7 @@ class WebAction:
                     "type": None if Type == 'ALL' else Type,
                     "page": CurrentPage
                 }).get("data")
-        
-        if SubType == "bangumi":
-            # Bangumi每日放送
-            Week = data.get("week")
-            return Bangumi().get_bangumi_calendar(page=CurrentPage, week=Week)
-        
+
         return []
     
     def __sort_search_results(self, results, kw):
@@ -3399,10 +3324,10 @@ class WebAction:
             }
         
         # 查询存在及订阅状态
-        fav, rssid, item_url = MediaStatusChecker().get_media_exists_info(mtype=mtype,
-                                                                          title=media_info.title,
-                                                                          year=media_info.year,
-                                                                          mediaid=media_info.tmdb_id)
+        media_status = MediaStatusChecker().get_media_exists_fields(mtype=mtype,
+                                                                    title=media_info.title,
+                                                                    year=media_info.year,
+                                                                    mediaid=media_info.tmdb_id)
         media_handler = MediaService()
         # 演职人员信息整合
         crews = self.__get_crews_from_media_info(media_info, media_handler, mtype)
@@ -3424,10 +3349,8 @@ class WebAction:
                 "runtime": StringUtils.str_timehours(media_info.runtime),
                 "link": media_info.get_detail_url(),
                 "crews": crews,
-                "fav": fav,
-                "item_url": item_url,
-                "rssid": rssid,
-                "seasons": seasons
+                "seasons": seasons,
+                **media_status
             }
         }
 
@@ -3476,7 +3399,7 @@ class WebAction:
                     duration_str = duration[0] if duration else ''
 
                 # 查询存在及订阅状态
-                fav, rssid, item_url = MediaStatusChecker().get_media_exists_info(mtype,title,year,tmdbid)
+                media_status = MediaStatusChecker().get_media_exists_fields(mtype, title, year, tmdbid)
 
                 return {
                     "code": 0,
@@ -3492,9 +3415,7 @@ class WebAction:
                         "genres": genres,
                         "runtime": duration_str,
                         # "background": [image],
-                        "fav": fav,
-                        "item_url": item_url,
-                        "rssid": rssid,
+                        **media_status,
                     }
                 }
 
@@ -3530,10 +3451,10 @@ class WebAction:
             media_info.set_tmdb_info(info)
                
         # 查询存在及订阅状态
-        fav, rssid, item_url = MediaStatusChecker().get_media_exists_info(mtype=mtype,
-                                                                          title=media_info.title,
-                                                                          year=media_info.year,
-                                                                          mediaid=media_info.tmdb_id)
+        media_status = MediaStatusChecker().get_media_exists_fields(mtype=mtype,
+                                                                    title=media_info.title,
+                                                                    year=media_info.year,
+                                                                    mediaid=media_info.tmdb_id)
         return {
             "code": 0,
             "data": {
@@ -3547,10 +3468,8 @@ class WebAction:
                 "runtime": StringUtils.str_timehours(media_info.runtime),
                 "image": media_info.get_poster_image(),
                 "link": media_info.get_detail_url(),
-                "fav": fav,
-                "item_url": item_url,
-                "rssid": rssid,
-                "tmdb_info": media_info.tmdb_info
+                "tmdb_info": media_info.tmdb_info,
+                **media_status
             }
         }
 

@@ -284,7 +284,7 @@ async def _fetch_image(url: str) -> tuple[bytes | None, int]:
     return None, 502
 
 
-@utility_router.get("/img")
+@image_router.get("/img")
 async def img(request: Request, url: str):
     """
     图片中转服务

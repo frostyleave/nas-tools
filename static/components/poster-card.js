@@ -363,9 +363,13 @@
     }
 
     _navigate() {
+      const tmdbId = fixedText(this.getAttribute('card-tmdbid'));
+      if (!tmdbId) {
+        return;
+      }
       navmenu('media_detail', {
         type: fixedText(this.getAttribute('card-mediatype')),
-        id: fixedText(this.getAttribute('card-tmdbid')),
+        id: tmdbId,
         title: fixedText(this.getAttribute('card-title')),
         year: fixedText(this.getAttribute('card-year'))
       });

@@ -92,6 +92,37 @@ class MediaStatusChecker:
                                            index=index)
                 for mtype, title, year, mediaid in items]
 
+    def get_media_exists_fields(self, mtype, title, year, mediaid, index=None):
+        """
+        查询媒体存在状态，返回可直接合并到结果字典的字段
+        """
+        fav, rssid, item_url = self.get_media_exists_info(mtype=mtype,
+                                                          title=title,
+                                                          year=year,
+                                                          mediaid=mediaid,
+                                                          index=index)
+        return {"fav": fav, "rssid": rssid, "item_url": item_url}
+
+    def fill_media_exists_info(self, media_list, mediaid_key="id", type_key="type", include_url=True):
+        """
+        批量补充媒体的存在/订阅状态
+        :param media_list: 媒体字典列表，原地更新
+        :param mediaid_key: 媒体 ID 所在字段
+        :param type_key: 媒体类型所在字段
+        :param include_url: 是否补充播放地址
+        """
+        if not media_list:
+            return
+        results = self.get_media_exists_info_batch([
+            (item.get(type_key), item.get("title"), item.get("year"), item.get(mediaid_key))
+            for item in media_list
+        ])
+        for item, (fav, rssid, item_url) in zip(media_list, results):
+            item["fav"] = fav
+            item["rssid"] = rssid
+            if include_url:
+                item["item_url"] = item_url
+
     def iter_bangumi_tmdb_info(self, media_list):
         """
         第一阶段：逐个产出 Bangumi 条目的 TMDB 匹配结果与 R18 标记
@@ -142,15 +173,10 @@ class MediaStatusChecker:
         index = Subscribe().get_subscribe_index()
         for item in media_list:
             # 匹配到 TMDB 时按 TMDB ID 判断；BG:/DB: 或无 ID 时按名称判断
-            fav, rssid, item_url = self.get_media_exists_info(
+            status = self.get_media_exists_fields(
                 mtype=item.get("type"),
                 title=item.get("title"),
                 year=item.get("year"),
                 mediaid=item.get("tmdbid") or item.get("mediaid"),
                 index=index)
-            yield {
-                "id": item.get("id"),
-                "fav": fav,
-                "rssid": rssid,
-                "item_url": item_url
-            }
+            yield {"id": item.get("id"), **status}

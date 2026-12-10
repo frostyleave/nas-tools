@@ -24,6 +24,18 @@
                 title: "流行趋势-剧集",
                 subtype: "trendingtv"
             },
+            {
+                type: "NETFLIX",
+                title: "奈飞本周-电影",
+                subtype: "movie",
+                noMore: true,
+            },
+            {
+                type: "NETFLIX",
+                title: "奈飞本周-剧集",
+                subtype: "show",
+                noMore: true,
+            },
         ],
         "DOUBAN": [
             {
@@ -167,8 +179,9 @@
                     const nc = document.createElement('poster-card');
 
                     nc.setAttribute('lazy', '1');
-                    nc.setAttribute('card-showsub', '2');
-                    nc.setAttribute('card-tmdbid', card.id);
+                    // Netflix 条目需要先匹配 TMDB，匹配前不开放操作
+                    nc.setAttribute('card-showsub', rankItem.type === 'NETFLIX' ? '0' : '2');
+                    nc.setAttribute('card-tmdbid', rankItem.type === 'NETFLIX' ? '' : card.id);
                     nc.setAttribute('card-mediatype', card.type);
                     nc.setAttribute('card-image', card.image);
                     nc.setAttribute('card-fav', card.fav);
@@ -180,16 +193,17 @@
 
                     slide_cards.push(nc);
 
-                    // 生成唯一id
-                    var card_id = (rankItem.type + rankItem.subtype + card.id).replace(':', '_');
+                    // 生成唯一id（同一榜单可能出现同一 TMDB ID 的多季条目）
+                    var card_id = (rankItem.type + rankItem.subtype + index + card.id).replace(':', '_');
                     nc.setAttribute('id', card_id);
 
                     data_list.push({
                         'id': card_id,
-                        'tmdbid': card.id,
+                        'tmdbid': rankItem.type === 'NETFLIX' ? '' : card.id,
                         'type': card.type,
                         'title': card.title,
                         'year': card.year,
+                        'season': card.season,
                     });
 
                 });
@@ -198,13 +212,43 @@
 
                 // 请求并更新在库状态
                 if (data_list.length > 0) {
-                    ranking_streamMediaExistsInfo(data_list, (info_item) => {
+                    const update_fav = (info_item) => {
                         // 订阅标记渲染
                         const card = document.getElementById(info_item.id);
                         if (card) {
                             card.setAttribute('card-fav', info_item.fav);
                         }
-                    });
+                    };
+
+                    if (rankItem.type === 'NETFLIX') {
+                        // Netflix 榜单先渲染，再逐条匹配 TMDB，最后查在库状态
+                        const matched_list = [];
+                        ranking_streamNetflixTmdbInfo(data_list, (info_item) => {
+                            const card = document.getElementById(info_item.id);
+                            if (!card || !info_item.tmdbid) {
+                                return;
+                            }
+                            card.setAttribute('card-showsub', '2');
+                            card.setAttribute('card-tmdbid', info_item.tmdbid);
+                            card.setAttribute('card-title', info_item.title);
+                            card.setAttribute('card-year', info_item.year);
+                            card.setAttribute('card-image', info_item.image);
+                            card.setAttribute('card-vote', info_item.vote);
+                            card.setAttribute('card-overview', info_item.overview);
+                            card.setAttribute('card-restype', info_item.media_type);
+                            matched_list.push({
+                                'id': info_item.id,
+                                'tmdbid': info_item.tmdbid,
+                                'type': info_item.type,
+                                'title': info_item.title,
+                                'year': info_item.year,
+                            });
+                        }, () => {
+                            ranking_streamMediaExistsInfo(matched_list, update_fav);
+                        });
+                    } else {
+                        ranking_streamMediaExistsInfo(data_list, update_fav);
+                    }
                 }
                 
             }, false);
@@ -301,6 +345,11 @@
     // 第一阶段：Bangumi 卡片的 TMDB ID 与 R18 标记
     function ranking_streamBangumiTmdbInfo(list, onItem, onDone) {
         ranking_streamSSE('/stream-bangumi-tmdb', list, onItem, onDone);
+    }
+
+    // Netflix 卡片的 TMDB 信息
+    function ranking_streamNetflixTmdbInfo(list, onItem, onDone) {
+        ranking_streamSSE('/stream-netflix-tmdb', list, onItem, onDone);
     }
 
     // 第二阶段：订阅/在库状态（Bangumi 与普通榜单共用）
