@@ -1,14 +1,13 @@
 import asyncio
-import base64
 import copy
 import os
 import threading
 from typing import Annotated
 from urllib.parse import quote
 
-from fastapi import APIRouter, Body, Depends, HTTPException
+from fastapi import APIRouter, Body, Depends
 from fastapi.encoders import jsonable_encoder
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse
 
 import log
 from app.conf.moduleconf import ModuleConf
@@ -436,34 +435,6 @@ def sites_page():
             "sourceTypes": SOURCE_TYPES,
         }
     )
-
-
-@data_router.get("/site_favicon")
-def site_favicon(url: str = ""):
-    """
-    按站点地址返回图标图片，供站点列表按需加载
-    """
-    favicon = DbHelper().get_site_favicon(url)
-    if not favicon:
-        raise HTTPException(status_code=404, detail="favicon not found")
-    _, _, payload = favicon.partition(",")
-    try:
-        content = base64.b64decode(payload)
-    except Exception:
-        raise HTTPException(status_code=404, detail="favicon not found") from None
-    media_type = DbHelper.favicon_media_type(content)
-    if not media_type:
-        raise HTTPException(status_code=404, detail="favicon not found")
-    headers = {
-        "Cache-Control": "private, max-age=86400",
-        "X-Content-Type-Options": "nosniff",
-    }
-    if media_type == "image/svg+xml":
-        # SVG 可携带脚本，直接打开时用 CSP 沙箱禁止执行和外部加载
-        headers["Content-Security-Policy"] = (
-            "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:"
-        )
-    return Response(content=content, media_type=media_type, headers=headers)
 
 
 # 媒体库页面

@@ -1,4 +1,7 @@
 import ipaddress
+import secrets
+import threading
+import time
 from datetime import UTC, datetime, timedelta
 from functools import partial, wraps
 from inspect import Parameter, isawaitable, iscoroutinefunction, signature
@@ -25,8 +28,63 @@ ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 10      # 访问 token 过期时间
 REFRESH_TOKEN_EXPIRE_DAYS = 7         # 刷新 token 过期时间
 COOKIE_MAX_AGE = REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60  # cookie最大生存时间
-ACCESS_TOKEN_COOKIE = "nastool_access_token"
-REFRESH_TOKEN_COOKIE = "nastool_refresh_token"
+# refresh_token Cookie 名称：https 下使用 __Host- 前缀（强制 Secure + Path=/ + 无 Domain）
+REFRESH_TOKEN_COOKIE_HTTP = "_lan-nastool_refresh_token"
+REFRESH_TOKEN_COOKIE_HTTPS = "__Host-nastool_refresh_token"
+
+
+def is_https_request(request: Request) -> bool:
+    """
+    判断请求是否经由 https 访问（反代通过 X-Forwarded-Proto 告知）
+    """
+    proto = request.headers.get("x-forwarded-proto", "")
+    if proto:
+        return proto.split(",")[0].strip().lower() == "https"
+    return request.url.scheme == "https"
+
+
+def get_refresh_cookie_name(request: Request) -> str:
+    """
+    按访问协议返回 refresh_token 的 Cookie 名称
+    """
+    return REFRESH_TOKEN_COOKIE_HTTPS if is_https_request(request) else REFRESH_TOKEN_COOKIE_HTTP
+
+
+# 流式连接（EventSource / WebSocket）无法设置请求头，连接前先换取一次性短期票据
+STREAM_TICKET_QUERY = "ticket"
+STREAM_TICKET_TTL_SECONDS = 60
+_stream_tickets: dict[str, tuple[str, float]] = {}
+_stream_tickets_lock = threading.Lock()
+
+
+def create_stream_ticket(username: str) -> str:
+    """
+    签发流式连接使用的一次性票据
+    """
+    ticket = secrets.token_urlsafe(32)
+    expire_at = time.monotonic() + STREAM_TICKET_TTL_SECONDS
+    with _stream_tickets_lock:
+        now = time.monotonic()
+        for key in [key for key, (_, exp) in _stream_tickets.items() if exp <= now]:
+            _stream_tickets.pop(key, None)
+        _stream_tickets[ticket] = (username, expire_at)
+    return ticket
+
+
+def consume_stream_ticket(ticket: str | None) -> str | None:
+    """
+    核销一次性票据并返回用户名；无效或已过期时返回 None
+    """
+    if not ticket:
+        return None
+    with _stream_tickets_lock:
+        item = _stream_tickets.pop(ticket, None)
+    if not item:
+        return None
+    username, expire_at = item
+    if expire_at <= time.monotonic():
+        return None
+    return username
 
 # ------------------------
 # 密码与用户工具函数
@@ -81,19 +139,41 @@ def validate_refresh_token(token: str) -> str | None:
         return None
     
 
+def _get_access_token(conn: HTTPConnection) -> str | None:
+    """
+    从 Authorization 请求头读取访问令牌
+    """
+    auth = conn.headers.get("Authorization")
+    if auth:
+        scheme, _, token = auth.partition(" ")
+        if scheme.lower() == "bearer" and token:
+            return token
+    return None
+
+
 # 解析http请求中的用户
 # 同步依赖：FastAPI 会将其放到线程池执行，避免每次鉴权都在事件循环上同步查库
 def get_current_user(request: HTTPConnection) -> User | None:
-    token = request.cookies.get(ACCESS_TOKEN_COOKIE)
-    if not token:
-        raise HTTPException(status_code=401, detail="no access token")
-    username = decode_access_token(token)
-    if username is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid Token",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+    # WebSocket 等连接可能重复解析当前用户，复用本次连接已校验的结果
+    current = getattr(request.state, "current_user", None)
+    if current is not None:
+        return current
+
+    token = _get_access_token(request)
+    if token:
+        username = decode_access_token(token)
+        if username is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid Token",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+    else:
+        # EventSource / WebSocket 无法设置请求头，使用一次性票据
+        username = consume_stream_ticket(request.query_params.get(STREAM_TICKET_QUERY))
+        if username is None:
+            raise HTTPException(status_code=401, detail="no access token")
+
     user = UserManager().get_user_by_name(username)
     if user is None:
         raise HTTPException(
@@ -101,6 +181,7 @@ def get_current_user(request: HTTPConnection) -> User | None:
             detail="Invalid Token.",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    request.state.current_user = user
     return user
 
 

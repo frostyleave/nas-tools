@@ -232,7 +232,10 @@
         const send = (retried) => {
             return fetch(url, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: Object.assign(
+                    { 'Content-Type': 'application/json' },
+                    window.authManager ? window.authManager.authHeaders() : {}
+                ),
                 credentials: 'same-origin',
                 signal: controller.signal,
                 body: JSON.stringify({ list: list })

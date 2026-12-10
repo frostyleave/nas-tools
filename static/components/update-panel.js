@@ -532,7 +532,7 @@
       fetch("stream-update-system", {
         method: "POST",
         credentials: "same-origin",
-        headers: {"Content-Type": "application/json"},
+        headers: Object.assign({"Content-Type": "application/json"}, window.authManager.authHeaders()),
         body: "{}",
         signal: this._abort.signal
       }).then((response) => {

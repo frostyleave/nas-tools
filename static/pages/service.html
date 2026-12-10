@@ -1060,6 +1060,13 @@
   // 初始化DropZone
   backup_dropzone = new Dropzone("#back_file");
   backup_dropzone.options.acceptedFiles = ".zip";
+  // Dropzone 自行发送上传请求，需要手动带上 Access Token
+  backup_dropzone.on("sending", function (file, xhr) {
+    const token = window.authManager.getAccessToken();
+    if (token) {
+      xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    }
+  });
 
 </script>
 

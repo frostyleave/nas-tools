@@ -87,12 +87,18 @@ function startPolling(key, fn, interval) {
 // 页面级流式请求管理器：页面切换时中止未完成的 fetch 流
 const PageStreamManager = {
   _controllers: new Set(),
+  _cleanups: new Set(),
 
   // 注册一个流式请求，返回 AbortController
   register() {
     const controller = new AbortController();
     this._controllers.add(controller);
     return controller;
+  },
+
+  // 注册页面切换时需要执行的清理函数（EventSource / WebSocket 等）
+  registerCleanup(fn) {
+    this._cleanups.add(fn);
   },
 
   // 请求结束（正常/异常）时释放
@@ -106,6 +112,13 @@ const PageStreamManager = {
       controller.abort();
     }
     this._controllers.clear();
+    for (const cleanup of this._cleanups) {
+      try {
+        cleanup();
+      } catch (error) {
+        console.error('页面流式连接清理失败:', error);
+      }
+    }
   }
 };
 window.PageStreamManager = PageStreamManager;

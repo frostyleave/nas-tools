@@ -101,6 +101,12 @@ function handle_request_error(config, error, handler, errorHandler) {
  */
 apiClient.interceptors.request.use(
     (config) => {
+        // 统一从内存读取 Access Token 并放入请求头
+        const token = window.authManager ? window.authManager.getAccessToken() : null;
+        if (token) {
+            config.headers = config.headers || {};
+            config.headers.Authorization = `Bearer ${token}`;
+        }
         if (!config.silent && config._loadingToken === undefined) {
             config._loadingToken = LoadingOverlay.show();
         }
@@ -234,6 +240,14 @@ function axios_post_do_async(cmd, params, handler, show_progress = true, errorHa
     }, handler, show_progress, errorHandler);
 }
 
+
+// jQuery 发起的请求（目录树等）同样需要携带 Access Token
+$(document).ajaxSend(function (event, xhr) {
+    const token = window.authManager ? window.authManager.getAccessToken() : null;
+    if (token) {
+        xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    }
+});
 
 // 导出方法到全局作用域
 window.axios_post = axios_post;

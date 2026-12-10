@@ -141,6 +141,7 @@
                 <i class="ti ti-eye"></i>
               </span>
             </div>
+            <div id="login_retmsg" class="text-danger small mt-2" style="display: none;"></div>
             <div class="form-footer">
               <button type="submit" class="btn btn-primary w-100">登录</button>
             </div>
@@ -1313,6 +1314,13 @@
     function initDropzone() {
       TorrentDropZone = new Dropzone("#torrent_files");
       TorrentDropZone.options.acceptedFiles = ".torrent";
+      // Dropzone 自行发送上传请求，需要手动带上 Access Token
+      TorrentDropZone.on("sending", function (file, xhr) {
+        const token = window.authManager.getAccessToken();
+        if (token) {
+          xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+        }
+      });
     }
     
     // 请求登陆
@@ -1327,6 +1335,10 @@
         return;
       }
 
+      // 清除上一次的失败提示
+      $('#login_retmsg').hide();
+      $('#loginForm input').removeClass('is-invalid');
+
       // 显示加载状态
       const submitBtn = $('button[type="button"]');
       const originalText = submitBtn.text();
@@ -1338,18 +1350,17 @@
           // 恢复按钮状态
           submitBtn.prop('disabled', false).text(originalText);
 
-          if (response.status === 200) {
-            // reload
+          if (response.status === 200 && response.data && response.data.access_token) {
+            window.authManager.setAccessToken(response.data.access_token);
             window.location.reload(true);
-
           } else {
-            showLoginError(data.message || '登录失败');
+            showLoginError(response.data?.detail || response.data?.msg || '登录失败');
           }
         })
         .catch(function (error) {
           console.error('Login error:', error);
           if (error.response && error.response.data) {
-            showLoginError(error.response.data.message || '登录失败');
+            showLoginError(error.response.data.detail || error.response.data.msg || '登录失败');
           } else {
             showLoginError('网络错误，请重试');
           }
@@ -1362,7 +1373,7 @@
     function showLoginError(message) {
       const errorDiv = $('#login_retmsg');
       errorDiv.text(message).show();
-      $('input').addClass('is-invalid');
+      $('#loginForm input').addClass('is-invalid');
     }
 
     $(document).ready(function () {
@@ -1499,6 +1510,15 @@
         stopLogging();
       });
 
+      // 消息中心打开时建立连接，关闭时断开
+      $('#messageCenterModal').on('show.bs.modal', function () {
+        // 每次连接都会重新拉取最新的消息列表
+        $('#system-messages').empty();
+        connectMessage();
+      }).on('hidden.bs.modal', function () {
+        stopMessage();
+      });
+
       // 回到顶部按钮状态
       calcToTopBtnVisitable();
 
@@ -1549,9 +1569,6 @@
           if (!sysInfo.tmdbFlag) {
             showInitAlertModal();
           }
-
-          // WebSocket刷新消息中心
-          connectMessage();
 
           // 注册路由
           registerRouter(sysInfo.menus);

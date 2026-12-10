@@ -7,6 +7,9 @@ let TorrentDropZone;
 
 // 进度刷新EventSource
 let ProgressES;
+// 流式连接票据申请序号：关闭连接后丢弃仍在路上的异步申请
+let ProgressTicketSeq = 0;
+let LoggingTicketSeq = 0;
 // 日志来源筛选时关掉之前的刷新日志计时器
 let LoggingSource = "";
 // 日志EventSource
@@ -18,10 +21,18 @@ let LoggingFlushTimer = null;
 const LOGGING_MAX_ROWS = 1000;
 // 消息WebSocket
 let MessageWS;
+// 消息连接票据申请序号：关闭窗口后丢弃仍在路上的异步申请
+let MessageTicketSeq = 0;
 // 当前协议
 let WSProtocol = "ws://";
 if (window.location.protocol === "https:") {
   WSProtocol = "wss://"
+}
+// 页面切换时统一关闭 EventSource / WebSocket（无法使用 AbortController）
+if (window.PageStreamManager) {
+  PageStreamManager.registerCleanup(stopLogging);
+  PageStreamManager.registerCleanup(stopProgress);
+  PageStreamManager.registerCleanup(stopMessage);
 }
 // 页面加载的时间
 let PageLoadedTime = new Date();
@@ -117,6 +128,7 @@ function hide_wait_modal() {
 // 停止日志服务
 // clear=false 时保留已经收到的日志内容
 function stopLogging(clear = true) {
+  LoggingTicketSeq++;
   if (LoggingES) {
     LoggingES.close();
     LoggingES = undefined;
@@ -137,21 +149,30 @@ function stopLogging(clear = true) {
 // 连接日志服务
 function start_logging() {
   stopLogging();
-  LoggingES = new EventSource(`stream-logging?source=${LoggingSource}`);
-  LoggingES.onmessage = function (event) {
-    render_logging(JSON.parse(event.data))
-  };
-  LoggingES.onerror = function (event) {
-    console.log("日志服务连接错误:", event);
-    // 尝试重新连接
-    setTimeout(function () {
-      if (LoggingES) {
-        LoggingES.close();
-        LoggingES = undefined;
-        start_logging();
-      }
-    }, 3000);
-  };
+  const seq = LoggingTicketSeq;
+  window.authManager.requestStreamTicket().then(function (ticket) {
+    // 申请期间连接已被关闭
+    if (seq !== LoggingTicketSeq || !ticket) {
+      return;
+    }
+    const es = new EventSource(`stream-logging?source=${LoggingSource}&ticket=${encodeURIComponent(ticket)}`);
+    LoggingES = es;
+    es.onmessage = function (event) {
+      render_logging(JSON.parse(event.data))
+    };
+    es.onerror = function (event) {
+      console.log("日志服务连接错误:", event);
+      // 一次性票据不能用于浏览器自动重连，关闭后重新申请
+      setTimeout(function () {
+        // 只处理当前连接的错误，避免旧定时器关掉重连成功的新连接
+        if (LoggingES === es) {
+          es.close();
+          LoggingES = undefined;
+          start_logging();
+        }
+      }, 3000);
+    };
+  });
 }
 
 // 刷新日志: 支持单条或批量(服务端一次 SSE 事件可能携带多条)
@@ -298,27 +319,51 @@ function logger_select(source) {
 
 // 停止消息服务
 function stopMessage() {
+  MessageTicketSeq++;
   if (MessageWS) {
     MessageWS.close();
     MessageWS = undefined;
   }
 }
 
+// 消息服务地址：WebSocket 无法设置请求头，使用一次性票据
+function message_ws_url(ticket) {
+  return `${WSProtocol}${window.location.host}/message?ticket=${encodeURIComponent(ticket)}`;
+}
+
 // 连接消息服务
 function connectMessage() {
   stopMessage();
-  MessageWS = new ReconnectingWebSocket(WSProtocol + window.location.host + '/message');
-  MessageWS.onmessage = function (event) {
-    render_message(JSON.parse(event.data))
-  };
-  MessageWS.onopen = function (event) {
-    get_message('');
-  };
-  MessageWS.onerror = function (event) {
-    // 交由 ReconnectingWebSocket 自动重连，实例必须保留
-    console.warn('消息服务连接异常，等待自动重连');
-  }
-
+  const seq = MessageTicketSeq;
+  window.authManager.requestStreamTicket().then(function (ticket) {
+    // 申请期间消息中心已关闭
+    if (seq !== MessageTicketSeq || !ticket) {
+      return;
+    }
+    const ws = new ReconnectingWebSocket(message_ws_url(ticket));
+    MessageWS = ws;
+    ws.onmessage = function (event) {
+      render_message(JSON.parse(event.data))
+    };
+    ws.onopen = function (event) {
+      get_message('');
+    };
+    ws.onerror = function (event) {
+      // 交由 ReconnectingWebSocket 自动重连，实例必须保留
+      console.warn('消息服务连接异常，等待自动重连');
+    };
+    ws.onclose = function (event) {
+      // 一次性票据已被握手消费，断线重连前重新申请
+      if (MessageWS !== ws) {
+        return;
+      }
+      window.authManager.requestStreamTicket().then(function (new_ticket) {
+        if (new_ticket && MessageWS === ws) {
+          ws.url = message_ws_url(new_ticket);
+        }
+      });
+    };
+  });
 }
 
 // 刷新消息中心
@@ -380,7 +425,7 @@ function fetch_system_boot_id() {
   const timeoutId = setTimeout(() => controller.abort(), 3000);
   return fetch(`do?random=${Math.random()}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: Object.assign({ 'Content-Type': 'application/json' }, window.authManager.authHeaders()),
     body: JSON.stringify({ cmd: 'get_jobs', data: {} }),
     credentials: 'same-origin',
     cache: 'no-store',
@@ -409,7 +454,7 @@ function check_system_online() {
 
   fetch(`do?random=${Math.random()}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: Object.assign({ 'Content-Type': 'application/json' }, window.authManager.authHeaders()),
     body: JSON.stringify({ cmd: 'get_jobs', data: {} }),
     credentials: 'same-origin',
     cache: 'no-store',
@@ -516,6 +561,7 @@ function showInitAlertModal() {
 
 // 停止刷新进度条
 function stopProgress() {
+  ProgressTicketSeq++;
   if (ProgressES) {
     ProgressES.close();
     ProgressES = undefined;
@@ -525,10 +571,35 @@ function stopProgress() {
 // 展示进度条
 function show_progress_info(task_id, callback) {
   stopProgress();
-  ProgressES = new EventSource(`sse-progress?task_id=${task_id}`);
-  ProgressES.onmessage = function (event) {
-    render_progress(JSON.parse(event.data), callback)
-  };
+  const seq = ProgressTicketSeq;
+  window.authManager.requestStreamTicket().then(function (ticket) {
+    // 申请期间进度条已关闭
+    if (seq !== ProgressTicketSeq) {
+      return;
+    }
+    if (!ticket) {
+      show_fail_modal('任务进度查询失败');
+      return;
+    }
+    ProgressES = new EventSource(`sse-progress?task_id=${task_id}&ticket=${encodeURIComponent(ticket)}`);
+    ProgressES.onmessage = function (event) {
+      render_progress(JSON.parse(event.data), callback)
+    };
+    ProgressES.onerror = function () {
+      // 一次性票据不能用于浏览器自动重连，关闭后重新申请
+      if (!ProgressES) {
+        return;
+      }
+      ProgressES.close();
+      ProgressES = undefined;
+      const retry_seq = ProgressTicketSeq;
+      setTimeout(function () {
+        if (retry_seq === ProgressTicketSeq && !ProgressES) {
+          show_progress_info(task_id, callback);
+        }
+      }, 3000);
+    };
+  });
 }
 
 

@@ -6,13 +6,17 @@ from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordRequestForm
 
 from app.middleware.security import (
-    ACCESS_TOKEN_COOKIE,
     ACCESS_TOKEN_EXPIRE_MINUTES,
     COOKIE_MAX_AGE,
-    REFRESH_TOKEN_COOKIE,
+    REFRESH_TOKEN_COOKIE_HTTP,
+    REFRESH_TOKEN_COOKIE_HTTPS,
     REFRESH_TOKEN_EXPIRE_DAYS,
+    STREAM_TICKET_TTL_SECONDS,
+    CurrentUser,
     authenticate_user,
     create_access_token,
+    create_stream_ticket,
+    get_refresh_cookie_name,
     validate_refresh_token,
 )
 
@@ -44,17 +48,24 @@ def login(request: Request, form_data: Annotated[OAuth2PasswordRequestForm, Depe
         expires_delta=timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
     )
 
-    scheme = request.headers.get("x-forwarded-proto", request.url.scheme)
-    secure_flag = scheme == "https"
-    
+    cookie_name = get_refresh_cookie_name(request)
+    secure_flag = cookie_name == REFRESH_TOKEN_COOKIE_HTTPS
+
     response = JSONResponse(content={
         "msg": "登录成功",
         "token_type": "bearer",
         "access_token": access_token
     })
 
-    response.set_cookie(ACCESS_TOKEN_COOKIE, access_token, httponly=True, samesite="Lax", secure=secure_flag)
-    response.set_cookie(REFRESH_TOKEN_COOKIE, refresh_token, httponly=True, samesite="Lax", secure=secure_flag, max_age=COOKIE_MAX_AGE)
+    response.set_cookie(
+        cookie_name,
+        refresh_token,
+        httponly=True,
+        samesite="Strict",
+        secure=secure_flag,
+        max_age=COOKIE_MAX_AGE,
+        path="/",
+    )
     return response
 
 
@@ -63,39 +74,49 @@ def refresh_token(request: Request):
     """
     刷新access_token
     """
-    refresh_token = request.cookies.get(REFRESH_TOKEN_COOKIE)
+    cookie_name = get_refresh_cookie_name(request)
+    refresh_token = request.cookies.get(cookie_name)
+    if not refresh_token:
+        # 协议从 http 切到 https 时，旧 Cookie 可能仍在浏览器里
+        fallback = REFRESH_TOKEN_COOKIE_HTTP if cookie_name == REFRESH_TOKEN_COOKIE_HTTPS else REFRESH_TOKEN_COOKIE_HTTPS
+        refresh_token = request.cookies.get(fallback)
 
     if not refresh_token:
         raise HTTPException(status_code=401, detail="缺少 refresh_token")
-    
+
     username = validate_refresh_token(refresh_token)
     if not username:
         raise HTTPException(status_code=401, detail="无效 refresh_token")
-    
+
     new_access_token = create_access_token(
         data={"sub": username},
         expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     )
 
-    response = JSONResponse(content={
+    return JSONResponse(content={
         "msg": "刷新成功",
         "token_type": "bearer",
         "access_token": new_access_token
     })
-    response.set_cookie(ACCESS_TOKEN_COOKIE, new_access_token, httponly=True, samesite="Lax", secure=False)
-    response.set_cookie(REFRESH_TOKEN_COOKIE, refresh_token, httponly=True, samesite="Lax", secure=False, max_age=COOKIE_MAX_AGE)
-    return response
+
+
+@auth_router.post("/stream-ticket")
+def stream_ticket(current_user: CurrentUser):
+    """
+    签发流式连接（EventSource / WebSocket）使用的一次性短期票据
+    """
+    return JSONResponse(content={
+        "ticket": create_stream_ticket(current_user.username),
+        "expires_in": STREAM_TICKET_TTL_SECONDS,
+    })
 
 
 @auth_router.post("/logout")
 def logout():
     """
-    退出登录：清除 Cookie
+    退出登录
     """
     response = JSONResponse(content={"msg": "退出成功"})
-    response.delete_cookie(ACCESS_TOKEN_COOKIE)
-    response.delete_cookie(REFRESH_TOKEN_COOKIE)
-    # 清理旧版本 Cookie
-    response.delete_cookie("access_token")
-    response.delete_cookie("refresh_token")
+    response.delete_cookie(REFRESH_TOKEN_COOKIE_HTTP, httponly=True, samesite="Strict")
+    response.delete_cookie(REFRESH_TOKEN_COOKIE_HTTPS, httponly=True, samesite="Strict", secure=True)
     return response

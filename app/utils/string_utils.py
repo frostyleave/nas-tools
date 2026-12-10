@@ -336,7 +336,7 @@ class StringUtils:
         """
         if size is None:
             return ""
-        size = re.sub(r"\s|B|iB", "", str(size), re.IGNORECASE)
+        size = re.sub(r"\s|B|iB", "", str(size), flags=re.IGNORECASE)
         if size.replace(".", "").isdigit():
             try:
                 size = float(size)

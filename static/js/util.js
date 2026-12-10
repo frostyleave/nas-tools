@@ -29,6 +29,10 @@ function ajax_backup(handler) {
   const downloadURL = "/backup";
   let xhr = new XMLHttpRequest()
   xhr.open('POST', downloadURL, true);
+  const token = window.authManager.getAccessToken();
+  if (token) {
+    xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+  }
   xhr.responseType = 'arraybuffer';
   xhr.onload = function () {
     if (this.status === 200) {
