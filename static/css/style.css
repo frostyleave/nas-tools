@@ -10,9 +10,6 @@
     --lit-navbar-active: #757BF4;
     --lit-navbar-active-color: var(--tblr-body-bg);
     --lit-navbar-hover: #e7e7ff;
-    --lit-person-card-bg: #f5f5f9ad;
-    
-    --card-transparent-bg: #e5dede1f;
 
     --tblr-border-radius: 10px;
     --tblr-border-radius-sm: 8px;
@@ -73,8 +70,6 @@
 }
 
 .theme-dark {
-    
-    --card-transparent-bg: #1d273b61;
 
     --tblr-btn-bg: #243049;
     --tblr-dark-mode-border-color: rgba(255, 255, 255, 0.15);
@@ -82,7 +77,6 @@
 
     --lit-navbar-hover: #2a3551ca;
     --lit-navbar-active: #414d6dca;
-    --lit-person-card-bg: var(--lit-navbar-active);
     --lit-navbar-active-color: #fff;
     --lit-menu-color: #b2b2c4;
 
@@ -211,7 +205,10 @@ body::after {
     content: "";
     position: fixed;
     inset: 0;
-    background: linear-gradient(135deg,var(--tblr-body-bg) 0%,rgba(123, 178, 233, 0.4) 100%);
+    background:
+        radial-gradient(60rem 40rem at 85% -10%, rgb(105 108 255 / 10%), transparent 60%),
+        radial-gradient(50rem 36rem at -10% 110%, rgb(66 153 225 / 12%), transparent 62%),
+        linear-gradient(135deg, var(--tblr-body-bg) 0%, rgb(123 178 233 / 35%) 100%);
     pointer-events: none;
 }
 
@@ -315,31 +312,13 @@ layout-navbar {
     position: relative;
     z-index: 1;
     width: 160px;
-    border: 1px solid rgba(15, 23, 42, 0.08);
     border-radius: 12px;
-    background-color: #fff;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
-    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-                box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
-                border-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.theme-dark .lit-poster-card {
-    border-color: rgba(255, 255, 255, 0.08);
-    background-color: rgba(29, 39, 59, 0.55);
-    box-shadow: none;
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .lit-poster-card:hover {
     z-index: 2;
     transform: scale(1.05, 1.05);
-    border-color: rgba(15, 23, 42, 0.12);
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1);
-}
-
-.theme-dark .lit-poster-card:hover {
-    border-color: rgba(255, 255, 255, 0.14);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
 .poster-card-poster {
@@ -481,8 +460,6 @@ layout-navbar {
     padding: 0 5px;
     border-radius: 6px;
     background-color: rgba(9, 12, 18, 0.68);
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
     color: #f5f7fa;
     font-size: 12px;
     font-weight: 500;
@@ -643,14 +620,11 @@ layout-navbar {
     position: relative;
     z-index: 1;
     --tblr-aspect-ratio: 150%;
-    border: 1px solid var(--lit-person-card-bg);
-    background: transparent;
 }
 
 .lit-person-card:hover {
     transform: scale(1.05, 1.05);
     opacity: 1;
-    background-image: linear-gradient(45deg, var(--lit-navbar-active), var(--lit-navbar-active) 60%);
 }
 
 .grid-normal-card {
@@ -1132,14 +1106,17 @@ layout-navbar {
 .lit-searchbar-blur {
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%), 0 1px 0 rgb(15 23 42 / 6%);
 }
 
 .theme-dark .lit-searchbar-blur {
-    background-color: rgba(29, 39, 59, 0.6) !important;
+    background-color: color-mix(in srgb, var(--tblr-body-bg) 62%, transparent) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%), 0 1px 0 rgb(0 0 0 / 35%);
 }
 
 .theme-light .lit-searchbar-blur {
-    background-color: rgba(231, 235, 239, 0.7) !important;
+    background-color: color-mix(in srgb, var(--tblr-body-bg) 70%, transparent) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 35%), 0 1px 0 rgb(15 23 42 / 6%);
 }
 
 .navbar {
@@ -1736,18 +1713,29 @@ a:hover {
 .glass-card {
     backdrop-filter: blur(15px);
     -webkit-backdrop-filter: blur(15px);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    /* border-radius: 8px; */
-    box-shadow: 0 4px 16px 0 rgba(var(--tblr-primary-rgb), 0.3);
+    border: 1px solid rgb(255 255 255 / 22%);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 45%),
+        0 8px 24px rgb(15 23 42 / 10%);
 }
 
 .glass-card:hover {
     transform: scale(1.01);
-    box-shadow: 0 12px 40px 0 rgba(var(--tblr-primary-rgb), 0.8);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 55%),
+        0 12px 28px rgb(15 23 42 / 14%);
+}
+
+.theme-dark .glass-card {
+    background-color: rgb(29 39 59 / 45%);
+    border-color: rgb(255 255 255 / 12%);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 10%),
+        0 8px 24px rgb(0 0 0 / 30%);
 }
 
 .theme-light .glass-card {
-    background: rgba(255, 255, 255, 0.15);
+    background-color: rgb(255 255 255 / 15%);
 }
 
 /* 液态玻璃面板 */
@@ -1758,11 +1746,15 @@ a:hover {
     --glass-edge-hover: rgb(255 255 255 / 85%);
     --glass-outline: rgb(255 255 255 / 14%);
     --glass-shadow: rgb(15 23 42 / 22%);
+    --glass-rest-shadow: rgb(15 23 42 / 12%);
+    --glass-fallback-bg: rgb(255 255 255 / 82%);
 
     backdrop-filter: blur(28px) saturate(170%) !important;
     -webkit-backdrop-filter: blur(28px) saturate(170%) !important;
     background: var(--glass-bg) !important;
-    box-shadow: inset 1px 1px 0 var(--glass-edge) !important;
+    box-shadow:
+        inset 1px 1px 0 var(--glass-edge),
+        3px 4px 12px -6px var(--glass-rest-shadow) !important;
     border: none !important;
     transition:
         background-color 200ms ease,
@@ -1791,7 +1783,7 @@ a:hover {
     scrollbar-width: thin;
     gap: .25rem;
     padding: .5rem .75rem;
-    border-bottom: 1px solid rgb(255 255 255 / 12%);
+    border-bottom: 1px solid color-mix(in srgb, var(--tblr-body-color) 10%, transparent);
 }
 
 .liquid-glass-panel .nav-tabs .nav-item {
@@ -1811,12 +1803,21 @@ a:hover {
 }
 
 .liquid-glass-panel .nav-tabs .nav-link:hover {
-    background-color: rgb(255 255 255 / 8%);
+    background-color: color-mix(in srgb, var(--tblr-body-color) 6%, transparent);
 }
 
 .liquid-glass-panel .nav-tabs .nav-link.active {
-    background-color: rgb(255 255 255 / 22%);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 40%);
+    background-color: color-mix(in srgb, var(--tblr-primary) 14%, transparent);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 35%);
+}
+
+.theme-dark .liquid-glass-panel .nav-tabs .nav-link {
+    color: rgb(255 255 255 / 70%);
+}
+
+.theme-dark .liquid-glass-panel .nav-tabs .nav-link:hover,
+.theme-dark .liquid-glass-panel .nav-tabs .nav-link.active {
+    color: #fff;
 }
 
 /* 暗色主题 */
@@ -1825,21 +1826,18 @@ a:hover {
     --glass-edge-hover: rgb(255 255 255 / 55%);
     --glass-outline: rgb(255 255 255 / 10%);
     --glass-shadow: rgb(0 0 0 / 45%);
-}
-
-.theme-dark .liquid-glass-panel .nav-tabs .nav-link {
-    color: rgb(255 255 255 / 65%);
-}
-
-.theme-dark .liquid-glass-panel .nav-tabs .nav-link:hover,
-.theme-dark .liquid-glass-panel .nav-tabs .nav-link.active {
-    color: #fff;
+    --glass-rest-shadow: rgb(0 0 0 / 30%);
+    --glass-fallback-bg: rgb(29 39 59 / 88%);
 }
 
 .login_window {
-    background-color: rgba(255, 255, 255, 0.5);
+    background-color: rgb(255 255 255 / 56%);
     -webkit-backdrop-filter: blur(1rem);
-    backdrop-filter: blur(1rem)
+    backdrop-filter: blur(1rem);
+    box-shadow:
+        inset 0 0 0 1px rgb(255 255 255 / 38%),
+        inset 0 1px 0 rgb(255 255 255 / 55%),
+        0 16px 48px rgb(15 23 42 / 14%);
 }
 
 .password-eye {
@@ -2052,10 +2050,8 @@ h1.login_title>label {
 }
 
 .overview-container {
-    background-color: var(--card-transparent-bg);
     border-radius: 5px;
     margin-left: calc(var(--tblr-gutter-x) * .5);
-    border: 1px solid var(--lit-person-card-bg);
 }
 
 .season-overview {
@@ -3091,9 +3087,7 @@ body.theme-midnight {
     --lit-navbar-active: #7c5cfc;
     --lit-navbar-active-color: #ffffff;
     --lit-menu-color: #a3a3b4;
-    --lit-person-card-bg: rgba(255, 255, 255, 0.06);
     --tblr-navbar-border-color: rgba(255, 255, 255, 0.06);
-    --card-transparent-bg: rgba(255, 255, 255, 0.035);
     --tblr-dark-mode-border-color: rgba(255, 255, 255, 0.08);
     --tblr-btn-bg: #1c1c24;
 }
@@ -3346,11 +3340,6 @@ body.theme-midnight .poster-card-title-bar {
     border-top-color: rgba(139, 92, 246, 0.55);
 }
 
-body.theme-midnight .lit-person-card {
-    border-color: rgba(255, 255, 255, 0.08);
-    background-color: rgba(20, 20, 26, 0.9);
-}
-
 body.theme-midnight .table {
     --tblr-table-color: var(--tblr-body-color);
     --tblr-table-border-color: rgba(255, 255, 255, 0.06);
@@ -3543,5 +3532,83 @@ body.theme-midnight .used-space-bar {
 @media (max-width: 575.98px) {
     body.theme-midnight .index-stat-icon {
         font-size: 1rem;
+    }
+}
+
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .liquid-glass-panel {
+        background: var(--glass-fallback-bg) !important;
+    }
+
+    body.theme-midnight .liquid-glass-panel {
+        background: rgb(20 20 26 / 96%) !important;
+    }
+
+    .theme-light .glass-card {
+        background-color: rgb(255 255 255 / 86%) !important;
+    }
+
+    .theme-dark .glass-card {
+        background-color: rgb(29 39 59 / 92%) !important;
+    }
+
+    .login_window {
+        background-color: rgb(255 255 255 / 90%) !important;
+    }
+
+    .theme-light .lit-searchbar-blur {
+        background-color: rgb(245 245 249 / 92%) !important;
+    }
+
+    .theme-dark .lit-searchbar-blur {
+        background-color: rgb(15 23 42 / 92%) !important;
+    }
+
+    body.theme-midnight .lit-searchbar-blur {
+        background-color: rgb(8 8 11 / 95%) !important;
+    }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .liquid-glass-panel,
+    .glass-card,
+    .login_window,
+    .lit-searchbar-blur,
+    .poster-card-content::after,
+    body.theme-midnight .lit-navbar-canvas {
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+    }
+
+    .liquid-glass-panel {
+        background: var(--glass-fallback-bg) !important;
+    }
+
+    body.theme-midnight .liquid-glass-panel {
+        background: rgb(20 20 26 / 96%) !important;
+    }
+
+    .theme-light .glass-card {
+        background-color: rgb(255 255 255 / 86%) !important;
+    }
+
+    .theme-dark .glass-card {
+        background-color: rgb(29 39 59 / 92%) !important;
+    }
+
+    .login_window {
+        background-color: rgb(255 255 255 / 90%) !important;
+    }
+
+    .theme-light .lit-searchbar-blur {
+        background-color: rgb(245 245 249 / 92%) !important;
+    }
+
+    .theme-dark .lit-searchbar-blur {
+        background-color: rgb(15 23 42 / 92%) !important;
+    }
+
+    body.theme-midnight .lit-searchbar-blur {
+        background-color: rgb(8 8 11 / 95%) !important;
     }
 }
