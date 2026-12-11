@@ -60,19 +60,19 @@
   //重新订阅
   function re_rss_history(rssid) {
 
-    axios_post_do("re_rss_history", {"rssid": rssid}, function (ret) {
+    axiosPostDo("re_rss_history", {"rssid": rssid}, function (ret) {
       if (ret.code == 0) {
-        show_success_modal("重新订阅成功！");
+        showSuccessModal("重新订阅成功！");
       } else {
-        show_fail_modal(`重新订阅失败：${ret.msg}`);
+        showFailModal(`重新订阅失败：${ret.msg}`);
       }
     });
   }
 
   //删除订阅历史
   function delete_rss_history(rssid) {
-    axios_post_do("delete_rss_history", {"rssid": rssid}, function (ret) {
-      window_history_refresh();
+    axiosPostDo("delete_rss_history", {"rssid": rssid}, function (ret) {
+      windowHistoryRefresh();
     });
   }
 
@@ -82,7 +82,7 @@
 
   $(document).ready(function() {
     
-    axios_post('/data/rss_history', {}, function(response) {
+    axiosPost('/data/rss_history', {}, function(response) {
 
       if (response.code === 0 && response.data) {
 

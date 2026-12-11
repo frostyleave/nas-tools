@@ -158,7 +158,7 @@
                 </label>
               </div>
               <div class="modal-footer px-0">
-                <span class="text-muted">仅搜索站点资源, 不匹配TMDB</span><button onclick="search_media_advanced()" class="btn btn-primary">开始搜索</button>
+                <span class="text-muted">仅搜索站点资源, 不匹配TMDB</span><button onclick="searchMediaAdvanced()" class="btn btn-primary">开始搜索</button>
               </div>
             </div>
           </div>

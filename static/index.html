@@ -208,9 +208,9 @@
             </div>
             <input type="text" id="message_center_input" class="form-control" autocomplete="off"
                   placeholder="输入消息或命令..."
-                  onkeydown="if(event.keyCode==13) send_web_message($('#message_center_input'))">
+                  onkeydown="if(event.keyCode==13) sendWebMessage($('#message_center_input'))">
             <button class="btn btn-primary" type="button"
-                    onclick="send_web_message($('#message_center_input'))">发送</button>
+                    onclick="sendWebMessage($('#message_center_input'))">发送</button>
           </div>
         </div>
 
@@ -482,7 +482,7 @@
           </table>
         </div>
         <div class="modal-footer">
-          <a href="javascript:pause_logging()" class="btn btn-link me-auto" id="logging_stop_btn">暂停</a>
+          <a href="javascript:pauseLogging()" class="btn btn-link me-auto" id="logging_stop_btn">暂停</a>
           <button type="button" class="btn btn-primary" data-bs-dismiss="modal">关闭</button>
         </div>
       </div>
@@ -627,7 +627,7 @@
               <div class="btn-list">
                 <label class="form-label">订阅站点</label>
                 <a href="javascript:void(0)" class="ms-auto"
-                  onclick="select_btn_SelectALL(this, 'default_rss_sites')">全选</a>
+                  onclick="selectBtnSelectALL(this, 'default_rss_sites')">全选</a>
               </div>
               <div class="form-selectgroup" id="default_rss_setting_rss_sites_group"></div>
             </div>
@@ -637,7 +637,7 @@
               <div class="btn-list">
                 <label class="form-label">搜索站点</label>
                 <a href="javascript:void(0)" class="ms-auto"
-                  onclick="select_btn_SelectALL(this, 'default_search_sites')">全选</a>
+                  onclick="selectBtnSelectALL(this, 'default_search_sites')">全选</a>
               </div>
               <div class="form-selectgroup" id="default_rss_setting_search_sites_group"></div>
             </div>
@@ -710,7 +710,7 @@
             <div class="col-xl-4">
               <div class="mb-3">
                 <label class="form-check form-switch">
-                  <input class="form-check-input" type="checkbox" id="over_edition" onchange="sync_rss_edition_mutex()">
+                  <input class="form-check-input" type="checkbox" id="over_edition" onchange="syncRssEditionMutex()">
                   <span class="form-check-label">洗版 <span class="form-help"
                       title="开启洗版后不会检查本地是否已存在，满足订阅条件即会下载；除非匹配了对应的过滤规则中最高优先级的那条规则否则不会删除订阅（未明确过滤规则时使用默认规则），同一优先级的资源只下载一次；多个资源下载后如命名一致，则只会保留文件体积较大的，如需都保留则需要在文件重命名规则中增加相关要素以做区分"
                       data-bs-toggle="tooltip">?</span></span>
@@ -720,7 +720,7 @@
             <div class="col-xl-4" id="rss_tc_cam_div">
               <div class="mb-3">
                 <label class="form-check form-switch">
-                  <input class="form-check-input" type="checkbox" id="tc_cam" onchange="sync_rss_edition_mutex()">
+                  <input class="form-check-input" type="checkbox" id="tc_cam" onchange="syncRssEditionMutex()">
                   <span class="form-check-label">枪版尝鲜 
                     <span class="form-help" data-bs-toggle="tooltip"
                       title="与洗版互斥；未开启时，订阅会排除 TC、CAM 等摄录版本，开启后，允许下载这类资源；如命中枪版资源，订阅不会结束，会自动转为 4K 洗版继续查找正式版本">?</span>
@@ -783,7 +783,7 @@
               <div class="mb-3">
                 <label class="form-label">下载设置</label>
                 <select class="form-select" id="rss_download_setting"
-                  onchange="refresh_savepath_select('rss_save_path', true, $(this).val())">
+                  onchange="refreshSavepathSelect('rss_save_path', true, $(this).val())">
                 </select>
               </div>
             </div>
@@ -791,7 +791,7 @@
               <div class="mb-3">
                 <label class="form-label">保存路径</label>
                 <select class="form-select" id="rss_save_path" aria-label="保存目录"
-                  onchange="check_manual_input_path('rss_save_path','rss_save_path_manual')">
+                  onchange="checkManualInputPath('rss_save_path','rss_save_path_manual')">
                 </select>
                 <input type="text" value="" id="rss_save_path_manual" class="form-control" style="display: none"
                   placeholder="留空自动选择保存路径">
@@ -802,7 +802,7 @@
             <div class="mb-3">
               <div class="btn-list">
                 <label class="form-label">订阅站点</label>
-                <a href="javascript:void(0)" class="ms-auto" onclick="select_btn_SelectALL(this, 'rss_sites')">全选</a>
+                <a href="javascript:void(0)" class="ms-auto" onclick="selectBtnSelectALL(this, 'rss_sites')">全选</a>
               </div>
               <div class="form-selectgroup" id="rss_sites_group"></div>
             </div>
@@ -811,7 +811,7 @@
             <div class="mb-3">
               <div class="btn-list">
                 <label class="form-label">搜索站点</label>
-                <a href="javascript:void(0)" class="ms-auto" onclick="select_btn_SelectALL(this, 'search_sites')">全选</a>
+                <a href="javascript:void(0)" class="ms-auto" onclick="selectBtnSelectALL(this, 'search_sites')">全选</a>
               </div>
               <div class="form-selectgroup" id="rss_search_sites_group"></div>
             </div>
@@ -822,8 +822,8 @@
             取消订阅
           </a>
           <div class="btn-list">
-            <a href="javascript:add_rss_manual()" name="rss_add_btn" class="btn btn-primary">添加</a>
-            <a href="javascript:add_rss_manual()" name="rss_edit_btn" class="btn btn-primary">确定</a>
+            <a href="javascript:addRssManual()" name="rss_add_btn" class="btn btn-primary">添加</a>
+            <a href="javascript:addRssManual()" name="rss_edit_btn" class="btn btn-primary">确定</a>
           </div>
         </div>
       </div>
@@ -887,7 +887,7 @@
               <div class="mb-1">
                 <label class="form-selectgroup-item">
                   <input type="radio" id="rename_type_mov" name="rename_type" value="MOV" class="form-selectgroup-input"
-                    onchange="switch_rename_type(this)" checked>
+                    onchange="switchRenameType(this)" checked>
                   <span class="form-selectgroup-label d-flex align-items-center p-3">
                     <span class="me-3">
                       <span class="form-selectgroup-check"></span>
@@ -903,7 +903,7 @@
               <div class="mb-1">
                 <label class="form-selectgroup-item">
                   <input type="radio" id="rename_type_tv" name="rename_type" value="TV"
-                    onchange="switch_rename_type(this)" class="form-selectgroup-input">
+                    onchange="switchRenameType(this)" class="form-selectgroup-input">
                   <span class="form-selectgroup-label d-flex align-items-center p-3">
                     <span class="me-3">
                       <span class="form-selectgroup-check"></span>
@@ -919,7 +919,7 @@
               <div class="mb-1">
                 <label class="form-selectgroup-item">
                   <input type="radio" id="rename_type_anime" name="rename_type" value="ANIME"
-                    onchange="switch_rename_type(this)" class="form-selectgroup-input">
+                    onchange="switchRenameType(this)" class="form-selectgroup-input">
                   <span class="form-selectgroup-label d-flex align-items-center p-3">
                     <span class="me-3">
                       <span class="form-selectgroup-check"></span>
@@ -939,7 +939,7 @@
                 <div class="input-group">
                   <input type="text" id="rename_tmdb" class="form-control" placeholder="留空自动识别">
                   <button class="btn" type="button"
-                    onclick="show_search_tmdbid_modal('rename_tmdb', 'modal-media-identification')">查询</button>
+                    onclick="showSearchTmdbidModal('rename_tmdb', 'modal-media-identification')">查询</button>
                 </div>
               </div>
             </div>
@@ -996,7 +996,7 @@
         <div class="modal-footer">
           <button type="button" class="btn btn-link me-auto" data-bs-dismiss="modal">取消</button>
           <button type="button" id="identification_action_btn" class="btn btn-primary"
-            onclick="manual_media_transfer()">转移
+            onclick="manualMediaTransfer()">转移
           </button>
         </div>
       </div>
@@ -1014,7 +1014,7 @@
             <div class="col-md">
               <div class="form-floating mb-1">
                 <select class="form-select" id="search_download_setting" aria-label="下载设置"
-                  onchange="refresh_savepath_select('search_download_dir', true, $(this).val())">
+                  onchange="refreshSavepathSelect('search_download_dir', true, $(this).val())">
                 </select>
                 <label for="search_download_setting">下载设置</label>
               </div>
@@ -1022,7 +1022,7 @@
             <div class="col-md">
               <div class="form-floating mb-1">
                 <select class="form-select" id="search_download_dir" aria-label="保存目录"
-                  onchange="check_manual_input_path('search_download_dir', 'search_download_dir_manual')"></select>
+                  onchange="checkManualInputPath('search_download_dir', 'search_download_dir_manual')"></select>
                 <input type="text" value="" id="search_download_dir_manual" class="form-control" style="display: none"
                   placeholder="留空自动选择保存路径">
                 <label for="search_download_dir">保存目录</label>
@@ -1063,10 +1063,10 @@
           <div class="row">
             <div class="col">
               <input id="search_tmdbid_name" type="text" class="form-control" placeholder="输入名称查询"
-                onkeydown="if(event.keyCode==13) search_tmdbid_by_name('search_tmdbid_name', 'search_tmdbid_list')">
+                onkeydown="if(event.keyCode==13) searchTmdbidByName('search_tmdbid_name', 'search_tmdbid_list')">
             </div>
             <div class="col-auto">
-              <button onclick="search_tmdbid_by_name('search_tmdbid_name', 'search_tmdbid_list')"
+              <button onclick="searchTmdbidByName('search_tmdbid_name', 'search_tmdbid_list')"
                 class="btn btn-primary btn-icon" aria-label="Button">
                 <i class="ti ti-search"></i>
               </button>
@@ -1186,9 +1186,9 @@
           </details>
         </div>
         <div class="modal-footer">
-          <a href="javascript:do_copy_indexer()" name="indexer-copy-btn" class="btn btn-link">复制</a>
-          <a href="javascript:do_add_indexer()" name="indexer-add-btn" class="btn btn-primary">添加</a>
-          <a href="javascript:do_update_indexer()" name="indexer-edit-btn" class="btn btn-primary">确定</a>
+          <a href="javascript:doCopyIndexer()" name="indexer-copy-btn" class="btn btn-link">复制</a>
+          <a href="javascript:doAddIndexer()" name="indexer-add-btn" class="btn btn-primary">添加</a>
+          <a href="javascript:doUpdateIndexer()" name="indexer-edit-btn" class="btn btn-primary">确定</a>
         </div>
       </div>
     </div>
@@ -1406,7 +1406,7 @@
       applyTheme(savedTheme);
 
       // 获取壁纸数据
-      axios_post('/data/bing', {}, function (response) {
+      axiosPost('/data/bing', {}, function (response) {
         if (response.code === 0 && response.data) {
           var data = response.data;
           // 壁纸设在根元素上，保证任何视口尺寸/安全区都有底图，模糊层再从变量取图
@@ -1425,7 +1425,7 @@
       }, false);
 
       // 获取当前用户信息
-      axios_post("/data/userinfo", {}, function (response) {
+      axiosPost("/data/userinfo", {}, function (response) {
         // 已登陆, 开始初始化页面
         if (response.code === 0 && response.data) {
           // 页面初始事件
@@ -1530,7 +1530,7 @@
     // 初始化系统信息函数
     function initSysInfo() {
 
-      axios_post("/data/sysinfo", {}, function (response) {
+      axiosPost("/data/sysinfo", {}, function (response) {
 
         if (response.code === 0 && response.data) {
 
@@ -1545,7 +1545,7 @@
             $("#navbar-menu").remove();
           }
           let $navbar = $(`<layout-navbar hidden id="navbar-menu" layout-appversion="${sysInfo.appVersion}"></layout-navbar>`);
-          $navbar[0].navbar_list = sysInfo.menus;
+          $navbar[0].navbarList = sysInfo.menus;
           $("#app-layout").prepend($navbar);
 
           // 填充用户头像下拉菜单
@@ -1598,7 +1598,7 @@
 
       commands.forEach(command => {
         const menuItem = `
-          <a class="dropdown-item" href="javascript:send_web_message('${command.id}')">
+          <a class="dropdown-item" href="javascript:sendWebMessage('${command.id}')">
             ${command.name}
           </a>
         `;
@@ -1617,7 +1617,7 @@
 
       loggers.forEach(logger => {
         const menuItem = `
-          <a class="dropdown-item" href="javascript:void(0)" onclick="logger_select('${logger}')">${logger}</a>
+          <a class="dropdown-item" href="javascript:void(0)" onclick="loggerSelect('${logger}')">${logger}</a>
         `;
         container.append(menuItem);
       });

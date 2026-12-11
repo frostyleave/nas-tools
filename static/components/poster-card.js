@@ -50,7 +50,7 @@
      * 当前图片是否已成功加载
      * 懒加载尚未触发、图片加载失败（含无图兜底）时返回 false
      */
-    get image_loaded() {
+    get imageLoaded() {
       const img = this._imgEl;
       if (!img) return false;
       const src = img.getAttribute('src');
@@ -303,7 +303,7 @@
     _updateSearchHref(tmdbId, title, mediaType) {
       if (!this._searchLink) return;
 
-      const href = 'javascript:media_search(' +
+      const href = 'javascript:mediaSearch(' +
         JSON.stringify(tmdbId) + ', ' +
         JSON.stringify(title) + ', ' +
         JSON.stringify(mediaType) + ')';
@@ -337,11 +337,11 @@
     _loveClick(e) {
       e.stopPropagation();
 
-      if (typeof rss_love_click !== 'function') {
+      if (typeof rssLoveClick !== 'function') {
         return;
       }
 
-      rss_love_click(
+      rssLoveClick(
         e,
         fixedText(this.getAttribute('card-title')),
         fixedText(this.getAttribute('card-year')),
@@ -355,7 +355,7 @@
 
     _setFav(value) {
       this.setAttribute('card-fav', value);
-      this.dispatchEvent(new CustomEvent('fav_change', {
+      this.dispatchEvent(new CustomEvent('favChange', {
         detail: { fav: value },
         bubbles: true,
         composed: true

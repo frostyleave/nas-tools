@@ -67,7 +67,7 @@
       }
     }
 
-    add_chips_all(sortArray, data) {
+    addChipsAll(sortArray, data) {
       // 组件自己负责清空，调用方不需要再 .empty()
       this.replaceChildren();
 

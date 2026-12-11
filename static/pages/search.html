@@ -1356,7 +1356,7 @@
     if (action === 'detail') {
       navmenu('media_detail', { type: element.attr('data-type'), id: String(element.attr('data-id')) });
     } else if (action === 'research') {
-      media_search(element.attr('data-id'), element.attr('data-title'), element.attr('data-type'));
+      mediaSearch(element.attr('data-id'), element.attr('data-title'), element.attr('data-type'));
     } else if (action === 'filter-open') {
       var modal = document.getElementById('search-filter-modal-' + element.attr('data-key'));
       if (modal) {
@@ -1375,10 +1375,10 @@
     } else if (action === 'download') {
       var torrent_row = element.closest('.sr-row');
       var site = torrent_row.attr('data-site-name');
-      show_download_modal(torrent_row.attr('data-torrent-id'), `【${site}】${torrent_row.attr('data-title')}`, site);
+      showDownloadModal(torrent_row.attr('data-torrent-id'), `【${site}】${torrent_row.attr('data-title')}`, site);
     } else if (action === 'nametest') {
       var test_row = element.closest('.sr-row');
-      media_name_test(test_row.attr('data-title'), test_row.attr('data-test-id'), null, test_row.attr('data-desc'));
+      mediaNameTest(test_row.attr('data-title'), test_row.attr('data-test-id'), null, test_row.attr('data-desc'));
     }
   }
 
@@ -1400,7 +1400,7 @@
   }
 
   $(document).ready(function () {
-    axios_post('/data/search', {}, function (response) {
+    axiosPost('/data/search', {}, function (response) {
       if (!document.getElementById('media_cards')) {
         return;
       }

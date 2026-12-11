@@ -62,23 +62,23 @@
 
   // 下载控制
   function start_pt_download(id) {
-    axios_post_do("pt_start", { "id": id }, function (ret) {
+    axiosPostDo("pt_start", { "id": id }, function (ret) {
       get_torrent_info(ret.id)
     });
   }
 
   function stop_pt_download(id) {
-    axios_post_do("pt_stop", { "id": id }, function (ret) {
+    axiosPostDo("pt_stop", { "id": id }, function (ret) {
       get_torrent_info(ret.id)
     });
   }
 
   function remove_pt_download(id, download_name) {
 
-    show_ask_modal("是否确定删除： " + download_name + " 下载任务?", function () {
+    showAskModal("是否确定删除： " + download_name + " 下载任务?", function () {
       // 执行删除
-      axios_post_do("pt_remove", { "id": id }, function (ret) {
-        window_history_refresh();
+      axiosPostDo("pt_remove", { "id": id }, function (ret) {
+        windowHistoryRefresh();
       });
     }, '');
 
@@ -108,7 +108,7 @@
 
     return new Promise((resolve, reject) => {
 
-      axios_post_do_async("get_downloading", { downloader_id: downloaderId }, function (ret) {
+      axiosPostDoAsync("get_downloading", { downloader_id: downloaderId }, function (ret) {
 
         if (ret.code === 0) {
 
@@ -143,37 +143,37 @@
 
               const startBtnStyle = torrent.state === 'Downloading' ? 'display:none' : '';
               const stopBtnStyle = torrent.state === 'Stoped' ? 'display:none' : '';
-              const idArg = escape_js_arg(torrent.id);
+              const idArg = escapeJsArg(torrent.id);
 
               const torrentCard = `
-                <div id="${cardId}" data-signature="${escape_html(signature)}" class="card p-0">
-                  <div class="card-body media-box glass-card" style="background-image: url(${escape_html(torrent.backdrop || '')});">
+                <div id="${cardId}" data-signature="${escapeHtml(signature)}" class="card p-0">
+                  <div class="card-body media-box glass-card" style="background-image: url(${escapeHtml(torrent.backdrop || '')});">
                     <div class="right-top-box">
-                      <a href="javascript:remove_pt_download('${idArg}', '${escape_js_arg(displayName)}')" class="text-danger"><i class="ti ti-x fs-2"></i></a>
+                      <a href="javascript:remove_pt_download('${idArg}', '${escapeJsArg(displayName)}')" class="text-danger"><i class="ti ti-x fs-2"></i></a>
                     </div>
                     <div class="row align-items-stretch media-content card-text">
                       ${torrent.image ? `
                         <div class="col-auto p-0 cover-container">
-                          <img src="${escape_html(torrent.image)}" class="rounded" alt="" style="max-width: 80px;">
+                          <img src="${escapeHtml(torrent.image)}" class="rounded" alt="" style="max-width: 80px;">
                         </div>
                       ` : ''}
                       <div class="col">
                         <h3 class="card-title mb-1">
                           ${torrent.tmdbid && torrent.type ?
-                            `<a href="javascript:navmenu('media_detail',{type:'${escape_js_arg(torrent.type)}',id:'${escape_js_arg(torrent.tmdbid)}'})" class="text-reset card-text">${escape_html(displayName)}</a>` :
-                            `<span class="text-reset card-text h3-span-ellipsis">${escape_html(displayName)}</span>`
+                            `<a href="javascript:navmenu('media_detail',{type:'${escapeJsArg(torrent.type)}',id:'${escapeJsArg(torrent.tmdbid)}'})" class="text-reset card-text">${escapeHtml(displayName)}</a>` :
+                            `<span class="text-reset card-text h3-span-ellipsis">${escapeHtml(displayName)}</span>`
                           }
                         </h3>
-                        ${torrent.vote ? `<span class="badge badge-pill bg-purple text-white">${escape_html(torrent.vote)}</span>` : ''}
-                        ${torrent.se ? `<span class="badge badge-pill bg-gray text-white">${escape_html(torrent.se)}</span>` : ''}
+                        ${torrent.vote ? `<span class="badge badge-pill bg-purple text-white">${escapeHtml(torrent.vote)}</span>` : ''}
+                        ${torrent.se ? `<span class="badge badge-pill bg-gray text-white">${escapeHtml(torrent.se)}</span>` : ''}
                         <div class="download-speed-indicator">
-                          ${torrent.site ? `<span class="badge badge-outline text-teal" title="站点">${escape_html(torrent.site)}</span>` : ''}
-                          <i class="ti ti-arrow-down"></i><span class="txt-download-speed" id="dlspeed_txt_${torrent.id}">${escape_html(torrent.dlspeed || '0B/s')}</span>
-                          <i class="ti ti-arrow-up"></i><span class="txt-upload-speed" id="upspeed_txt_${torrent.id}">${escape_html(torrent.upspeed || '0B/s')}</span>
+                          ${torrent.site ? `<span class="badge badge-outline text-teal" title="站点">${escapeHtml(torrent.site)}</span>` : ''}
+                          <i class="ti ti-arrow-down"></i><span class="txt-download-speed" id="dlspeed_txt_${torrent.id}">${escapeHtml(torrent.dlspeed || '0B/s')}</span>
+                          <i class="ti ti-arrow-up"></i><span class="txt-upload-speed" id="upspeed_txt_${torrent.id}">${escapeHtml(torrent.upspeed || '0B/s')}</span>
                         </div>
                         <div class="space-between-box">
                           <div class="col-auto" id="progress_text_${torrent.id}">
-                            ${escape_html(torrent.sizeprogress || '0B / 0B')}
+                            ${escapeHtml(torrent.sizeprogress || '0B / 0B')}
                           </div>
                           <div class="col-auto">
                             <a href="javascript:start_pt_download('${idArg}')" id="start_btn_${torrent.id}" style="${startBtnStyle}"><i class="ti ti-player-play fs-2"></i></a>
@@ -181,7 +181,7 @@
                           </div>
                         </div>
                         <div class="progress progress-sm media-box-progress">
-                          <div class="progress-bar" id="progress_${torrent.id}" style="width: ${escape_html(torrent.progress || 0)}%" role="progressbar" aria-valuenow="${escape_html(torrent.progress || 0)}" aria-valuemin="0" aria-valuemax="100">
+                          <div class="progress-bar" id="progress_${torrent.id}" style="width: ${escapeHtml(torrent.progress || 0)}%" role="progressbar" aria-valuenow="${escapeHtml(torrent.progress || 0)}" aria-valuemin="0" aria-valuemax="100">
                             <span class="visually-hidden"></span>
                           </div>
                         </div>
@@ -226,7 +226,7 @@
 
   // 更新一个种子页面信息
   function get_torrent_info(id) {
-    axios_post_do("pt_info", { "ids": id }, function (ret) {
+    axiosPostDo("pt_info", { "ids": id }, function (ret) {
       if (ret.retcode == "0") {
         for (let torrent of ret.torrents) {
           update_torrent_ui(torrent);
@@ -254,7 +254,7 @@
 
   // 显示新增下载界面
   function show_torrent_download_modal(type) {
-    show_download_modal('', '', '', function () {
+    showDownloadModal('', '', '', function () {
       let urls = $("#torrent_urls").val();
       if ((!TorrentDropZone || !TorrentDropZone.files || !TorrentDropZone.files[0]) && !urls) {
         return;
@@ -263,18 +263,18 @@
       const params = {
         "files": TorrentDropZone.files,
         "urls": urls.split("\n"),
-        "dl_dir": get_savepath("search_download_dir", "search_download_dir_manual"),
+        "dl_dir": getSavepath("search_download_dir", "search_download_dir_manual"),
         "dl_setting": $("#search_download_setting").val()
       }
-      axios_post_do("download_torrent", params, function (ret) {
+      axiosPostDo("download_torrent", params, function (ret) {
         $("#search_download_btn").attr("disabled", false).text("下载");
         $("#modal-search-download").modal('hide');
         if (ret.code == 0) {
           TorrentDropZone.removeAllFiles();
           $("#torrent_urls").val("");
-          window_history_refresh();
+          windowHistoryRefresh();
         } else {
-          show_fail_modal(`添加下载失败：${ret.msg}`, function () {
+          showFailModal(`添加下载失败：${ret.msg}`, function () {
             $("#modal-search-download").modal('show');
           });
         }
@@ -289,7 +289,7 @@
   $(document).ready(function () {
 
     // 获取活跃下载器配置
-    axios_post('/data/downloading', {}, function(response) {
+    axiosPost('/data/downloading', {}, function(response) {
 
       if (response.code === 0 && response.data) {
 
@@ -304,8 +304,8 @@
           data.downloaders.forEach(downloader => {
             const tabItem = `
               <li class="nav-item">
-                <a class="nav-link " href="javascript:void(0)" data-bs-toggle="tab" data-id="${escape_html(downloader.id)}" onclick="load_downloader_tasks('${escape_js_arg(downloader.id)}')">
-                  ${escape_html(downloader.name)}
+                <a class="nav-link " href="javascript:void(0)" data-bs-toggle="tab" data-id="${escapeHtml(downloader.id)}" onclick="load_downloader_tasks('${escapeJsArg(downloader.id)}')">
+                  ${escapeHtml(downloader.name)}
                 </a>
               </li>
             `;

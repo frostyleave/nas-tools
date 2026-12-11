@@ -178,7 +178,7 @@
               <div class="mb-3">
                 <label class="form-label">下载设置</label>
                 <select class="form-select" id="userrss_download_download_setting"
-                  onchange="refresh_savepath_select('userrss_download_save_path', true, $(this).val())">
+                  onchange="refreshSavepathSelect('userrss_download_save_path', true, $(this).val())">
                   <option value="">默认</option>
                   <!-- 下载设置选项将通过JavaScript动态生成 -->
                 </select>
@@ -188,7 +188,7 @@
           <div class="row">
             <div class="mb-3">
               <label class="form-label">保存路径</label>
-              <select class="form-select" id="userrss_download_save_path" aria-label="保存目录"  onchange="check_manual_input_path('userrss_download_save_path','userrss_download_save_path_manual')">
+              <select class="form-select" id="userrss_download_save_path" aria-label="保存目录"  onchange="checkManualInputPath('userrss_download_save_path','userrss_download_save_path_manual')">
               </select>
               <input type="text" value="" id="userrss_download_save_path_manual" class="form-control" style="display: none" placeholder="留空自动选择保存路径">
             </div>
@@ -241,7 +241,7 @@
                 <div class="mb-3">
                   <label class="form-label">下载设置</label>
                   <select class="form-select" id="userrss_rss_download_setting"
-                          onchange="refresh_savepath_select('userrss_rss_save_path', true, $(this).val())">
+                          onchange="refreshSavepathSelect('userrss_rss_save_path', true, $(this).val())">
                     <option value="" selected>站点设置</option>
                     <!-- 下载设置选项将通过JavaScript动态生成 -->
                   </select>
@@ -250,7 +250,7 @@
               <div class="col-lg-6">
                 <div class="mb-3">
                   <label class="form-label">保存路径</label>
-                  <select class="form-select" id="userrss_rss_save_path" aria-label="保存目录"  onchange="check_manual_input_path('userrss_rss_save_path','userrss_rss_save_path_manual')">
+                  <select class="form-select" id="userrss_rss_save_path" aria-label="保存目录"  onchange="checkManualInputPath('userrss_rss_save_path','userrss_rss_save_path_manual')">
                   </select>
                   <input type="text" value="" id="userrss_rss_save_path_manual" class="form-control" style="display: none" placeholder="留空自动选择保存路径">
                 </div>
@@ -270,7 +270,7 @@
               <div class="mb-3">
                 <div class="btn-list">
                   <label class="form-label">订阅站点</label>
-                  <a href="javascript:void(0)" class="ms-auto" onclick="select_btn_SelectALL(this, 'userrss_rss_rss_sites')">全选</a>
+                  <a href="javascript:void(0)" class="ms-auto" onclick="selectBtnSelectALL(this, 'userrss_rss_rss_sites')">全选</a>
                 </div>
                 <div class="form-selectgroup" id="userrss_rss_rss_sites_group"></div>
               </div>
@@ -279,7 +279,7 @@
               <div class="mb-3">
                 <div class="btn-list">
                   <label class="form-label">搜索站点</label>
-                  <a href="javascript:void(0)" class="ms-auto" onclick="select_btn_SelectALL(this, 'userrss_rss_search_sites')">全选</a>
+                  <a href="javascript:void(0)" class="ms-auto" onclick="selectBtnSelectALL(this, 'userrss_rss_search_sites')">全选</a>
                 </div>
                 <div class="form-selectgroup" id="userrss_rss_search_sites_group"></div>
               </div>
@@ -421,15 +421,15 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <input class="form-check-input m-0 align-middle" name="userrss_task" value="${escape_html(task.id)}" type="checkbox">
+            <input class="form-check-input m-0 align-middle" name="userrss_task" value="${escapeHtml(task.id)}" type="checkbox">
           </div>
           <div>${stateBadge}</div>
-          <a href="javascript:void(0)" onclick="show_userrss_detail('${escape_js_arg(task.id)}')" style="text-decoration-line: none; color: unset"
+          <a href="javascript:void(0)" onclick="show_userrss_detail('${escapeJsArg(task.id)}')" style="text-decoration-line: none; color: unset"
              title="展开/折叠" data-bs-toggle="tooltip">
-            <div class="ms-3"><h3 class="card-title">${escape_html(task.name)}</h3></div>
+            <div class="ms-3"><h3 class="card-title">${escapeHtml(task.name)}</h3></div>
           </a>
           <div class="ms-2 me-auto d-none d-sm-block">
-            <a href="javascript:run_userrss_now('${escape_js_arg(task.id)}')" class="btn-icon" title="立即运行任务"
+            <a href="javascript:run_userrss_now('${escapeJsArg(task.id)}')" class="btn-icon" title="立即运行任务"
               data-bs-toggle="tooltip">
               <i class="ti ti-bolt fs-2"></i>
             </a>
@@ -439,33 +439,33 @@
             <i class="ti ti-dots fs-2"></i>
           </a>
           <div class="dropdown-menu dropdown-menu-end">
-            <button class="dropdown-item text-info" onclick="run_userrss_now('${escape_js_arg(task.id)}')">
+            <button class="dropdown-item text-info" onclick="run_userrss_now('${escapeJsArg(task.id)}')">
               立即运行
             </button>
-            <button class="dropdown-item" onclick="show_rss_articles_modal('${escape_js_arg(task.id)}')">
+            <button class="dropdown-item" onclick="show_rss_articles_modal('${escapeJsArg(task.id)}')">
               预览报文
             </button>
-            <button class="dropdown-item" onclick="edit_userrss_modal('${escape_js_arg(task.id)}')">
+            <button class="dropdown-item" onclick="edit_userrss_modal('${escapeJsArg(task.id)}')">
               编辑任务
             </button>
-            <button class="dropdown-item text-danger" onclick="del_userrss_modal('${escape_js_arg(task.id)}', '${escape_js_arg(task.name)}')">
+            <button class="dropdown-item text-danger" onclick="del_userrss_modal('${escapeJsArg(task.id)}', '${escapeJsArg(task.name)}')">
               删除任务
             </button>
           </div>
           <div class="card-actions btn-actions ms-1 d-none d-sm-block">
-            <a href="javascript:void(0)" onclick="show_userrss_detail('${escape_js_arg(task.id)}')" class="btn-action"
+            <a href="javascript:void(0)" onclick="show_userrss_detail('${escapeJsArg(task.id)}')" class="btn-action"
                title="展开/折叠">
               <i class="ti ti-menu-2 fs-2"></i>
             </a>
-            <a href="javascript:show_rss_articles_modal('${escape_js_arg(task.id)}')" class="btn-action"
+            <a href="javascript:show_rss_articles_modal('${escapeJsArg(task.id)}')" class="btn-action"
                title="预览报文">
               <i class="ti ti-eye fs-2"></i>
             </a>
-            <a href="javascript:edit_userrss_modal('${escape_js_arg(task.id)}')" class="btn-action"
+            <a href="javascript:edit_userrss_modal('${escapeJsArg(task.id)}')" class="btn-action"
                title="编辑任务">
               <i class="ti ti-edit fs-2"></i>
             </a>
-            <a href="javascript:del_userrss_modal('${escape_js_arg(task.id)}', '${escape_js_arg(task.name)}')" class="btn-action"
+            <a href="javascript:del_userrss_modal('${escapeJsArg(task.id)}', '${escapeJsArg(task.name)}')" class="btn-action"
                title="删除任务">
               <i class="ti ti-x fs-2"></i>
             </a>
@@ -684,8 +684,8 @@
       $("#userrss_rss_save_path").val('');
       $("#userrss_rss_save_path_manual").val('');
       $("#userrss_rss_over_edition").val('0');
-      select_SelectALL(false, 'userrss_rss_rss_sites');
-      select_SelectALL(false, 'userrss_rss_search_sites')
+      selectSelectALL(false, 'userrss_rss_rss_sites');
+      selectSelectALL(false, 'userrss_rss_search_sites')
     }
   }
 
@@ -694,8 +694,8 @@
     if (detail.uses === "D") {
       $("#userrss_download_rule").val(detail.filter);
       $("#userrss_download_download_setting").val(detail.download_setting);
-      refresh_savepath_select('userrss_download_save_path', false, detail.download_setting)
-      check_manual_input_path("userrss_download_save_path", "userrss_download_save_path_manual", detail.save_path)
+      refreshSavepathSelect('userrss_download_save_path', false, detail.download_setting)
+      checkManualInputPath("userrss_download_save_path", "userrss_download_save_path_manual", detail.save_path)
       $("#userrss_download_recognization").val(detail.recognization);
     } else if (detail.uses === "R") {
       $("#userrss_rss_restype").val(detail.filter_args.restype);
@@ -703,13 +703,13 @@
       $("#userrss_rss_team").val(detail.filter_args.team);
       $("#userrss_rss_rule").val(detail.filter);
       $("#userrss_rss_download_setting").val(detail.download_setting);
-      refresh_savepath_select('userrss_rss_save_path', false, detail.download_setting)
-      check_manual_input_path("userrss_rss_save_path", "userrss_rss_save_path_manual", detail.save_path)
+      refreshSavepathSelect('userrss_rss_save_path', false, detail.download_setting)
+      checkManualInputPath("userrss_rss_save_path", "userrss_rss_save_path_manual", detail.save_path)
       $("#userrss_rss_over_edition").val(detail.over_edition);
       // 空列表表示不启用该渠道，站点列表渲染完成后再回显
       (sites_ready || Promise.resolve()).then(function () {
-        select_SelectPart(detail.sites.rss_sites || [], 'userrss_rss_rss_sites');
-        select_SelectPart(detail.sites.search_sites || [], 'userrss_rss_search_sites');
+        selectSelectPart(detail.sites.rss_sites || [], 'userrss_rss_rss_sites');
+        selectSelectPart(detail.sites.search_sites || [], 'userrss_rss_search_sites');
       });
     }
   }
@@ -718,8 +718,8 @@
     $("#userrss_id").val('');
     $("#userrss_modal_title").text("新增订阅");
     recover_userrss_setting("DR");
-    refresh_savepath_select('userrss_download_save_path', true, '');
-    refresh_savepath_select('userrss_rss_save_path', true, '');
+    refreshSavepathSelect('userrss_download_save_path', true, '');
+    refreshSavepathSelect('userrss_rss_save_path', true, '');
     // 公共
     $("#userrss_name").val('');
     $("#userrss_interval").val('');
@@ -738,7 +738,7 @@
   function edit_userrss_modal(id) {
     $("#userrss_id").val(id);
     $("#userrss_modal_title").text("编辑订阅");
-    axios_post_do("get_userrss_task", { id: id }, function (ret) {
+    axiosPostDo("get_userrss_task", { id: id }, function (ret) {
     if (ret.code === 0) {
       let detail = ret.detail;
       recover_userrss_setting(detail.uses);
@@ -766,9 +766,9 @@
 
   // 显示删除任务
   function del_userrss_modal(taskid, name) {
-    show_confirm_modal("删除订阅任务 " + name + " ？", function () {
-      axios_post_do("delete_userrss_task", { "id": taskid }, function (ret) {
-        window_history_refresh();
+    showConfirmModal("删除订阅任务 " + name + " ？", function () {
+      axiosPostDo("delete_userrss_task", { "id": taskid }, function (ret) {
+        windowHistoryRefresh();
       });
     });
   }
@@ -776,8 +776,8 @@
   // 新增/编辑任务保存
   function add_or_edit_userrss_task() {
     const userrss_common = {
-      ...input_select_GetVal('userrss_common_div_1', 'userrss_'),
-      ...input_select_GetVal('userrss_common_div_2', 'userrss_')
+      ...inputSelectGetVal('userrss_common_div_1', 'userrss_'),
+      ...inputSelectGetVal('userrss_common_div_2', 'userrss_')
     };
     if (!userrss_common.name) {
       $("#userrss_name").addClass("is-invalid");
@@ -809,24 +809,24 @@
     if (!address_flag) {
       return;
     }
-    const address_parser = input_select_GetVal('userrss_address_parser_div', 'userrss_');
+    const address_parser = inputSelectGetVal('userrss_address_parser_div', 'userrss_');
     if (!address_parser) {
-      show_warning_modal("未设置RSS地址及解析器")
+      showWarningModal("未设置RSS地址及解析器")
       return;
     }
     const uses = $('input:radio[name=userrss_uses]:checked').val();
     let userrss_detail = {};
     if (uses === "D") {
-      userrss_detail = input_select_GetVal('userrss_download_div', 'userrss_download_');
-      userrss_detail.save_path = get_savepath('userrss_download_save_path', 'userrss_download_save_path_manual');
+      userrss_detail = inputSelectGetVal('userrss_download_div', 'userrss_download_');
+      userrss_detail.save_path = getSavepath('userrss_download_save_path', 'userrss_download_save_path_manual');
     } else if (uses === "R") {
-      userrss_detail = input_select_GetVal('userrss_rss_div', 'userrss_rss_');
-      userrss_detail.save_path = get_savepath('userrss_rss_save_path', 'userrss_rss_save_path_manual');
-      const rss_sites = select_GetSelectedVAL('userrss_rss_rss_sites');
-      const search_sites = select_GetSelectedVAL('userrss_rss_search_sites');
+      userrss_detail = inputSelectGetVal('userrss_rss_div', 'userrss_rss_');
+      userrss_detail.save_path = getSavepath('userrss_rss_save_path', 'userrss_rss_save_path_manual');
+      const rss_sites = selectGetSelectedVAL('userrss_rss_rss_sites');
+      const search_sites = selectGetSelectedVAL('userrss_rss_search_sites');
       // 订阅站点、搜索站点：允许任意一个为空，但不能同时为空
       if (rss_sites.length === 0 && search_sites.length === 0) {
-        show_fail_modal("订阅站点和搜索站点不能同时为空，请至少选择一项！");
+        showFailModal("订阅站点和搜索站点不能同时为空，请至少选择一项！");
         return;
       }
       userrss_detail.sites = {
@@ -844,12 +844,12 @@
       address_parser: address_parser
     };
     $("#add_or_edit_userrss_btn").text("保存中").attr("disabled", true);
-    axios_post_do("update_userrss_task", params, function (ret) {
+    axiosPostDo("update_userrss_task", params, function (ret) {
       if (ret.code === 0) {
         $("#modal-userrss").modal('hide');
-        window_history_refresh();
+        windowHistoryRefresh();
       } else {
-        show_fail_modal(ret.msg || "保存自定义订阅失败");
+        showFailModal(ret.msg || "保存自定义订阅失败");
       }
       $("#add_or_edit_userrss_btn").text("保存").attr("disabled", false);
     });
@@ -857,21 +857,21 @@
 
   // 立即运行任务
   function run_userrss_now(id) {
-    axios_post_do("run_userrss", { "id": id }, function (ret) {
-      show_success_modal("任务运行完成！", () => window_history_refresh());
+    axiosPostDo("run_userrss", { "id": id }, function (ret) {
+      showSuccessModal("任务运行完成！", () => windowHistoryRefresh());
     });
   }
 
   // 报文预览
   function show_rss_articles_modal(id) {
-    axios_post_do("list_rss_articles", { "id": id }, function (ret) {
+    axiosPostDo("list_rss_articles", { "id": id }, function (ret) {
       let content;
       if (ret.code === 0) {
         const articles = ret.data;
         let content_th = `<thead><tr>
                           <th class="w-1">
                             <input class="form-check-input m-0 align-middle" type="checkbox" aria-label="全选"
-                                   onclick="select_SelectALL($(this).prop('checked'), 'rss_articles_item')">
+                                   onclick="selectSelectALL($(this).prop('checked'), 'rss_articles_item')">
                           </th>
                           <th>标题</th>
                           <th>状态</th>
@@ -946,7 +946,7 @@
   // 获取选中按钮
   function get_article_checked(){
     let articles = [];
-    let articles_id = select_GetSelectedVAL("rss_articles_item");
+    let articles_id = selectGetSelectedVAL("rss_articles_item");
     for (let id of articles_id) {
       let enclosure = $(`#enclosure_${id}`).val();
       let year = $(`#year_${id}`).val();
@@ -978,7 +978,7 @@
   // 报文处理设置
   function articles_check(id, flag, articles) {
     $("#modal-rss-articles").modal('hide');
-    axios_post_do("rss_articles_check", { "taskid": id, "articles": articles, "flag": flag }, function (ret) {
+    axiosPostDo("rss_articles_check", { "taskid": id, "articles": articles, "flag": flag }, function (ret) {
       show_rss_articles_modal(id);
     });
   }
@@ -986,11 +986,11 @@
   // 报文下载
   function articles_download(id, articles) {
     $("#modal-rss-articles").modal('hide');
-    axios_post_do("rss_articles_download", { "articles": articles, "taskid": id }, function (ret) {
+    axiosPostDo("rss_articles_download", { "articles": articles, "taskid": id }, function (ret) {
       if (ret.code == 0) {
-        show_success_modal("添加下载成功！", () => show_rss_articles_modal(id));
+        showSuccessModal("添加下载成功！", () => show_rss_articles_modal(id));
       } else if (ret.code == 1) {
-        show_fail_modal(" 添加下载失败！", () => show_rss_articles_modal(id));
+        showFailModal(" 添加下载失败！", () => show_rss_articles_modal(id));
       }
     });
   }
@@ -1005,12 +1005,12 @@
   function rss_article_test(id, taskid, title) {
     const info_id = `info_${id}`;
     const flag_a = $(`#flag_${id}`);
-    make_cursor_busy();
-    axios_post_do("rss_article_test", { "taskid": taskid, "title": title }, function (ret) {
-      cancel_cursor_busy();
+    makeCursorBusy();
+    axiosPostDo("rss_article_test", { "taskid": taskid, "title": title }, function (ret) {
+      cancelCursorBusy();
       if (ret.code === 0) {
         flag_a.empty();
-        media_name_test_ui(ret.data, info_id);
+        mediaNameTestUi(ret.data, info_id);
         if (ret.data.match_flag) {
           flag_a.append(`<br><span class="badge badge-outline text-green me-1 mb-1">匹配</span>`);
         } else {
@@ -1027,7 +1027,7 @@
 
   // 订阅下载记录
   function show_rss_history_modal(id) {
-    axios_post_do("list_rss_history", { "id": id }, function (ret) {
+    axiosPostDo("list_rss_history", { "id": id }, function (ret) {
       let content;
       if (ret.code == 0) {
         const downloads = ret.data;
@@ -1066,7 +1066,7 @@
 
   // 应用订阅模板
   function apply_templated(id) {
-    axios_post_do("get_userrss_task", { id: id }, function (ret) {
+    axiosPostDo("get_userrss_task", { id: id }, function (ret) {
       if (ret.code === 0) {
         let detail = ret.detail;
         recover_userrss_setting(detail.uses);
@@ -1099,8 +1099,8 @@
     else if (use === 'R') {
       // 返回站点列表渲染完成的 Promise，供回显已选站点
       const sites_ready = Promise.all([
-        refresh_rsssites_select("userrss_rss_rss_sites_group", "userrss_rss_rss_sites", false),
-        refresh_searchsites_select("userrss_rss_search_sites_group", "userrss_rss_search_sites", false)
+        refreshRsssitesSelect("userrss_rss_rss_sites_group", "userrss_rss_rss_sites", false),
+        refreshSearchsitesSelect("userrss_rss_search_sites_group", "userrss_rss_search_sites", false)
       ]).catch(function () {
         // 站点列表加载失败时不影响弹窗使用
       });
@@ -1113,12 +1113,12 @@
 
   // 批量启用停用
   function batch_check_action(flag) {
-    let ids = select_GetSelectedVAL("userrss_task");
-    axios_post_do("check_userrss_task", { flag: flag, ids: ids }, function (ret) {
+    let ids = selectGetSelectedVAL("userrss_task");
+    axiosPostDo("check_userrss_task", { flag: flag, ids: ids }, function (ret) {
       if (ret.code == 0) {
-        window_history_refresh();
+        windowHistoryRefresh();
       } else {
-        show_fail_modal(ret.msg);
+        showFailModal(ret.msg);
       }
     });
   }
@@ -1181,11 +1181,11 @@
 
   $(document).ready(function() {
     // 请求数据并生成页面
-    axios_post("/data/user_rss", {}, function(ret) {
+    axiosPost("/data/user_rss", {}, function(ret) {
       if (ret.code === 0) {
         generateUserRssPage(ret.data);
       } else {
-        show_fail_modal("加载自定义订阅失败");
+        showFailModal("加载自定义订阅失败");
       }
     });
   });

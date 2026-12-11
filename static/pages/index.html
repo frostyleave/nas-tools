@@ -239,7 +239,7 @@
 
   // 加载首页数据
   function loadIndexData() {
-    axios_post("/data/index", {}, function (ret) {
+    axiosPost("/data/index", {}, function (ret) {
       if (ret.code === 0) {
         var pageData = ret.data;
         renderPage(pageData);
@@ -411,7 +411,7 @@
   //显示媒体库同步框
   function show_mediasync_modal() {
     //获取目前同步的数据情况
-    axios_post_do("mediasync_state", {}, function (ret) {
+    axiosPostDo("mediasync_state", {}, function (ret) {
       if (ret.code === 0) {
         $("#mediasync_status").text(ret.text);
       }
@@ -529,7 +529,7 @@
     const container = $("#activity-list");
     container.html('<div class="text-center text-muted py-3">加载中...</div>');
 
-    axios_post_do_async("get_activity_log", {}, function (ret) {
+    axiosPostDoAsync("get_activity_log", {}, function (ret) {
       if (ret.code !== 0) {
         container.html(`<div class="text-center text-muted py-3">加载失败：${ret.msg || '未知错误'}</div>`);
         return;
@@ -594,29 +594,29 @@
   //开始媒体库同步
   function start_media_sync() {
     $("#index-mediasync-modal").modal('hide');
-    show_progress_modal("正在同步媒体库...");
-    axios_post_do("start_mediasync", {
-      "librarys": select_GetSelectedVAL("sync_library")
+    showProgressModal("正在同步媒体库...");
+    axiosPostDo("start_mediasync", {
+      "librarys": selectGetSelectedVAL("sync_library")
     }, function (ret) {
 
       // 请求失败
       if (ret.code !== 0) {
-        hide_progress_modal();
-        show_fail_modal(ret.msg || '同步失败');
+        hideProgressModal();
+        showFailModal(ret.msg || '同步失败');
         return;
       }
 
       // 后台同步，通过SSE刷新进度
-      show_progress_info(ret.task_id, function (resultData) {
+      showProgressInfo(ret.task_id, function (resultData) {
 
         const result = resultData ? resultData.result : null;
 
         if (result && result.code === 0) {
           // 同步完成，刷新页面状态
-          window_history_refresh();
+          windowHistoryRefresh();
         } else {
           // 同步失败
-          show_fail_modal((result && result.msg) || '媒体库同步失败');
+          showFailModal((result && result.msg) || '媒体库同步失败');
         }
 
       });
@@ -628,11 +628,11 @@
   function save_media_config(){
     let params = {
       "key": "SyncLibrary",
-      "value": select_GetSelectedVAL("sync_library")
+      "value": selectGetSelectedVAL("sync_library")
     };
-    axios_post_do("set_system_config", params, function (ret) {
+    axiosPostDo("set_system_config", params, function (ret) {
       $("#index-mediasync-modal").modal('hide');
-      window_history_refresh();
+      windowHistoryRefresh();
     });
   }
 
@@ -645,7 +645,7 @@
   // 加载图表
   $('#modal-index-statistics').off('shown.bs.modal').on('shown.bs.modal', function (e) {
     // 请求数据
-    axios_post_do("get_transfer_statistics", {}, function(ret){
+    axiosPostDo("get_transfer_statistics", {}, function(ret){
 
       // 电影变化图
       if (typeof (chart_statistics) != 'undefined')

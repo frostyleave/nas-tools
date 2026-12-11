@@ -235,7 +235,7 @@
   function show_edit_downloader_modal(did){
     $("#downloader_id").val(did);
     $("#downloader_modal_title").text("编辑下载器");
-    axios_post_do("get_downloaders", {did: did}, function (ret) {
+    axiosPostDo("get_downloaders", {did: did}, function (ret) {
       if (ret.code === 0) {
         let detail = ret.detail;
         $("#downloader_name").val(detail.name);
@@ -279,9 +279,9 @@
 
   // 检查下载器
   function check_downloader(flag, did, checked){
-    axios_post_do("check_downloader", {flag: flag, did: did, checked: checked}, function (ret) {
+    axiosPostDo("check_downloader", {flag: flag, did: did, checked: checked}, function (ret) {
       if (ret.code === 0) {
-        window_history_refresh();
+        windowHistoryRefresh();
       }
     });
   }
@@ -291,9 +291,9 @@
     let did = $("#downloader_id").val();
     let name = $("#downloader_name").val();
     $("#modal-downloader").modal('hide');
-    show_confirm_modal("删除下载器 " + name + " ?", function () {
-      axios_post_do("del_downloader", { "did": did }, function (ret) {
-        window_history_refresh();
+    showConfirmModal("删除下载器 " + name + " ?", function () {
+      axiosPostDo("del_downloader", { "did": did }, function (ret) {
+        windowHistoryRefresh();
       });
     });
   }
@@ -377,16 +377,16 @@
       case "save":
         let save_btn = $("#add_or_edit_downloader_btn");
         save_btn.text("保存中").attr("disabled", true);
-        axios_post_do("update_downloader", params, function (ret) {
+        axiosPostDo("update_downloader", params, function (ret) {
           $("#modal-downloader").modal('hide');
           save_btn.attr("disabled", false);
-          window_history_refresh();
+          windowHistoryRefresh();
         });
         break;
       case "test":
         let test_btn = $("#test_downloader_btn");
         test_btn.text("测试中").attr("disabled", true);
-        axios_post_do("test_downloader", params, function (ret) {
+        axiosPostDo("test_downloader", params, function (ret) {
           if (ret.code === 0) {
             test_btn.text("测试成功").attr("disabled", false);
           } else {
@@ -489,8 +489,8 @@
       'key': "DefaultDownloader",
       'value': did
     };
-    axios_post_do("set_system_config", params, function (ret) {
-      window_history_refresh();
+    axiosPostDo("set_system_config", params, function (ret) {
+      windowHistoryRefresh();
     });
   }
 
@@ -498,7 +498,7 @@
   function goto_download_setting(){
     var downloaders = _downloaders ? _downloaders : {};
     if (!Object.keys(downloaders).length) {
-      show_fail_modal("请先添加下载器！");
+      showFailModal("请先添加下载器！");
     } else {
       navmenu('download_setting');
     }
@@ -544,7 +544,7 @@
 
       $conf_container.append(`
         <div id="div_downloader_config_${id}">
-          ${gen_form_empty_elements(itemAttr.config)}
+          ${genFormEmptyElements(itemAttr.config)}
         </div>
       `);
 
@@ -628,7 +628,7 @@
   // 页面加载完成后初始化
   $(document).ready(function() {
 
-    axios_post('/data/downloaders', {}, function(response) {
+    axiosPost('/data/downloaders', {}, function(response) {
 
       if (response.code === 0 && response.data) {
 

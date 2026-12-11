@@ -137,7 +137,7 @@
                   <input type="text" class="form-control" id="site_ua" placeholder="留空使用全局设置"
                     autocomplete="off" />
                   <span class="input-group-text">
-                    <a href="javascript:set_user_agent('site_ua')" class="link-secondary"
+                    <a href="javascript:setUserAgent('site_ua')" class="link-secondary"
                       title="读取当前浏览器 User-Agent" data-bs-toggle="tooltip">
                       <i class="ti ti-arrow-bar-to-left fs-2"></i>
                     </a>
@@ -310,7 +310,7 @@
             <tr>
               <th>
                 <input class="form-check-input m-0 align-middle" type="checkbox" aria-label="全选"
-                  onclick="select_SelectALL($(this).prop('checked'), 'test_sites_item')">
+                  onclick="selectSelectALL($(this).prop('checked'), 'test_sites_item')">
               </th>
               <th>站点</th>
               <th>连通性</th>
@@ -407,7 +407,7 @@
     $("#site_id").val(tid);
     $("#site_del_btn").show();
     //根据ID查询详细信息
-    axios_post_do("get_site", {"id": tid}, function (ret) {
+    axiosPostDo("get_site", {"id": tid}, function (ret) {
       if (!ret.site) {
         return;
       }
@@ -427,8 +427,8 @@
       $("#site_parse").prop("checked", !!site.parse);
       $("#site_subtitle").prop("checked", !!site.subtitle);
       $("#site_unread_msg_notify").prop("checked", !!site.unread_msg_notify);
-      select_SelectPart(site.uses, "site_uses");
-      select_SelectPart(site.source_type, "source_setting");
+      selectSelectPart(site.uses, "site_uses");
+      selectSelectPart(site.source_type, "source_setting");
       $("#sitelimit_interval").val(site.limit_interval);
       $("#sitelimit_count").val(site.limit_count);
       $("#sitelimit_seconds").val(site.limit_seconds);
@@ -445,8 +445,8 @@
 
   //删除站点
   function del_site(tid) {
-    axios_post_do("del_site", {"id": tid}, function (ret) {
-      window_history_refresh();
+    axiosPostDo("del_site", {"id": tid}, function (ret) {
+      windowHistoryRefresh();
     });
   }
 
@@ -485,7 +485,7 @@
     }
     //RSS URL：填写了就必须是 http 地址；开启订阅时必须填写
     const site_rssurl = $.trim($("#site_rssurl").val());
-    const site_uses = select_GetSelectedVAL("site_uses").join("");
+    const site_uses = selectGetSelectedVAL("site_uses").join("");
     if (site_rssurl && !isUrl(site_rssurl)) {
       invalid("#site_rssurl", "地址需以 http 开头");
     } else if (site_uses.includes("D") && !site_rssurl) {
@@ -528,7 +528,7 @@
         "limit_interval": $.trim($("#sitelimit_interval").val()),
         "limit_count": $.trim($("#sitelimit_count").val()),
         "limit_seconds": $.trim($("#sitelimit_seconds").val()),
-        "source_type": select_GetSelectedVAL("source_setting").join(',')
+        "source_type": selectGetSelectedVAL("source_setting").join(',')
       }
     };
 
@@ -536,14 +536,14 @@
     const idleText = data.site_id ? "保存修改" : "新增站点";
     $btn.prop("disabled", true).html('<span class="spinner-border spinner-border-sm me-2"></span>保存中');
     // 发送请求
-    axios_post_do("update_site", data, function (ret) {
+    axiosPostDo("update_site", data, function (ret) {
       if (ret && ret.code && ret.code !== 400) {
         $("#modal-site").modal("hide");
-        window_history_refresh();
+        windowHistoryRefresh();
         return;
       }
       $btn.prop("disabled", false).text(idleText);
-      show_fail_modal((ret && ret.msg) || "保存失败");
+      showFailModal((ret && ret.msg) || "保存失败");
     }).finally(() => {
       if ($btn.prop("disabled")) {
         $btn.prop("disabled", false).text(idleText);
@@ -568,7 +568,7 @@
   $("#site_del_btn").unbind("click").click(function () {
     var site_name = $("#site_name").val();
     var site_id = $("#site_id").val();
-    show_ask_modal("是否确认删除站点 " + site_name + "？", function () {
+    showAskModal("是否确认删除站点 " + site_name + "？", function () {
       $("#modal-site").modal("hide");
       del_site(site_id);
     });
@@ -603,7 +603,7 @@
     // 当模态框完全显示后，加载站点
     $('#modal-bt-sites').one('shown.bs.modal', function () {
 
-      axios_post('/data/indexer?p=1', {}, function (response) {
+      axiosPost('/data/indexer?p=1', {}, function (response) {
 
         var sourceTypes = response.data.sourceTypes;
 
@@ -669,7 +669,7 @@
     if (!siteid) {
       return;
     }
-    axios_post_do_async("test_site", { id: siteid }, function (ret) {
+    axiosPostDoAsync("test_site", { id: siteid }, function (ret) {
       if (ret.code === 0) {
         $(`#sitetest_item${siteid}`).html('<span class="badge bg-green me-1 mb-1">是</span>');
         $(`#sitetest_item${siteid}_time`).html(`<span class="text-green">${ret.time} 毫秒</span>`);
@@ -686,7 +686,7 @@
   // 站点测试按钮
   $("#sitetest_btn").unbind("click").click(async function () {
     let btn_obj = $(this);
-    let siteids = select_GetSelectedVAL("test_sites_item");
+    let siteids = selectGetSelectedVAL("test_sites_item");
     let sitetest_count_totol = siteids.length;
     let sitetest_count_finished = 0;
     btn_obj.text("测试中...").attr("disabled", true);
@@ -737,7 +737,7 @@
     }
 
     // 根据ID查询详细信息
-    axios_post_do("get_indexer", { "url": site_url }, function (ret) {
+    axiosPostDo("get_indexer", { "url": site_url }, function (ret) {
 
       if (ret.data) {
 
@@ -769,7 +769,7 @@
           var extra_json = JSON.parse(ret.data.extra);
 
           // 多选
-          select_SelectPart(extra_json.source_type, "indexer-source-type")
+          selectSelectPart(extra_json.source_type, "indexer-source-type")
 
           $('#indexer-search-params').val(extra_json.search_param ?? 'kw')
 
@@ -787,7 +787,7 @@
       }
 
       if (ret.msg) {
-        show_fail_modal(ret.msg);
+        showFailModal(ret.msg);
         return;
       }
 
@@ -893,7 +893,7 @@
     `;
   }
 
-  // 页面加载完成后，使用axios_post请求/data/site接口获取数据并填充页面
+  // 页面加载完成后，使用axiosPost请求/data/site接口获取数据并填充页面
   $(document).ready(function () {
 
     // 监听站点启用-停用（命名空间 + off，避免重复进入页面时叠加处理器）
@@ -908,7 +908,7 @@
         // 还原 checkbox 为点击前的状态
         $checkbox.prop('checked', previousChecked);
         // 弹窗提示
-        show_fail_modal('操作失败: 站点id为空, 请检查该站点是否匹配站点索引模板');
+        showFailModal('操作失败: 站点id为空, 请检查该站点是否匹配站点索引模板');
         return;
       }
 
@@ -917,13 +917,13 @@
         // 站点卡片以数据库站点ID启用，未匹配索引器时由后端校验后分配默认索引器
         params.site_db_id = siteDbId;
       }
-      axios_post_do("set_user_indexer_sites", params,
+      axiosPostDo("set_user_indexer_sites", params,
         function (ret) {
           if (ret.code != 0) {
             // 还原 checkbox 为点击前的状态
             $checkbox.prop('checked', previousChecked);
             // 弹窗提示
-            show_fail_modal('操作失败, ' + ret.msg);
+            showFailModal('操作失败, ' + ret.msg);
           } else {
             // 启用成功后同步索引器ID（未匹配索引器的站点会分配默认索引器）
             if (siteDbId && ret.indexer_id) {
@@ -945,7 +945,7 @@
 
     });
 
-    axios_post('/data/site', {}, function (response) {
+    axiosPost('/data/site', {}, function (response) {
 
       if (response.code === 0 && response.data) {
 
@@ -1032,7 +1032,7 @@
         }
 
       } else {
-        show_fail_modal('站点数据加载失败, ' + response.msg);
+        showFailModal('站点数据加载失败, ' + response.msg);
       }
     });
 

@@ -274,20 +274,20 @@
 
   // 恢复初始规则
   function restore_filtergroup() {
-    let need_init_groupid = select_GetSelectedVAL("init_rulegroup");
+    let need_init_groupid = selectGetSelectedVAL("init_rulegroup");
     $("#restore_rulegroup_btn").text("恢复中").attr("disabled", true);
-    axios_post_do("restore_filtergroup", {
+    axiosPostDo("restore_filtergroup", {
       "groupids": need_init_groupid
     }, function (ret) {
       $("#modal-restore-filtergroup").modal('hide');
-      window_history_refresh();
+      windowHistoryRefresh();
     });
   }
 
   // 设置默认规则组
   function set_default_filtergroup(id) {
-    axios_post_do("set_default_filtergroup", {"id": id}, function (ret) {
-      window_history_refresh();
+    axiosPostDo("set_default_filtergroup", {"id": id}, function (ret) {
+      windowHistoryRefresh();
     });
   }
 
@@ -297,7 +297,7 @@
     $("#filterrule_id").val(ruleid);
     $("#filtergroup_id").val(groupid);
     //获取数据
-    axios_post_do("filterrule_detail", {"ruleid": ruleid, "groupid": groupid}, function (ret) {
+    axiosPostDo("filterrule_detail", {"ruleid": ruleid, "groupid": groupid}, function (ret) {
       if (ret.info) {
         $("#rule_name").val(ret.info.name);
         $("#rule_pri").val(ret.info.pri);
@@ -330,10 +330,10 @@
       is_default = 'N';
     }
     const params = {"name": name, "default": is_default};
-    axios_post_do("add_filtergroup", params, function (ret) {
+    axiosPostDo("add_filtergroup", params, function (ret) {
       if (ret.code == 0) {
         $("#modal-add-filtergroup").modal('hide');
-        window_history_refresh();
+        windowHistoryRefresh();
       }
     });
   }
@@ -341,9 +341,9 @@
   //删除规则组
   function del_filtergroup_modal(id, name) {
     let confirm_tip = "删除规则组后，该组下所有的规则将会同时被删除，是否确认删除 " + name + " ？";
-    show_confirm_modal(confirm_tip, function () {
-      axios_post_do("del_filtergroup", {"id": id}, function (ret) {
-        window_history_refresh();
+    showConfirmModal(confirm_tip, function () {
+      axiosPostDo("del_filtergroup", {"id": id}, function (ret) {
+        windowHistoryRefresh();
       });
     });
   }
@@ -380,10 +380,10 @@
       rule_sizelimit: rule_sizelimit,
       rule_free: rule_free
     };
-    axios_post_do("add_filterrule", params, function (ret) {
+    axiosPostDo("add_filterrule", params, function (ret) {
       if (ret.code == 0) {
         $("#modal-add-filterrule").modal('hide');
-        window_history_refresh();
+        windowHistoryRefresh();
       }
     });
   }
@@ -391,9 +391,9 @@
   // 删除规则
   function delete_filterrule(id) {
     const params = {"id": id};
-    axios_post_do("del_filterrule", params, function (ret) {
+    axiosPostDo("del_filterrule", params, function (ret) {
       $("#modal-add-filterrule").modal('hide');
-      window_history_refresh();
+      windowHistoryRefresh();
     });
   }
 
@@ -407,12 +407,12 @@
 
   // 分计规则组
   function share_filtergroup(id) {
-    axios_post_do("share_filtergroup", {"id": id}, function (ret) {
+    axiosPostDo("share_filtergroup", {"id": id}, function (ret) {
       if (ret.code == 0) {
         $("#share_filtergroup_code").text(ret.string);
         $("#modal-share-filtergroup").modal('show');
       } else {
-        show_fail_modal(`无法生成分享：${ret.msg}`);
+        showFailModal(`无法生成分享：${ret.msg}`);
       }
     });
   }
@@ -430,11 +430,11 @@
       return;
     }
     $("#modal-import-filtergroup").modal('hide');
-    axios_post_do("import_filtergroup", {"content": content}, function (ret) {
+    axiosPostDo("import_filtergroup", {"content": content}, function (ret) {
       if (ret.code == 0) {
-        window_history_refresh();
+        windowHistoryRefresh();
       } else {
-        show_fail_modal(`规则导入失败：${ret.msg}`, function () {
+        showFailModal(`规则导入失败：${ret.msg}`, function () {
           $("#modal-import-filtergroup").modal('show');
         });
       }
@@ -443,7 +443,7 @@
 
   // 展开/折叠
   function show_filterrule_detail(id) {
-    toggle_card_collapse(document.getElementById(`div_group${id}`));
+    toggleCardCollapse(document.getElementById(`div_group${id}`));
   }
 
 </script>
@@ -451,7 +451,7 @@
 <script type="text/javascript">
   $(document).ready(function() {
     // 请求数据并生成页面
-    axios_post("/data/filterrule", {}, function(ret) {
+    axiosPost("/data/filterrule", {}, function(ret) {
       if (ret.code === 0) {
 
         // 列表绘制
@@ -461,7 +461,7 @@
         generatePriOptions();
 
       } else {
-        show_fail_modal("加载过滤规则失败");
+        showFailModal("加载过滤规则失败");
       }
     });
   });

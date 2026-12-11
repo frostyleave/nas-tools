@@ -2,7 +2,7 @@
 
 <script type="text/javascript">
     // 榜单配置
-    _media_type_list = {
+    ranking_media_type_list = {
         "RANKING": [
             {
                 type: "MOV",
@@ -28,13 +28,13 @@
                 type: "NETFLIX",
                 title: "奈飞本周-电影",
                 subtype: "movie",
-                noMore: true,
+                no_more: true,
             },
             {
                 type: "NETFLIX",
                 title: "奈飞本周-剧集",
                 subtype: "show",
-                noMore: true,
+                no_more: true,
             },
         ],
         "DOUBAN": [
@@ -58,16 +58,21 @@
                 title: "豆瓣热门综艺",
                 subtype: "dbzy",
             },
-            {
-                type: "TV",
-                title: "华语口碑剧集榜",
-                subtype: "dbct",
-            },
+            // {
+            //     type: "TV",
+            //     title: "华语口碑剧集榜",
+            //     subtype: "dbct",
+            // },
             {
                 type: "TV",
                 title: "全球口碑剧集榜",
                 subtype: "dbgt",
-            }
+            },
+            // {
+            //     type: "MOV",
+            //     title: "豆瓣电影TOP250",
+            //     subtype: "dbtop",
+            // },
             // {
             //   type: "MOV",
             //   title:"最新电影",
@@ -85,80 +90,80 @@
                 title: "星期一",
                 subtype: "bangumi",
                 week: "1",
-                noMore: true
+                no_more: true
             },
             {
                 type: "TV",
                 title: "星期二",
                 subtype: "bangumi",
                 week: "2",
-                noMore: true
+                no_more: true
             },
             {
                 type: "TV",
                 title: "星期三",
                 subtype: "bangumi",
                 week: "3",
-                noMore: true
+                no_more: true
             },
             {
                 type: "TV",
                 title: "星期四",
                 subtype: "bangumi",
                 week: "4",
-                noMore: true
+                no_more: true
             },
             {
                 type: "TV",
                 title: "星期五",
                 subtype: "bangumi",
                 week: "5",
-                noMore: true
+                no_more: true
             },
             {
                 type: "TV",
                 title: "星期六",
                 subtype: "bangumi",
                 week: "6",
-                noMore: true
+                no_more: true
             },
             {
                 type: "TV",
                 title: "星期日",
                 subtype: "bangumi",
                 week: "7",
-                noMore: true
+                no_more: true
             },
         ]
     }
 
-    function drawSlideByRequest(pageRankList) {
+    function ranking_draw_slide_by_request(page_rank_list) {
 
         // 为每个 item 创建一个 custom-slide 并先填充占位符
-        pageRankList.forEach((rankItem) => {
+        page_rank_list.forEach((rank_item) => {
 
-            const rankSlide = document.createElement('custom-slide');
+            const rank_slide = document.createElement('custom-slide');
             
-            rankSlide.setAttribute('slide-title', rankItem.title);
-            rankSlide.setAttribute('lazy', 'poster-card');
+            rank_slide.setAttribute('slide-title', rank_item.title);
+            rank_slide.setAttribute('lazy', 'poster-card');
 
             // 可查看更多
-            if (!rankItem.noMore) {
-                 rankSlide.slideClickHandler = () => {
+            if (!rank_item.no_more) {
+                 rank_slide.slideClickHandler = () => {
                      navmenu('recommend', {
-                         type: rankItem.type,
-                         subtype: rankItem.subtype,
-                         week: rankItem.week ?? "",
-                         title: rankItem.title
+                         type: rank_item.type,
+                         subtype: rank_item.subtype,
+                         week: rank_item.week ?? "",
+                         title: rank_item.title
                      });
                  };
             }
 
-            $('#discovery-container').append(rankSlide);
+            $('#discovery-container').append(rank_slide);
             
             // 请求接口, 查询相应榜单数据
-            var rankParams = { "type": rankItem.type, "subtype": rankItem.subtype, "page": 1, "week": rankItem.week, "fav": 0 };
-            axios_post_do("get_recommend", rankParams,
+            var rank_params = { "type": rank_item.type, "subtype": rank_item.subtype, "page": 1, "week": rank_item.week, "fav": 0 };
+            axiosPostDo("get_recommend", rank_params,
             (ret) => {
 
                 // 页面已切走时不再渲染，也不再发起后续流式请求
@@ -180,8 +185,8 @@
 
                     nc.setAttribute('lazy', '1');
                     // Netflix 条目需要先匹配 TMDB，匹配前不开放操作
-                    nc.setAttribute('card-showsub', rankItem.type === 'NETFLIX' ? '0' : '2');
-                    nc.setAttribute('card-tmdbid', rankItem.type === 'NETFLIX' ? '' : card.id);
+                    nc.setAttribute('card-showsub', rank_item.type === 'NETFLIX' ? '0' : '2');
+                    nc.setAttribute('card-tmdbid', rank_item.type === 'NETFLIX' ? '' : card.id);
                     nc.setAttribute('card-mediatype', card.type);
                     nc.setAttribute('card-image', card.image);
                     nc.setAttribute('card-fav', card.fav);
@@ -194,12 +199,12 @@
                     slide_cards.push(nc);
 
                     // 生成唯一id（同一榜单可能出现同一 TMDB ID 的多季条目）
-                    var card_id = (rankItem.type + rankItem.subtype + index + card.id).replace(':', '_');
+                    var card_id = (rank_item.type + rank_item.subtype + index + card.id).replace(':', '_');
                     nc.setAttribute('id', card_id);
 
                     data_list.push({
                         'id': card_id,
-                        'tmdbid': rankItem.type === 'NETFLIX' ? '' : card.id,
+                        'tmdbid': rank_item.type === 'NETFLIX' ? '' : card.id,
                         'type': card.type,
                         'title': card.title,
                         'year': card.year,
@@ -208,7 +213,7 @@
 
                 });
 
-                rankSlide.slide_card = slide_cards;
+                rank_slide.slideCard = slide_cards;
 
                 // 请求并更新在库状态
                 if (data_list.length > 0) {
@@ -220,10 +225,10 @@
                         }
                     };
 
-                    if (rankItem.type === 'NETFLIX') {
+                    if (rank_item.type === 'NETFLIX') {
                         // Netflix 榜单先渲染，再逐条匹配 TMDB，最后查在库状态
                         const matched_list = [];
-                        ranking_streamNetflixTmdbInfo(data_list, (info_item) => {
+                        ranking_stream_netflix_tmdb_info(data_list, (info_item) => {
                             const card = document.getElementById(info_item.id);
                             if (!card || !info_item.tmdbid) {
                                 return;
@@ -244,10 +249,10 @@
                                 'year': info_item.year,
                             });
                         }, () => {
-                            ranking_streamMediaExistsInfo(matched_list, update_fav);
+                            ranking_stream_media_exists_info(matched_list, update_fav);
                         });
                     } else {
-                        ranking_streamMediaExistsInfo(data_list, update_fav);
+                        ranking_stream_media_exists_info(data_list, update_fav);
                     }
                 }
                 
@@ -257,8 +262,8 @@
 
     }
 
-    // 读取 SSE：每收到一条 item 调用 onItem，收到 done 或流结束时调用 onDone
-    function ranking_streamSSE(url, list, onItem, onDone) {
+    // 读取 SSE：每收到一条 item 调用 on_item，收到 done 或流结束时调用 on_done
+    function ranking_stream_sse(url, list, on_item, on_done) {
         let finished = false;
         // 注册到页面级管理器，路由切换时会被统一 abort
         const manager = window.PageStreamManager;
@@ -268,8 +273,8 @@
                 return;
             }
             finished = true;
-            if (onDone) {
-                onDone();
+            if (on_done) {
+                on_done();
             }
         };
 
@@ -313,7 +318,7 @@
                             try {
                                 const payload = JSON.parse(line.slice(5).trim());
                                 if (payload.item) {
-                                    onItem(payload.item);
+                                    on_item(payload.item);
                                 } else if (payload.type === 'done') {
                                     finish();
                                 }
@@ -328,7 +333,7 @@
         };
 
         send(false).catch((err) => {
-            // 页面切换主动中止：不再触发 onDone，避免切页后继续发起后续请求
+            // 页面切换主动中止：不再触发 on_done，避免切页后继续发起后续请求
             if (controller.signal.aborted || (err && err.name === 'AbortError')) {
                 finished = true;
                 return;
@@ -343,26 +348,26 @@
     }
 
     // 第一阶段：Bangumi 卡片的 TMDB ID 与 R18 标记
-    function ranking_streamBangumiTmdbInfo(list, onItem, onDone) {
-        ranking_streamSSE('/stream-bangumi-tmdb', list, onItem, onDone);
+    function ranking_stream_bangumi_tmdb_info(list, on_item, on_done) {
+        ranking_stream_sse('/stream-bangumi-tmdb', list, on_item, on_done);
     }
 
     // Netflix 卡片的 TMDB 信息
-    function ranking_streamNetflixTmdbInfo(list, onItem, onDone) {
-        ranking_streamSSE('/stream-netflix-tmdb', list, onItem, onDone);
+    function ranking_stream_netflix_tmdb_info(list, on_item, on_done) {
+        ranking_stream_sse('/stream-netflix-tmdb', list, on_item, on_done);
     }
 
     // 第二阶段：订阅/在库状态（Bangumi 与普通榜单共用）
-    function ranking_streamMediaExistsInfo(list, onItem) {
-        ranking_streamSSE('/stream-media-exists', list, onItem);
+    function ranking_stream_media_exists_info(list, on_item) {
+        ranking_stream_sse('/stream-media-exists', list, on_item);
     }
 
-    function drawBangumiSlides() {
+    function ranking_draw_bangumi_slides() {
        
         $("#loading-tips").show();
 
         // 请求接口, 查询相应榜单数据
-        axios_post_do("get_recommend", { "type": 'TV', "subtype": 'bangumi', "page": 1, "fav": 0 }, 
+        axiosPostDo("get_recommend", { "type": 'TV', "subtype": 'bangumi', "page": 1, "fav": 0 }, 
         (ret) => {
 
             $("#loading-tips").hide();
@@ -379,31 +384,31 @@
             var data_list = []
 
             // 轮转列表，从当前星期开始绘制（后端 weekday.id：1=周一 … 7=周日）
-            const todayWeekday = new Date().getDay() || 7;
-            const orderedItems = ret.Items.slice().sort((a, b) => {
-                const weekA = Number(a.weekday && a.weekday.id) || 0;
-                const weekB = Number(b.weekday && b.weekday.id) || 0;
-                return ((weekA - todayWeekday + 7) % 7) - ((weekB - todayWeekday + 7) % 7);
+            const today_weekday = new Date().getDay() || 7;
+            const ordered_items = ret.Items.slice().sort((a, b) => {
+                const week_a = Number(a.weekday && a.weekday.id) || 0;
+                const week_b = Number(b.weekday && b.weekday.id) || 0;
+                return ((week_a - today_weekday + 7) % 7) - ((week_b - today_weekday + 7) % 7);
             });
 
             // 为每个 item 创建一个 custom-slide 并先填充占位符
-            orderedItems.map((weekInfo, index) => {
+            ordered_items.map((week_info, index) => {
 
-                if (!weekInfo.items || weekInfo.items.length == 0 || !weekInfo.weekday) {
+                if (!week_info.items || week_info.items.length == 0 || !week_info.weekday) {
                     return;
                 }
 
-                const rankSlide = document.createElement('custom-slide');
+                const rank_slide = document.createElement('custom-slide');
                 
-                rankSlide.setAttribute('slide-title', weekInfo.weekday.cn);
-                rankSlide.setAttribute('lazy', 'poster-card');
+                rank_slide.setAttribute('slide-title', week_info.weekday.cn);
+                rank_slide.setAttribute('lazy', 'poster-card');
 
-                $('#discovery-container').append(rankSlide);
+                $('#discovery-container').append(rank_slide);
 
-                rankSlide.slide_card = [];
+                rank_slide.slideCard = [];
                 
                 // 生成 poster-card 集合
-                weekInfo.items.map((card, index) => {
+                week_info.items.map((card, index) => {
 
                     const nc = document.createElement('poster-card');
 
@@ -421,10 +426,10 @@
                     nc.setAttribute('card-overview', card.overview);
                     nc.setAttribute('card-restype', card.media_type);
 
-                    rankSlide.slide_card.push(nc);
+                    rank_slide.slideCard.push(nc);
 
                     // 生成唯一id
-                    var card_id = ('bangumi_' + weekInfo.weekday.en + card.id).replace(':', '_');
+                    var card_id = ('bangumi_' + week_info.weekday.en + card.id).replace(':', '_');
                     nc.setAttribute('id', card_id);
 
                     data_list.push({
@@ -443,9 +448,9 @@
             }
 
             // 第一阶段：逐个获取 TMDB ID 与 R18 标记
-            const tmdbInfos = {};
-            ranking_streamBangumiTmdbInfo(data_list, (info_item) => {
-                tmdbInfos[info_item.id] = info_item;
+            const tmdb_infos = {};
+            ranking_stream_bangumi_tmdb_info(data_list, (info_item) => {
+                tmdb_infos[info_item.id] = info_item;
                 const card = document.getElementById(info_item.id);
                 if (!card) {
                     return;
@@ -461,16 +466,16 @@
             }, () => {
                 // 第一阶段全部返回后，再统一查询在库/订阅状态
                 const exists_list = data_list.map((item) => {
-                    const tmdbInfo = tmdbInfos[item.id] || {};
+                    const tmdb_info = tmdb_infos[item.id] || {};
                     return {
                         'id': item.id,
-                        'tmdbid': tmdbInfo.tmdbid || (item.bgmid ? ('BG:' + item.bgmid) : null),
+                        'tmdbid': tmdb_info.tmdbid || (item.bgmid ? ('BG:' + item.bgmid) : null),
                         'type': 'ANI',
                         'title': item.title,
                         'year': item.year,
                     };
                 });
-                ranking_streamMediaExistsInfo(exists_list, (info_item) => {
+                ranking_stream_media_exists_info(exists_list, (info_item) => {
                     const card = document.getElementById(info_item.id);
                     if (card) {
                         card.setAttribute('card-fav', info_item.fav);
@@ -485,21 +490,21 @@
     $(document).ready(function () {
 
         const container = document.getElementById("page-content");
-        const urlParams = $(container).data("params");
-        const discoveryType = urlParams.t || 'RANKING';
+        const url_params = $(container).data("params");
+        const discovery_type = url_params.t || 'RANKING';
 
-        if (discoveryType == 'BANGUMI') {
-            drawBangumiSlides();
+        if (discovery_type == 'BANGUMI') {
+            ranking_draw_bangumi_slides();
             return;
         }
 
-        const pageRankList = _media_type_list[discoveryType];
-        if (!pageRankList) {
-            console.warn('discovery page: unknown discovery-type:', discoveryType);
+        const page_rank_list = ranking_media_type_list[discovery_type];
+        if (!page_rank_list) {
+            console.warn('discovery page: unknown discovery-type:', discovery_type);
             return;
         }
 
-        drawSlideByRequest(pageRankList);
+        ranking_draw_slide_by_request(page_rank_list);
 
     });
 

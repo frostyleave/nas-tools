@@ -200,7 +200,7 @@ function setPageParams(params) {
 }
 window.setPageParams = setPageParams;
 
-// 页面注册"局部刷新"函数：window_history_refresh() 会优先调用它，
+// 页面注册"局部刷新"函数：windowHistoryRefresh() 会优先调用它，
 // 避免为了刷新表格而整页重新注入（会闪烁、丢滚动位置、重新请求页面片段）
 function setPageRefreshHandler(handler) {
   window.pageRefreshHandler = typeof handler === "function" ? handler : null;
@@ -431,7 +431,7 @@ function loadPage(htmlPath, queryString, navPath) {
 // 如果菜单尚未创建，先记录 pending，等 initSysInfo 创建菜单后再补执行
 function applyPageState() {
   var navbarMenu = document.querySelector("#navbar-menu");
-  if (!navbarMenu || !navbarMenu.navbar_list) {
+  if (!navbarMenu || !navbarMenu.navbarList) {
     $('#top-sub-navbar').hide();
     PendingPageState = true;
     return;
@@ -652,9 +652,9 @@ function renderOther() {
       $(".modal").modal("hide");
     }
     // 刷新tooltip
-    fresh_tooltip();
+    freshTooltip();
     // 刷新filetree控件
-    init_filetree_element();
+    initFiletreeElement();
   }
   
 }
@@ -685,23 +685,23 @@ function activeMenu(pageMenu) {
   var navList = [];
   // 找到当前页面菜单配置
   var navbarMenu = document.querySelector("#navbar-menu")
-  if (!navbarMenu || !navbarMenu.navbar_list) {
+  if (!navbarMenu || !navbarMenu.navbarList) {
     $('#top-sub-navbar').hide();
     return;
   }
 
-  var currentMenu = navbarMenu.navbar_list.find(item => item.page === pageMenu);
+  var currentMenu = navbarMenu.navbarList.find(item => item.page === pageMenu);
   if (currentMenu) {
     // 激活主菜单
-    navbarMenu.update_active(pageMenu);
+    navbarMenu.updateActive(pageMenu);
     navList = currentMenu.nav;
   } else {
     // 找不到当前菜单，说是子菜单刷新页面
-    for (var menuItem of navbarMenu.navbar_list) {
+    for (var menuItem of navbarMenu.navbarList) {
       if (menuItem.nav) {
         if (menuItem.nav.find(navItem => navItem.page === pageMenu)) {
           // 激活主菜单
-          navbarMenu.update_active(menuItem.page);
+          navbarMenu.updateActive(menuItem.page);
           navList = menuItem.nav;
           break;
         }
@@ -712,7 +712,7 @@ function activeMenu(pageMenu) {
   // 没有子菜单
   if (!navList || navList.length == 0) {
     // 激活主菜单
-    navbarMenu.update_active(pageMenu);
+    navbarMenu.updateActive(pageMenu);
     // 隐藏子菜单
     $('#top-sub-navbar').hide();
     return;

@@ -29,7 +29,7 @@ function releaseLoadingOverlay(config) {
 }
 
 // 属性转义，用于把错误信息拼进 <system-error> 的属性
-function escape_error_attr(value) {
+function escapeErrorAttr(value) {
     return String(value === undefined || value === null ? '' : value)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
@@ -39,7 +39,7 @@ function escape_error_attr(value) {
 }
 
 // 提取错误提示文本
-function request_error_text(error) {
+function requestErrorText(error) {
     const data = error && error.response ? error.response.data : null;
     if (typeof data === 'string' && data.trim()) {
         return data;
@@ -60,7 +60,7 @@ function request_error_text(error) {
  * 仅页面级数据请求（/data、非静默、服务端错误）替换整页错误页，
  * 其余请求交给调用方回调或弹出提示，避免轮询/自动保存的瞬时错误清空当前页面。
  */
-function handle_request_error(config, error, handler, errorHandler) {
+function handleRequestError(config, error, handler, errorHandler) {
     if (!error || !error.response) {
         console.error('Request failed:', error);
         if (errorHandler) errorHandler(error);
@@ -82,7 +82,7 @@ function handle_request_error(config, error, handler, errorHandler) {
     if (config && !config.silent && error.response.status >= 500
         && String(config.url || '').startsWith('/data/')) {
         $("#page-content").html(
-            `<system-error title="${escape_error_attr(error.response.status)}" text="${escape_error_attr(request_error_text(error))}"></system-error>`
+            `<system-error title="${escapeErrorAttr(error.response.status)}" text="${escapeErrorAttr(requestErrorText(error))}"></system-error>`
         );
         return;
     }
@@ -92,7 +92,7 @@ function handle_request_error(config, error, handler, errorHandler) {
         console.error('Request failed:', error);
         return;
     }
-    show_fail_modal(request_error_text(error));
+    showFailModal(requestErrorText(error));
 }
 
 /**
@@ -150,14 +150,14 @@ apiClient.interceptors.response.use(
 );
 
 /**
- * axios_post方法 - 替代ajax_post
+ * axiosPost方法 - 替代ajax_post
  * @param {string} cmd - 命令
  * @param {object} params - 参数
  * @param {function} handler - 成功回调
  * @param {boolean} show_progress - 是否显示全局加载动画，默认true
  * @param {function} [errorHandler] - 请求失败回调（不传时由统一错误处理提示）
  */
-function axios_post_do(cmd, params, handler, show_progress = true, errorHandler) {
+function axiosPostDo(cmd, params, handler, show_progress = true, errorHandler) {
 
     const data = {
         cmd: cmd,
@@ -182,7 +182,7 @@ function axios_post_do(cmd, params, handler, show_progress = true, errorHandler)
             }
         })
         .catch(error => {
-            handle_request_error(config, error, handler, errorHandler);
+            handleRequestError(config, error, handler, errorHandler);
         });
 
     return request;
@@ -190,14 +190,14 @@ function axios_post_do(cmd, params, handler, show_progress = true, errorHandler)
 
 
 /**
- * axios_post方法 - 替代ajax_post
+ * axiosPost方法 - 替代ajax_post
  * @param {string} req_url - 命令
  * @param {object} params - 参数
  * @param {function} handler - 成功回调
  * @param {boolean} show_progress - 是否显示全局加载动画，默认true
  * @param {function} [errorHandler] - 请求失败回调（不传时由统一错误处理提示）
  */
-function axios_post(req_url, params, handler, show_progress = true, errorHandler) {
+function axiosPost(req_url, params, handler, show_progress = true, errorHandler) {
 
     const config = {
         method: 'POST',
@@ -217,7 +217,7 @@ function axios_post(req_url, params, handler, show_progress = true, errorHandler
             }
         })
         .catch(error => {
-            handle_request_error(config, error, handler, errorHandler);
+            handleRequestError(config, error, handler, errorHandler);
         });
 
     return request;
@@ -225,16 +225,16 @@ function axios_post(req_url, params, handler, show_progress = true, errorHandler
 
 
 /**
- * axios_post_do_async方法 - /do 的异步命令入口
+ * axiosPostDoAsync方法 - /do 的异步命令入口
  * @param {string} cmd - 命令
  * @param {object} params - 参数
  * @param {function} handler - 成功回调
  * @param {boolean} show_progress - 是否显示全局加载动画，默认true
  * @param {function} [errorHandler] - 请求失败回调（不传时由统一错误处理提示）
  */
-function axios_post_do_async(cmd, params, handler, show_progress = true, errorHandler) {
+function axiosPostDoAsync(cmd, params, handler, show_progress = true, errorHandler) {
 
-    return axios_post("/do_async", {
+    return axiosPost("/do_async", {
         cmd: cmd,
         data: params
     }, handler, show_progress, errorHandler);
@@ -250,5 +250,5 @@ $(document).ajaxSend(function (event, xhr) {
 });
 
 // 导出方法到全局作用域
-window.axios_post = axios_post;
+window.axiosPost = axiosPost;
 window.axios_client = apiClient;

@@ -104,7 +104,7 @@
     const page = window.history.state && window.history.state.page;
     const cacheKey = 'media_person' + mediaType;
 
-    axios_post_do('media_person', {
+    axiosPostDo('media_person', {
       tmdbid: tmdbId,
       type: mediaType,
       keyword: keyword

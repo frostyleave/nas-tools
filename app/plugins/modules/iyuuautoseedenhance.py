@@ -398,14 +398,14 @@ class IYUUAutoSeedEnhance(_IPluginModule):
             let site = $("#iyuu_enhance_site").val();
             let image = $("#iyuu_enhance_image").val();
 
-            axios_post("/sys/run_plugin_method", {"plugin_id": 'IYUUAutoSeedEnhance', 'method': 'add_image_site', "site": site, "image": image}, function (ret) {
+            axiosPost("/sys/run_plugin_method", {"plugin_id": 'IYUUAutoSeedEnhance', 'method': 'add_image_site', "site": site, "image": image}, function (ret) {
                 $("#modal-plugin-page").modal('hide');
                 if (ret.result.code === 0) {
-                    show_success_modal("添加成功！", function () {
+                    showSuccessModal("添加成功！", function () {
                         $("#modal-plugin-IYUUAutoSeedEnhance").modal('show');
                     });
                 } else {
-                    show_fail_modal(ret.result.msg, function(){
+                    showFailModal(ret.result.msg, function(){
                         $("#modal-plugin-page").modal('show');
                     });
                 }
@@ -414,7 +414,7 @@ class IYUUAutoSeedEnhance(_IPluginModule):
 
           // 删除镜像站
           function IYUUEnhance_delete_history(id, site) {
-            axios_post("/sys/run_plugin_method", {"plugin_id": 'IYUUAutoSeedEnhance', 'method': 'delete_iyuu_enhance_history', 'site': site}, function (ret) {
+            axiosPost("/sys/run_plugin_method", {"plugin_id": 'IYUUAutoSeedEnhance', 'method': 'delete_iyuu_enhance_history', 'site': site}, function (ret) {
               $("#movie_iyuu_history_" + id).remove();
             });
           }
@@ -438,14 +438,14 @@ class IYUUAutoSeedEnhance(_IPluginModule):
                 $("#iyuuautoseedenhance_passkey").removeClass("is-invalid");
             }
             // 认证
-            axios_post("/sys/run_plugin_method", {"plugin_id": 'IYUUAutoSeedEnhance', 'method': 'iyuu_bind_site', "site": site, "uid": uid, "passkey": passkey}, function (ret) {
+            axiosPost("/sys/run_plugin_method", {"plugin_id": 'IYUUAutoSeedEnhance', 'method': 'iyuu_bind_site', "site": site, "uid": uid, "passkey": passkey}, function (ret) {
                 $("#modal-plugin-page").modal('hide');
                 if (ret.result.code === 0) {
-                    show_success_modal("IYUU用户认证成功！", function () {
+                    showSuccessModal("IYUU用户认证成功！", function () {
                         $("#modal-plugin-IYUUAutoSeedEnhance").modal('show');
                     });
                 } else {
-                    show_fail_modal(ret.result.msg, function(){
+                    showFailModal(ret.result.msg, function(){
                         $("#modal-plugin-page").modal('show');
                     });
                 }

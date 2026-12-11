@@ -1522,9 +1522,6 @@ class DbHelper:
     def site_favicon_media_type(cls, favicon: str | None) -> str | None:
         """
         返回图标数据的实际图片类型，无法识别时返回 None
-
-        以内容为准判断类型，历史数据里写错的 MIME 不会影响展示；
-        SVG 由 /data/site_favicon 加 CSP 沙箱后返回，脚本在文档模式下不会执行
         """
         raw = cls._decode_favicon(favicon)
         return cls.favicon_media_type(raw) if raw is not None else None

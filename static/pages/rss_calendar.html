@@ -85,7 +85,7 @@
 
   function init_rss_movies_event() {
     for (let i = 0; i < RssMovieItems.length; i++) {
-      axios_post_do("movie_calendar_data",
+      axiosPostDo("movie_calendar_data",
           {
             "id": RssMovieItems[i].id,
             "rssid": RssMovieItems[i].rssid
@@ -111,7 +111,7 @@
 
   function init_rss_tvs_event() {
     for (let i = 0; i < RssTvItems.length; i++) {
-      axios_post_do("tv_calendar_data", {
+      axiosPostDo("tv_calendar_data", {
         "id": RssTvItems[i].id,
         "season": RssTvItems[i].season,
         "name": RssTvItems[i].name,
@@ -144,7 +144,7 @@
     if (!rssid) {
       rssid = "";
     }
-    axios_post_do("media_info", {
+    axiosPostDo("media_info", {
       "id": mediaid,
       "title": name,
       "year": year,
@@ -185,21 +185,21 @@
           $("#system_media_rss_btn").text("取消订阅")
             .removeAttr("data-bs-toggle")
             .removeClass("dropdown-toggle")
-            .attr("href", 'javascript:remove_rss_media("' + ret.title + '","' + ret.year + '","' + ret.type + '","' + ret.rssid + '","' + ret.page + '")')
+            .attr("href", 'javascript:removeRssMedia("' + ret.title + '","' + ret.year + '","' + ret.type + '","' + ret.rssid + '","' + ret.page + '")')
             .show();
           //搜索按钮
           $("#system_media_search_btn").text("搜索")
-            .attr("href", 'javascript:search_mediainfo_media("' + ret.tmdbid + '", "' + ret.title + '", "' + ret.type_str + '")')
+            .attr("href", 'javascript:searchMediainfoMedia("' + ret.tmdbid + '", "' + ret.title + '", "' + ret.type_str + '")')
             .show();
           //刷新和编辑按钮
           if (ret.page.startsWith("movie_rss") || ret.page.startsWith("tv_rss")) {
             //编辑
             $("#system_media_url_btn").text("编辑")
-              .attr("href", "javascript:show_edit_rss_media_modal('" + ret.rssid + "', '" + ret.type_str + "')")
+              .attr("href", "javascript:showEditRssMediaModal('" + ret.rssid + "', '" + ret.type_str + "')")
               .show();
             //刷新
             $("#system_media_refresh_btn").text("刷新")
-              .attr("href", 'javascript:refresh_rss_media("' + ret.type + '","' + ret.rssid + '","' + ret.page + '")')
+              .attr("href", 'javascript:refreshRssMedia("' + ret.type + '","' + ret.rssid + '","' + ret.page + '")')
               .show();
           } else {
             //详情按钮
@@ -218,20 +218,20 @@
           if (ret.seasons.length === 0) {
             $("#system_media_rss_btn").removeAttr("data-bs-toggle")
               .removeClass("dropdown-toggle")
-              .attr("href", 'javascript:add_rss_media("' + ret.title + '","' + ret.year + '","' + ret.type + '","' + ret.tmdbid + '","' + ret.page + '","")')
+              .attr("href", 'javascript:addRssMedia("' + ret.title + '","' + ret.year + '","' + ret.type + '","' + ret.tmdbid + '","' + ret.page + '","")')
           } else {
             $("#system_media_rss_btn").prop("data-bs-toggle", "dropdown")
               .addClass("dropdown-toggle")
               .attr("href", 'javascript:$("#system_media_rss_btn").dropdown("toggle")')
             //订阅季的下拉框
             for (let i = 0; i < ret.seasons.length; i++) {
-              $("#system_media_rss_dropdown").append('<a class="dropdown-item" href=\'javascript:add_rss_media("' + ret.title + '","' + ret.year + '","' + ret.type + '","' + ret.tmdbid + '","' + ret.page + '","' + ret.seasons[i].num + '")\'>' + ret.seasons[i].text + '</a>');
+              $("#system_media_rss_dropdown").append('<a class="dropdown-item" href=\'javascript:addRssMedia("' + ret.title + '","' + ret.year + '","' + ret.type + '","' + ret.tmdbid + '","' + ret.page + '","' + ret.seasons[i].num + '")\'>' + ret.seasons[i].text + '</a>');
             }
           }
           $("#system_media_rss_btn").show();
           //搜索按钮
           $("#system_media_search_btn").text("搜索")
-            .attr("href", 'javascript:search_mediainfo_media("' + ret.tmdbid + '", "' + ret.title + '", "' + ret.type_str + '")')
+            .attr("href", 'javascript:searchMediainfoMedia("' + ret.tmdbid + '", "' + ret.title + '", "' + ret.type_str + '")')
             .show();
         }
         $("#system_media_name_link").attr("href", ret.link_url);
@@ -239,9 +239,9 @@
         $("#system-media-modal").modal("show");
       } else if (ret.code === 1) {
         if (ret.rssid) {
-          show_edit_rss_media_modal(ret.rssid, ret.type_str);
+          showEditRssMediaModal(ret.rssid, ret.type_str);
         } else {
-          show_fail_modal(`${name} 未查询到TMDB媒体信息！`);
+          showFailModal(`${name} 未查询到TMDB媒体信息！`);
         }
       }
     });
@@ -251,8 +251,8 @@
 
 <script>
   $(document).ready(function () {
-    // 使用axios_post请求/data/rss_calendar接口获取数据并填充页面
-    axios_post('/data/rss_calendar', {}, function(response) {
+    // 使用axiosPost请求/data/rss_calendar接口获取数据并填充页面
+    axiosPost('/data/rss_calendar', {}, function(response) {
       if (response.code === 0 && response.data) {
         const data = response.data;
 

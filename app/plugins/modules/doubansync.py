@@ -383,7 +383,7 @@ class DoubanSync(_IPluginModule):
         return """
           // 删除豆瓣历史记录
           function DoubanSync_delete_douban_history(id){
-            axios_post("/sys/run_plugin_method", {"plugin_id": 'DoubanSync', 'method': 'delete_sync_history', 'douban_id': id}, function (ret) {
+            axiosPost("/sys/run_plugin_method", {"plugin_id": 'DoubanSync', 'method': 'delete_sync_history', 'douban_id': id}, function (ret) {
               $("#douban_history_" + id).remove();
             });
           }

@@ -82,7 +82,7 @@
   function add_user() {
     const name = $("#user_name").val();
     const password = $("#user_password").val();
-    let pris = select_GetSelectedVAL("user_pris");
+    let pris = selectGetSelectedVAL("user_pris");
     if (!name) {
       $("#user_name").addClass("is-invalid");
       return;
@@ -100,16 +100,16 @@
     }
     $("#modal-user").modal('hide');
     const params = {"oper": "add", "name": name, "password": password, "pris": pris};
-    axios_post("/sys/user_manager", params, function (ret) {
-      window_history_refresh();
+    axiosPost("/sys/user_manager", params, function (ret) {
+      windowHistoryRefresh();
     });
   }
 
   // 删除用户
   function delete_user(name) {
     const params = {"oper": "del", "name": name};
-    axios_post("/sys/user_manager", params, function (ret) {
-      window_history_refresh();
+    axiosPost("/sys/user_manager", params, function (ret) {
+      windowHistoryRefresh();
     });
   }
 
@@ -117,13 +117,13 @@
 
 <script type="text/javascript">
 
-  // 页面加载完成后，使用axios_post请求/data/users接口获取数据并填充页面
+  // 页面加载完成后，使用axiosPost请求/data/users接口获取数据并填充页面
   $(document).ready(function() {
 
     const usersList = $('#users-list');
     usersList.empty();
 
-    axios_post('/data/users', {}, function(response) {
+    axiosPost('/data/users', {}, function(response) {
 
       if (response.code === 0 && response.data) {
         

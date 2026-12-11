@@ -285,7 +285,7 @@
 
     // 刷新仓库信息；after 在信息读取完成后执行，供检查/更新结束后同步远程版本
     _refreshInfo(after) {
-      axios_post("/sys/git_info", {}, (ret) => {
+      axiosPost("/sys/git_info", {}, (ret) => {
         if (!ret || ret.code !== 0) {
           $("#git_panel_commit").text("—").removeAttr("title");
           $("#git_panel_branch").text("—");
@@ -469,7 +469,7 @@
       this._resetLog("正在检测更新…");
       this._syncButtons();
 
-      axios_post("/sys/git_check", {}, (ret) => {
+      axiosPost("/sys/git_check", {}, (ret) => {
         this._checking = false;
         if (ret && ret.logs && ret.logs.length) {
           this._renderLogs(ret.logs);
@@ -729,10 +729,10 @@
     }
 
     _restart() {
-      show_confirm_modal("重启系统以应用更新？", () => {
+      showConfirmModal("重启系统以应用更新？", () => {
         // 先关闭更新面板，否则它和等待框的 z-index 相同、又在 DOM 后面，会盖住转圈动画
         $("#modal-git-update").modal("hide");
-        restart_system_and_wait();
+        restartSystemAndWait();
       });
     }
   }

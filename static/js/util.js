@@ -25,7 +25,7 @@ Date.prototype.format = function (format) {
 }
 
 // 备份文件下载
-function ajax_backup(handler) {
+function ajaxBackup(handler) {
   const downloadURL = "/backup";
   let xhr = new XMLHttpRequest()
   xhr.open('POST', downloadURL, true);
@@ -92,23 +92,23 @@ function getQueryVariable(variable) {
 }
 
 // 鼠标提示等待
-function make_cursor_busy() {
+function makeCursorBusy() {
   const body = document.querySelector("body");
   body.style.cursor = "wait";
 }
 
 // 鼠标取消等待
-function cancel_cursor_busy() {
+function cancelCursorBusy() {
   const body = document.querySelector("body");
   body.style.cursor = "default";
 }
 
 // 是否触摸屏设备
-function is_touch_device() {
+function isTouchDevice() {
   return 'ontouchstart' in window;
 }
 
-function select_name(name) {
+function selectName(name) {
   if (name.startsWith("\^")) {
     return `name^=${name.substring(1)}`;
   } else {
@@ -121,12 +121,12 @@ function select_name(name) {
  * @param: btnobj 按钮对象
  * @param: name 被管理checkbox的name
  **/
-function select_btn_SelectALL(btnobj, name) {
+function selectBtnSelectALL(btnobj, name) {
   if ($(btnobj).text() === "全选") {
-    $(`input[${select_name(name)}][type=checkbox]`).prop("checked", true);
+    $(`input[${selectName(name)}][type=checkbox]`).prop("checked", true);
     $(btnobj).text("全不选");
   } else {
-    $(`input[${select_name(name)}][type=checkbox]`).prop("checked", false);
+    $(`input[${selectName(name)}][type=checkbox]`).prop("checked", false);
     $(btnobj).text("全选");
   }
 }
@@ -136,8 +136,8 @@ function select_btn_SelectALL(btnobj, name) {
  * @param: status 全选框状态
  * @param: name 被管理checkbox的name
  **/
-function select_SelectALL(status, name) {
-  $(`input[${select_name(name)}][type=checkbox]`).prop("checked", status);
+function selectSelectALL(status, name) {
+  $(`input[${selectName(name)}][type=checkbox]`).prop("checked", status);
 }
 
 /**
@@ -145,8 +145,8 @@ function select_SelectALL(status, name) {
  * @param: status 全选框状态
  * @param: name 被管理checkbox的name
  **/
-function select_SelectPart(condition, name) {
-  $(`input[${select_name(name)}][type=checkbox]`).each(function () {
+function selectSelectPart(condition, name) {
+  $(`input[${selectName(name)}][type=checkbox]`).each(function () {
     if (condition && condition.includes($(this).val())) {
       $(this).prop("checked", true);
     } else {
@@ -159,9 +159,9 @@ function select_SelectPart(condition, name) {
  * 获取选中input元素value
  * @param: name 被管理checkbox的name
  **/
-function select_GetSelectedVAL(name) {
+function selectGetSelectedVAL(name) {
   let selectedVAL = [];
-  $(`input[${select_name(name)}][type=checkbox]`).each(function () {
+  $(`input[${selectName(name)}][type=checkbox]`).each(function () {
     if ($(this).prop("checked")) {
       selectedVAL.push($(this).val());
     }
@@ -173,10 +173,10 @@ function select_GetSelectedVAL(name) {
  * 获取选中input元素value
  * @param: name 被管理radio的name
  **/
-function select_GetSelectedRadioVAL(name) {
+function selectGetSelectedRadioVAL(name) {
 
-  if ($(`input[${select_name(name)}][type=radio]`)) {
-    return $(`input[${select_name(name)}][type=radio]:checked`).val();
+  if ($(`input[${selectName(name)}][type=radio]`)) {
+    return $(`input[${selectName(name)}][type=radio]:checked`).val();
   }
 
   return null;
@@ -186,9 +186,9 @@ function select_GetSelectedRadioVAL(name) {
  * 获取隐藏input元素value
  * @param: name 被管理checkbox的name
  **/
-function select_GetHiddenVAL(name) {
+function selectGetHiddenVAL(name) {
   let hiddenVAL = [];
-  $(`input[${select_name(name)}][type=hidden]`).each(function () {
+  $(`input[${selectName(name)}][type=hidden]`).each(function () {
     hiddenVAL.push($(this).val());
   });
   return hiddenVAL;
@@ -199,7 +199,7 @@ function select_GetHiddenVAL(name) {
  * @param: id 元素id
  * @param: prefix 配置前缀
  **/
-function input_select_GetVal(id, prefix = null) {
+function inputSelectGetVal(id, prefix = null) {
   let params = {};
   $(`#${id} input`).each(function () {
     let key = $(this).attr("id");
@@ -333,7 +333,7 @@ function hasScrollbar() {
 }
 
 // 折叠/展开卡片的内容区
-function toggle_card_collapse(el) {
+function toggleCardCollapse(el) {
   if (!el) return;
 
   // 展开：先量出内容自然高度，再从 0 过渡到该高度
@@ -394,7 +394,7 @@ function spaceTrim(val) {
 }
 
 // 读取浏览器UA
-function set_user_agent(id) {
+function setUserAgent(id) {
   let userAgent = navigator.userAgent;
   if (userAgent) {
     $("#" + id).val(userAgent);
@@ -404,7 +404,7 @@ function set_user_agent(id) {
 
 // 页面刷新
 // 页面注册了局部刷新函数时优先调用，避免整页重新注入
-function window_history_refresh() {
+function windowHistoryRefresh() {
   if (typeof window.pageRefreshHandler === "function") {
     window.pageRefreshHandler();
     return;
@@ -418,24 +418,24 @@ function window_history_refresh() {
 
 
 // selectgroup控制单选
-function check_selectgroup_raido(obj) {
+function checkSelectgroupRaido(obj) {
   // selectgroup控制单选
   let btn_obj = $(obj);
   let status = btn_obj.prop("checked");
   // 当前项未选中则选中,已选中则取消选中
-  select_SelectALL(false, btn_obj.attr("name"));
+  selectSelectALL(false, btn_obj.attr("name"));
   btn_obj.prop("checked", status);
 }
 
 // 滑到指定元素位置
-function scroll_to_element(id) {
+function scrollToElement(id) {
   if (id) {
     $("html,body").animate({scrollTop: $(`#${id}`).offset().top}, 300);
   }
 }
 
 // 计算分页显示的范围
-function get_page_range(currentPage, totalPage) {
+function getPageRange(currentPage, totalPage) {
   var startPage, endPage;
 
   if (totalPage <= 5) {
@@ -463,7 +463,7 @@ function get_page_range(currentPage, totalPage) {
 }
 
 // json合法性检查
-function object_json_valid(json_str, allow_empty) {
+function objectJsonValid(json_str, allow_empty) {
 
   if (!json_str || json_str == '') {
     console.log(json_str)
@@ -491,7 +491,7 @@ function object_json_valid(json_str, allow_empty) {
 }
 
 // 压缩json字符串
-function zip_json(raw_json) {
+function zipJson(raw_json) {
 
   if (!raw_json || raw_json == '') {
     return raw_json;
@@ -521,7 +521,7 @@ function slideToggle(id) {
 }
 
 // 展开/折叠卡片区段，同步箭头方向和无障碍状态
-function toggle_card_section(id, btn) {
+function toggleCardSection(id, btn) {
   const $body = $("#" + id);
   const collapsed = $body.is(":visible");
   $body.slideToggle(160);
@@ -535,7 +535,7 @@ function toggle_card_section(id, btn) {
 }
 
 // 刷新tooltip
-function fresh_tooltip() {
+function freshTooltip() {
   const tooltipTriggerList = Array.prototype.slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
   tooltipTriggerList.map(function (tooltipTriggerEl) {
     return new bootstrap.Tooltip(tooltipTriggerEl)
@@ -543,7 +543,7 @@ function fresh_tooltip() {
 }
 
 // 初始化目录选择控件
-function init_filetree_element() {
+function initFiletreeElement() {
   $('.filetree-folders-only').each(function () {
     $(this).attr("onclick", "openFileBrowser(this,$(this).val(),'',true,false);");
   });
@@ -553,7 +553,7 @@ function init_filetree_element() {
 }
 
 // 将弹窗提升到当前已打开弹窗之上，避免被实时日志等弹窗遮挡
-function raise_modal_above_others($modal) {
+function raiseModalAboveOthers($modal) {
   let maxZ = 0;
   $('.modal.show').not($modal).each(function () {
     const z = parseInt($(this).css('z-index'), 10);

@@ -236,7 +236,7 @@ class TmdbHotMovieRank(_IPluginModule):
         return """
           // 删除榜单订阅历史记录
           function TmdbHotMovie_delete_history(id){
-            axios_post("/sys/run_plugin_method", {"plugin_id": 'TmdbHotMovie', 'method': 'delete_rank_history', 'tmdb_id': id}, function (ret) {
+            axiosPost("/sys/run_plugin_method", {"plugin_id": 'TmdbHotMovie', 'method': 'delete_rank_history', 'tmdb_id': id}, function (ret) {
               $("#movie_rank_history_" + id).remove();
             });
 

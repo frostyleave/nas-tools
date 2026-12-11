@@ -49,11 +49,11 @@
       this._imgClass = null;
     }
 
-    get img_src() {
+    get imgSrc() {
       return this._imgSrc;
     }
 
-    set img_src(value) {
+    set imgSrc(value) {
       const next = fixedText(value);
       if (next === this._imgSrc) return;
 
@@ -63,11 +63,11 @@
       if (this._rendered) this._updateDom();
     }
 
-    get img_src_list() {
+    get imgSrcList() {
       return this._imgSrcList;
     }
 
-    set img_src_list(value) {
+    set imgSrcList(value) {
       let next;
       if (Array.isArray(value)) {
         next = value;
@@ -200,7 +200,7 @@
       if (!this._rendered || !this._imgSrcList.length) return;
 
       if (this._imgSrcList.length === 1) {
-        this.img_src = this._imgSrcList[0];
+        this.imgSrc = this._imgSrcList[0];
         return;
       }
 
@@ -208,7 +208,7 @@
       this._imgEl.classList.remove('lit-custom-img-carousel-show');
 
       this._expandTimer = setTimeout(() => {
-        this.img_src = this._imgSrcList[0];
+        this.imgSrc = this._imgSrcList[0];
         this._carouselIndex = 1 % this._imgSrcList.length;
       }, 1000);
     }
@@ -217,7 +217,7 @@
       if (!this._imgSrcList.length) return;
 
       if (this._imgSrcList.length === 1) {
-        this.img_src = this._imgSrcList[0];
+        this.imgSrc = this._imgSrcList[0];
         return;
       }
 
@@ -226,7 +226,7 @@
       this._expandTimer = setTimeout(() => {
         const next = this._imgSrcList[this._carouselIndex];
         this._carouselIndex = (this._carouselIndex + 1) % this._imgSrcList.length;
-        this.img_src = next;
+        this.imgSrc = next;
       }, 1000);
     }
 
@@ -258,7 +258,7 @@
       const noImage = fixedText(this.getAttribute('img-noimage')) || DEFAULT_NOIMAGE;
       if (this._imgSrc === noImage) return;
 
-      this.img_src = noImage;
+      this.imgSrc = noImage;
     }
 
     _clearCycleTimers() {

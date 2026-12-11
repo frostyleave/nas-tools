@@ -158,7 +158,7 @@
 
   // 打开编辑窗口
   function show_edit_sync_path_modal(sid) {
-    axios_post_do("get_sync_path", {sid: sid}, function (ret) {
+    axiosPostDo("get_sync_path", {sid: sid}, function (ret) {
       if (ret.code === 0) {
         let sync_item = ret.result;
         $("#directory_modal_title").text('编辑同步目录');
@@ -177,7 +177,7 @@
 
   // 新增目录
   function add_or_edit_sync_path() {
-    const params = input_select_GetVal("modal-directory", "sync_path_");
+    const params = inputSelectGetVal("modal-directory", "sync_path_");
     if (!params.from) {
       $("#sync_path_from").addClass("is-invalid");
       return;
@@ -193,11 +193,11 @@
       }
     }
     $("#modal-directory").modal('hide');
-    axios_post_do("add_or_edit_sync_path", params, function (ret) {
+    axiosPostDo("add_or_edit_sync_path", params, function (ret) {
       if (ret.code === 0) {
-        window_history_refresh();
+        windowHistoryRefresh();
       } else {
-        show_fail_modal(ret.msg, function () {
+        showFailModal(ret.msg, function () {
           $("#modal-directory").modal('show');
         });
       }
@@ -206,18 +206,18 @@
 
   // 删除目录
   function delete_sync_path(sid) {
-    axios_post_do("delete_sync_path", {sid: sid}, function (ret) {
+    axiosPostDo("delete_sync_path", {sid: sid}, function (ret) {
       if (ret.code === 0) {
-        window_history_refresh();
+        windowHistoryRefresh();
       }
     });
   }
 
   // 更新目录
   function check_sync_path(flag, sid, checked) {
-    axios_post_do("check_sync_path", {flag: flag, sid: sid, checked: checked}, function (ret) {
+    axiosPostDo("check_sync_path", {flag: flag, sid: sid, checked: checked}, function (ret) {
       if (ret.code === 0) {
-        window_history_refresh();
+        windowHistoryRefresh();
       }
     });
   }
@@ -226,10 +226,10 @@
 
 <script type="text/javascript">
 
-  // 页面加载完成后，使用axios_post请求/data/directorysync接口获取数据并填充页面
+  // 页面加载完成后，使用axiosPost请求/data/directorysync接口获取数据并填充页面
   $(document).ready(function() {
 
-    axios_post('/data/directorysync', {}, function(response) {
+    axiosPost('/data/directorysync', {}, function(response) {
       
       if (response.code === 0 && response.data) {
         const data = response.data;

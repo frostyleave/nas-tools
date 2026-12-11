@@ -20,11 +20,16 @@ from starlette.datastructures import UploadFile
 
 import log
 from app.helper.db_helper import DbHelper
-from app.middleware.security import auth_check, get_current_user
+from app.middleware.security import (
+    auth_check,
+    get_current_user,
+    get_current_user_by_cookie,
+)
 from app.models.user import LEVEL_OPERATOR, LEVEL_SYSADMIN, LEVEL_USER
 from app.modules.system.backup import Backup
 from app.utils import PathUtils, SystemUtils
 from app.utils.async_request import get_async_session
+from app.utils.image_sign import verify_image_signature
 from app.utils.types import OsType
 from config import Config
 
@@ -33,8 +38,8 @@ utility_router = APIRouter(
     dependencies=[Depends(get_current_user)]
 )
 
-# 图片中转路由：图片由 <img> 标签直接加载，无法携带请求头，因此不做登录校验，
-# 但每个接口都只允许中转白名单内的目标地址
+# 图片中转路由：图片由 <img> 标签或外部消息客户端直接加载，无法携带请求头。
+# /img 依靠 URL 签名限制目标地址；站点图标只在本站页面加载，使用 Cookie 校验登录态。
 image_router = APIRouter()
 
 # ------------------------
@@ -90,8 +95,7 @@ def _build_dir_items(dirs: list[str], show_files: bool) -> list[str]:
                 html.escape(f"{rel_path}/", quote=True), rel_name))
         elif show_files:
             ext = html.escape(os.path.splitext(name)[1][1:], quote=True)
-            items.append('<li class="file ext_{}"><a rel="{}">{}</a></li>'.format(
-                ext, html.escape(rel_path, quote=True), rel_name))
+            items.append(f'<li class="file ext_{ext}"><a rel="{html.escape(rel_path, quote=True)}">{rel_name}</a></li>')
     return items
 
 
@@ -285,14 +289,16 @@ async def _fetch_image(url: str) -> tuple[bytes | None, int]:
 
 
 @image_router.get("/img")
-async def img(request: Request, url: str):
+async def img(request: Request, url: str, sig: str = ""):
     """
     图片中转服务
-
-    异步接口：复用全局 aiohttp 会话的连接池，不占用线程池工作线程。
     """
     if not url:
         return Response(content="参数错误", status_code=400)
+
+    # 地址必须由后端签名，防止未登录客户端构造任意内网地址
+    if not verify_image_signature(url, sig):
+        raise HTTPException(status_code=403, detail="图片地址校验失败")
 
     # 计算 Etag
     etag = hashlib.sha256(url.encode("utf-8")).hexdigest()
@@ -314,9 +320,9 @@ async def img(request: Request, url: str):
 
 
 # ------------------------
-# 站点图标 /data/site_favicon
+# 站点图标 /sitefavicon
 # ------------------------
-@image_router.get("/data/site_favicon")
+@image_router.get("/sitefavicon", dependencies=[Depends(get_current_user_by_cookie)])
 def site_favicon(url: str = ""):
     """
     按站点地址返回图标图片，供站点列表按需加载

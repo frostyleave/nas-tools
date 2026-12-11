@@ -462,7 +462,7 @@
             <tr>
               <th>
                 <input class="form-check-input m-0 align-middle" type="checkbox" aria-label="全选"
-                  onclick="select_SelectALL($(this).prop('checked'), 'nettest-item')">
+                  onclick="selectSelectALL($(this).prop('checked'), 'nettest-item')">
               </th>
               <th>测试对象</th>
               <th>连通性</th>
@@ -615,16 +615,16 @@
         setTimeout(refresh_system_process, 1000);
         break;
       case "blacklist":
-        show_confirm_modal("清理文件整理缓存后，已转移过的文件允许重新转移（包括识别错误的文件），是否确认？", function () {
-          axios_post_do("truncate_blacklist", {}, function (ret) {
-            show_success_modal("清理文件整理缓存成功");
+        showConfirmModal("清理文件整理缓存后，已转移过的文件允许重新转移（包括识别错误的文件），是否确认？", function () {
+          axiosPostDo("truncate_blacklist", {}, function (ret) {
+            showSuccessModal("清理文件整理缓存成功");
           });
         });
         break;
       case "rsshistory":
-        show_confirm_modal("清理RSS缓存后，已经订阅下载过但没有入库的文件可能会重新下载，是否确认？", function () {
-          axios_post_do("truncate_rss_history", {}, function (ret) {
-            show_success_modal("清理RSS历史记录成功");
+        showConfirmModal("清理RSS缓存后，已经订阅下载过但没有入库的文件可能会重新下载，是否确认？", function () {
+          axiosPostDo("truncate_rss_history", {}, function (ret) {
+            showSuccessModal("清理RSS历史记录成功");
           });
         });
         break;
@@ -643,7 +643,7 @@
         update_system();
         break;
       default:
-        show_ask_modal("是否立即运行 " + name + "？", function () {
+        showAskModal("是否立即运行 " + name + "？", function () {
           run_scheduler(id, name);
         });
     }
@@ -660,8 +660,8 @@
   // 运行服务
   function run_scheduler(id, name) {
     const data = {"item": id};
-    axios_post_do("sch", data, function (ret) {
-      show_success_modal(`${name} 服务启动成功，正在后台运行`);
+    axiosPostDo("sch", data, function (ret) {
+      showSuccessModal(`${name} 服务启动成功，正在后台运行`);
     });
   }
 
@@ -677,7 +677,7 @@
 
   // 网络测试
   $("#nettest_btn").unbind("click").click(async function () {
-    let url_checked = select_GetSelectedVAL("nettest-item");
+    let url_checked = selectGetSelectedVAL("nettest-item");
     if (url_checked.length == 0) {
       return;
     }
@@ -703,7 +703,7 @@
   // 备份
   $("#backup_btn").unbind("click").click(function () {
     $(this).text("备份中...").attr("disabled", true);
-    ajax_backup(function () {
+    ajaxBackup(function () {
       $(this).attr("disabled", false).text("备份当前配置");
     });
   });
@@ -714,13 +714,13 @@
       return;
     }
     $(this).text("恢复中...").attr("disabled", true);
-    axios_post("/sys/restory_backup", { file_name: backup_dropzone.files[backup_dropzone.files.length - 1].name }, function (ret) {
+    axiosPost("/sys/restory_backup", { file_name: backup_dropzone.files[backup_dropzone.files.length - 1].name }, function (ret) {
       $(this).attr("disabled", false).text("恢复配置");
       $("#modal-backup").modal('hide');
       if (ret.code === 0) {
-        show_success_modal("备份恢复成功，请重启系统生效！");
+        showSuccessModal("备份恢复成功，请重启系统生效！");
       } else {
-        show_fail_modal(`备份恢复失败：${ret.msg}`, function() {
+        showFailModal(`备份恢复失败：${ret.msg}`, function() {
           $("#modal-backup").modal('show');
         });
       }
@@ -738,7 +738,7 @@
       name_obj.removeClass("is-invalid");
     }
     btn_obj.text("识别中...").attr("disabled", true);
-    media_name_test(name, "test_result", function () {
+    mediaNameTest(name, "test_result", function () {
       btn_obj.text("识别").attr("disabled", false);
     }, $('#test_subtitle_name').val());
   }
@@ -778,7 +778,7 @@
       "rulegroup": rulegroup,
       "subtitle": subtitle
     };
-    axios_post_do("rule_test", params, function (ret) {
+    axiosPostDo("rule_test", params, function (ret) {
       btn_obj.text("测试").attr("disabled", false);
       if (ret.code === 0) {
         let content = "";
@@ -799,7 +799,7 @@
       return;
     }
     let url = $(`#nettest_item_url_${url_name}`).val();
-    axios_post_do_async("net_test", decodeURI(url), function (ret) {
+    axiosPostDoAsync("net_test", decodeURI(url), function (ret) {
       if (ret.res) {
         $(`#nettest_item_res_${url_name}`).html('<span class="badge bg-green me-1 mb-1">是</span>');
         $(`#nettest_item_res_time_${url_name}`).html(`<span class="text-green">${ret.time}</span>`);
@@ -818,7 +818,7 @@
 
   // 刷新系统进程
   function refresh_system_process() {
-    axios_post_do("get_system_processes", {}, function (ret) {
+    axiosPostDo("get_system_processes", {}, function (ret) {
       if (ret.code === 0) {
         let content = "";
         for (let i = 0; i < ret.data.length; i++) {
@@ -839,13 +839,13 @@
 
   // 立即运行目录同步
   function run_sync_now() {
-    let sids = select_GetSelectedVAL("service_sync_dir");
-    axios_post_do("run_directory_sync", {sid: sids}, function (ret) {
+    let sids = selectGetSelectedVAL("service_sync_dir");
+    axiosPostDo("run_directory_sync", {sid: sids}, function (ret) {
       $("#modal-service-sync").modal('hide');
       if (ret.code === 0) {
-        show_success_modal("目录同步已启动，正在后台运行");
+        showSuccessModal("目录同步已启动，正在后台运行");
       } else {
-        show_fail_modal(ret.msg);
+        showFailModal(ret.msg);
       }
     });
   }
@@ -979,7 +979,7 @@
   // 查询定时任务信息
   function draw_cron_job_list(silent = false) {
 
-    axios_post_do("get_jobs", {}, function (ret) {
+    axiosPostDo("get_jobs", {}, function (ret) {
       if (ret.code != "0") {
         return;
       }
@@ -1254,7 +1254,7 @@
 
   function load_service_jobs() {
     return new Promise(resolve => {
-      axios_post_do("get_jobs", {}, function (ret) {
+      axiosPostDo("get_jobs", {}, function (ret) {
         if (ret && String(ret.code) === "0") {
           serviceJobs = ret.result || [];
           update_auto_rows();
@@ -1265,7 +1265,7 @@
   }
 
   $(document).ready(function() {
-    axios_post('/data/service', {}, function(response) {
+    axiosPost('/data/service', {}, function(response) {
       if (response.code === 0 && response.data) {
         const data = response.data;
 

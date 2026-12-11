@@ -185,6 +185,42 @@ def get_current_user(request: HTTPConnection) -> User | None:
     return user
 
 
+def get_current_user_by_cookie(request: HTTPConnection) -> User:
+    """
+    浏览器直接加载的资源（如 <img>）无法携带 Authorization 请求头，
+    改用 HttpOnly 的 refresh_token Cookie 校验登录态。
+    """
+    current = getattr(request.state, "current_user", None)
+    if current is not None:
+        return current
+
+    token = _get_access_token(request)
+    username = decode_access_token(token) if token else None
+    if username is None:
+        cookie_name = get_refresh_cookie_name(request)
+        fallback = REFRESH_TOKEN_COOKIE_HTTP if cookie_name == REFRESH_TOKEN_COOKIE_HTTPS \
+            else REFRESH_TOKEN_COOKIE_HTTPS
+        for name in (cookie_name, fallback):
+            cookie_token = request.cookies.get(name)
+            if cookie_token:
+                username = validate_refresh_token(cookie_token)
+                if username:
+                    break
+
+    if username is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="no access token")
+
+    user = UserManager().get_user_by_name(username)
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid Token.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    request.state.current_user = user
+    return user
+
+
 # FastAPI 依赖注入类型别名
 CurrentUser = Annotated[User, Depends(get_current_user)]
 

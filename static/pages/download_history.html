@@ -116,7 +116,7 @@
     const tableBody = $('#download-history-table-body');
     tableBody.html('<tr><td colspan="6" align="center">加载中...</td></tr>');
 
-    axios_post('/data/download_history', requestData, function (response) {
+    axiosPost('/data/download_history', requestData, function (response) {
 
       if (response.code === 0 && response.data) {
 
@@ -199,7 +199,7 @@
           `);
 
           // 页码
-          var pageRange = get_page_range(currentPage, totalPage);
+          var pageRange = getPageRange(currentPage, totalPage);
           pageRange.forEach(p => {
             const active = p == currentPage ? 'active' : '';
             paginationList.append(`

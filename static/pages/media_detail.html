@@ -13,7 +13,7 @@
       const title = urlParams.title || '';
 
       if (!media_type || !tmdbid) {
-          show_fail_modal("页面参数(type/tmdbid)缺失！");
+          showFailModal("页面参数(type/tmdbid)缺失！");
           window.history.go(-1);
           return;
       }
@@ -22,7 +22,7 @@
       $('#main-info-container').append('<div id="bg-mask-layer" class="bg-mask-layer"></div>');
 
       // 执行主数据请求
-      axios_post_do("media_brief_info", { "type": media_type, "tmdbid": tmdbid, "year": year, "title": title },
+      axiosPostDo("media_brief_info", { "type": media_type, "tmdbid": tmdbid, "year": year, "title": title },
         (ret) => {
           if (ret.code === 0) {
 
@@ -58,7 +58,7 @@
             bindDynamicEvents(media_info);
 
           } else {
-            show_fail_modal("未查询到TMDB媒体信息！");
+            showFailModal("未查询到TMDB媒体信息！");
             window.history.go(-1);
           }
         });
@@ -91,10 +91,10 @@
               </span>`;
           
           const favBtnHtml = fav == "1" ? `
-              <span class="btn btn-pinterest px-3 d-sm-inline-flex badge-pill" onclick='rss_love_click(event, "${info.title}", "${info.year}", "${media_type}", "${tmdbid}", "${fav}")'>
+              <span class="btn btn-pinterest px-3 d-sm-inline-flex badge-pill" onclick='rssLoveClick(event, "${info.title}", "${info.year}", "${media_type}", "${tmdbid}", "${fav}")'>
                 删除订阅
               </span>` : `
-              <span class="btn btn-purple px-3 d-sm-inline-flex badge-pill" onclick='rss_love_click(event, "${info.title}", "${info.year}", "${media_type}", "${tmdbid}", "${fav}")'>
+              <span class="btn btn-purple px-3 d-sm-inline-flex badge-pill" onclick='rssLoveClick(event, "${info.title}", "${info.year}", "${media_type}", "${tmdbid}", "${fav}")'>
                 添加订阅
               </span>`;
 
@@ -298,7 +298,7 @@
         media_id = tmdbid.startsWith('DB:') ? tmdbid : media_info.tmdbid
 
         // 演职人员、季集信息
-        axios_post_do("media_extra_info", { "type": media_type, "mediaid": media_id },
+        axiosPostDo("media_extra_info", { "type": media_type, "mediaid": media_id },
           (ret) => {
             if (ret.code === 0) {
 
@@ -396,7 +396,7 @@
         bgCarousel.setAttribute('img-placeholder', '0');
         bgCarousel.setAttribute('img-error', '0');
         bgCarousel.setAttribute('img-class', 'card-img rounded-0 background-carousel-img');
-        bgCarousel.img_src_list = backgrounds;
+        bgCarousel.imgSrcList = backgrounds;
 
         $('#bg-mask-layer').append(bgCarousel);
         
@@ -435,7 +435,7 @@
         personSlide.setAttribute('id', 'crews-slide-cards');
         personSlide.setAttribute('slide-title', '演职人员');
         personSlide.setAttribute('lazy', 'person-card');
-        personSlide.slide_card = slide_cards;
+        personSlide.slideCard = slide_cards;
 
         $('#season-pannel').after(personSlide);
 
@@ -443,7 +443,7 @@
 
       function asyncRenderSimCard(tmdbid, media_type, media_title) {
 
-        axios_post_do("get_recommend", { "type": media_type, "subtype": "sim", "tmdbid": tmdbid, "page": 1 }, 
+        axiosPostDo("get_recommend", { "type": media_type, "subtype": "sim", "tmdbid": tmdbid, "page": 1 }, 
         (ret) => {
 
           if (document.getElementById('sim-slide')) {
@@ -487,14 +487,14 @@
             nc.setAttribute('card-restype', card.media_type);
             slide_cards.push(nc);
           });
-          similarSlide.slide_card = slide_cards;
+          similarSlide.slideCard = slide_cards;
 
         }, false);
       }
 
       function asyncRenderRecommendCard(tmdbid, media_type, media_title) {
 
-        axios_post_do("get_recommend", { "type": media_type, "subtype": "more", "tmdbid": tmdbid, "page": 1 }, 
+        axiosPostDo("get_recommend", { "type": media_type, "subtype": "more", "tmdbid": tmdbid, "page": 1 }, 
         (ret) => {
 
           if (!ret.Items || ret.Items.length == 0) {
@@ -532,7 +532,7 @@
             slide_cards.push(nc);
           });
           
-          customSlide.slide_card = slide_cards;
+          customSlide.slideCard = slide_cards;
           $('#main-info-container').append(customSlide);
 
         }, false);
@@ -567,7 +567,7 @@
               tmdbid = pageData.tmdbid;
             }
 
-            media_search(tmdbid, pageData.title, mediaType);
+            mediaSearch(tmdbid, pageData.title, mediaType);
           });
 
           // 观看按钮 (来自 _openItemUrl)

@@ -406,7 +406,7 @@ def sites_page():
     enriched = []
     for it in cfg_sites:
         new_item = _site_view(it)
-        new_item['favicon'] = f"/data/site_favicon?url={quote(it.strict_url, safe='')}" \
+        new_item['favicon'] = f"/sitefavicon?url={quote(it.strict_url, safe='')}" \
             if it.strict_url and it.strict_url in favicon_urls else ''
         enriched.append(new_item)
         # 填充统计数据
