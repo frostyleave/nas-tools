@@ -1222,10 +1222,9 @@ function showEditRssMediaModal(rssid, type) {
   });
 }
 
-// 显示订阅成功（带后续操作）
+// 显示订阅成功提示
 function showRssSuccessModal(rssid, type, text) {
   $("#system_success_action_message").text(text);
-  $("#system_success_action_div").hide();
   $("#system-success-action-modal").modal('show');
 }
 

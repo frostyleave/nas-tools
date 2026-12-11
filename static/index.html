@@ -15,8 +15,8 @@
   <meta name="format-detection" content="telephone=no">
   <meta name="referrer" content="never">
   <meta name="msapplication-TileColor" content="#1e293b" />
-  <meta name="theme-color" content="#f1f6fa" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#1e293b" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1e293b" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f1f6fa" media="(prefers-color-scheme: light)">
   <meta name="HandheldFriendly" content="True" />
   <meta name="MobileOptimized" content="320" />
 
@@ -187,7 +187,7 @@
   <button id="scrollToTop" class="scroll-to-top" aria-label="Back to top">
     <i class="ti ti-arrow-big-up-lines"></i>
   </button>
-  <div class="modal message-center-modal fade" id="messageCenterModal" tabindex="-1" aria-labelledby="消息中心" aria-hidden="true">
+  <div class="modal message-center-modal fade" id="messageCenterModal" tabindex="-1" aria-labelledby="messageCenterModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
       <div class="modal-content">
         <!-- header -->
@@ -274,7 +274,7 @@
       </div>
     </div>
   </div>
-  <!-- 成功带后续操作提示框 -->
+  <!-- 订阅成功提示框 -->
   <div class="modal modal-blur fade" id="system-success-action-modal" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-sm modal-dialog-centered" role="document">
       <div class="modal-content overflow-hidden">
@@ -288,11 +288,6 @@
         <div class="modal-footer">
           <div class="w-100">
             <div class="row">
-              <div class="col" id="system_success_action_div">
-                <button class="btn w-100" id="system_success_action_btn">
-                  操作
-                </button>
-              </div>
               <div class="col">
                 <button class="btn btn-success w-100" data-bs-dismiss="modal">
                   确定
@@ -415,7 +410,6 @@
                 </h4>
                 <div class="text-muted mb-3" id="system_media_overview">
                 </div>
-                <div id="system_sites_info"></div>
               </div>
             </div>
           </div>
@@ -456,7 +450,7 @@
               <button class="btn-action" data-bs-toggle="dropdown" aria-expanded="false">
                 <i class="ti ti-filter-2-cog fs-2"></i>
               </button>
-              <div class="dropdown-menu dropdown-menu-end" id="dropdown-menu-logger">
+              <div class="dropdown-menu dropdown-menu-end">
                 <div id="logger-dropdown-items">
                   <!-- 日志选择器选项将通过JavaScript动态生成 -->
                 </div>
@@ -553,8 +547,7 @@
           <h5 class="modal-title"><span id="default_rss_setting_title">订阅默认设置</span> <span class="form-help"
               title="订阅默认设置，只适用于探索页面、交互消息、豆瓣、Jellyseerr/Overseerr等自动订阅场景" data-bs-toggle="tooltip">?</span></h5>
           <input type="hidden" id="default_rss_setting_mtype">
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
-            id="default_sites_close_btn"></button>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body">
           <div class="row">
@@ -622,7 +615,7 @@
               </div>
             </div>
           </div>
-          <div class="row rss_sites_container" id="default_rss_setting_rss_sites_div">
+          <div class="row rss_sites_container">
             <div class="mb-3">
               <div class="btn-list">
                 <label class="form-label">订阅站点</label>
@@ -632,7 +625,7 @@
               <div class="form-selectgroup" id="default_rss_setting_rss_sites_group"></div>
             </div>
           </div>
-          <div class="row rss_sites_container" id="default_rss_setting_search_sites_div">
+          <div class="row rss_sites_container">
             <div class="mb-3">
               <div class="btn-list">
                 <label class="form-label">搜索站点</label>
@@ -798,7 +791,7 @@
               </div>
             </div>
           </div>
-          <div class="row rss_sites_container" id="rss_sites_div">
+          <div class="row rss_sites_container">
             <div class="mb-3">
               <div class="btn-list">
                 <label class="form-label">订阅站点</label>
@@ -807,7 +800,7 @@
               <div class="form-selectgroup" id="rss_sites_group"></div>
             </div>
           </div>
-          <div class="row rss_sites_container" id="rss_search_sites_div">
+          <div class="row rss_sites_container">
             <div class="mb-3">
               <div class="btn-list">
                 <label class="form-label">搜索站点</label>
@@ -951,7 +944,7 @@
                 </select>
               </div>
             </div>
-            <div class="col-lg-4" id="rename_min_filesize_div">
+            <div class="col-lg-4">
               <div class="mb-3">
                 <label class="form-label">最小文件大小 <span class="form-help" title="留空将使用基础设置中的转移最小文件大小设置，如不限制大小需输入0"
                     data-bs-toggle="tooltip">?</span></label>
@@ -995,7 +988,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-link me-auto" data-bs-dismiss="modal">取消</button>
-          <button type="button" id="identification_action_btn" class="btn btn-primary"
+          <button type="button" class="btn btn-primary"
             onclick="manualMediaTransfer()">转移
           </button>
         </div>
@@ -1031,7 +1024,7 @@
           </div>
           <form class="dropzone mt-2" id="torrent_files" action="/upload">
             <div class="fallback">
-              <input name="file" type="file" accept="*.zip" />
+              <input name="file" type="file" accept=".torrent" />
             </div>
             <div class="dz-message">
               <h3 class="dropzone-msg-title">上传种子文件</h3>
@@ -1237,7 +1230,6 @@
 
   <!-- 第三方组件 -->
   <script src="../static/libs/filetree/jquery.filetree.js"></script>
-  <script src="../static/libs/modules/echarts.min.js"></script>
   <script src="../static/libs/modules/reconnecting-websocket.js"></script>
 
   <script type="text/javascript">
@@ -1328,7 +1320,6 @@
 
       const username = $('input[name="username"]').val();
       const password = $('input[name="password"]').val();
-      const remember = $('input[name="remember"]').is(':checked');
 
       if (!username || !password) {
         showLoginError('请输入用户名和密码');
@@ -1340,7 +1331,7 @@
       $('#loginForm input').removeClass('is-invalid');
 
       // 显示加载状态
-      const submitBtn = $('button[type="button"]');
+      const submitBtn = $('#loginForm button[type="submit"]');
       const originalText = submitBtn.text();
       submitBtn.prop('disabled', true).text('登录中...');
 
