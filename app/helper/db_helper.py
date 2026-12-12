@@ -1115,10 +1115,12 @@ class DbHelper:
         if not rid:
             return None
         ret = self._db.query(RSSTVEPISODES.EPISODES).filter(RSSTVEPISODES.RSSID == rid).first()
-        if ret:
-            return [int(epi) for epi in str(ret[0]).split(',')]
-        else:
+        if not ret:
             return None
+        # 登记薄存在但为空表示没有缺失集
+        if not ret[0]:
+            return []
+        return [int(epi) for epi in str(ret[0]).split(',') if epi]
 
     @DbPersist(_db)
     def delete_rss_tv_episodes(self, rid):
