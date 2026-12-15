@@ -181,6 +181,14 @@
     color: var(--tblr-border-color);
   }
 
+  .sr-type {
+    padding: 0 5px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 18px;
+  }
+
   .sr-owned {
     color: var(--tblr-success-text);
   }
@@ -379,7 +387,7 @@
     overflow: hidden;
     border: 1px solid var(--tblr-border-color);
     border-radius: 5px;
-    color: var(--tblr-secondary);
+    color: var(--tblr-primary);
     font-size: 12px;
     line-height: 16px;
     text-decoration: none;
@@ -542,6 +550,7 @@
 
   .sr-actions {
     display: flex;
+    align-items: center;
     justify-content: flex-end;
   }
 
@@ -558,13 +567,29 @@
     font-size: 14px;
   }
 
-  .sr-name-line .sr-expand {
+  .sr-expand {
     border-color: var(--tblr-border-color);
     border-radius: 50%;
   }
 
-  .sr-name-line .sr-expand:hover {
+  .sr-expand:hover {
     border-color: var(--tblr-primary);
+  }
+
+  .sr-actions {
+    gap: 2px;
+  }
+
+  .sr-actions .sr-expand {
+    display: none;
+  }
+
+  .sr-more-mobile {
+    display: none;
+  }
+
+  .sr-size-mobile {
+    display: none;
   }
 
   .search_results_merged.is-open+.search_merged_details {
@@ -716,26 +741,83 @@
       order: 2;
     }
 
-    .sr-date {
-      order: 3;
-      margin-left: auto;
+    .sr-promo--plain:empty {
+      display: none;
     }
 
-    .sr-actions {
-      order: 4;
-    }
-
-    .sr-name {
-      order: 5;
-      flex: 1 1 100%;
+    .sr-size,
+    .sr-seed {
+      justify-self: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      height: 18px;
+      padding: 0 6px;
+      border: 1px solid var(--tblr-border-color);
+      border-radius: 5px;
+      font-size: 11px;
+      line-height: 16px;
+      white-space: nowrap;
     }
 
     .sr-size {
-      order: 6;
+      order: 7;
+    }
+
+    .sr-size-mobile {
+      display: inline-flex;
+      order: 0;
+    }
+
+    .sr-row > .sr-size {
+      display: none;
     }
 
     .sr-seed {
-      order: 7;
+      order: 4;
+    }
+
+    .sr-seed .ti {
+      margin-right: 0;
+      font-size: 11px;
+    }
+
+    .sr-actions {
+      order: 5;
+      margin-left: auto;
+    }
+
+    .sr-name-line .sr-expand {
+      display: none;
+    }
+
+    .sr-actions .sr-expand {
+      display: inline-flex;
+    }
+
+    .sr-actions .sr-more-mobile {
+      display: inline-flex;
+      align-items: center;
+      margin-left: 0;
+      line-height: 1;
+    }
+
+    .sr-site .sr-more {
+      display: none;
+    }
+
+    .sr-origin {
+      display: none !important;
+    }
+
+    .sr-name {
+      order: 6;
+      flex: 1 1 100%;
+    }
+
+    .sr-date {
+      order: 8;
+      margin-left: 0;
     }
 
     .sr-group-head {
@@ -786,7 +868,7 @@
   }
 
   function search_size_text(value) {
-    return String(value || '').replace(/^(\d+(?:\.\d+)?)\s*([A-Za-z]+)$/, '$1 $2');
+    return String(value || '').replace(/^(\d+(?:\.\d+)?)\s*([A-Za-z]+)$/, '$1$2');
   }
 
   function search_is_generic(item) {
@@ -906,10 +988,14 @@
     var title = item.title || title_key;
     var meta = [];
     if (item.type) {
-      meta.push(`<span>${search_esc(item.type)}</span>`);
+      var type_class = {
+        '电影': 'bg-green',
+        '动漫': 'bg-orange'
+      }[item.type] || 'bg-blue';
+      meta.push(`<span class="sr-type ${type_class} text-white">${search_esc(item.type)}</span>`);
     }
     if (item.vote) {
-      meta.push(`<span><i class="ti ti-star"></i>${search_esc(item.vote)}</span>`);
+      meta.push(`<span><i class="ti ti-star text-orange"></i>${search_esc(item.vote)}</span>`);
     }
     if (!is_generic) {
       var tmdb_link = item.type === '电影'
@@ -1011,16 +1097,19 @@
     }
 
     var more = '';
+    var more_mobile = '';
     if (others > 0) {
       var other_sites = sites.filter(function (site) {
         return site !== (torrent.site || '未知');
       });
-      more = `<span class="sr-more text-secondary text-nowrap" title="${search_attr('另有 ' + others + ' 个站点：' + other_sites.join('、'))}">+${others}</span>`;
+      var more_title = search_attr('另有 ' + others + ' 个站点：' + other_sites.join('、'));
+      more = `<span class="sr-more text-secondary text-nowrap" title="${more_title}">+${others}</span>`;
+      more_mobile = `<span class="sr-more sr-more-mobile text-orange text-nowrap" title="${more_title}">+${others}</span>`;
     }
     var site_cell = `<div class="sr-site">${search_site_chip(torrent.site, torrent.pageurl)}${more}</div>`;
 
     var origin = torrent.pageurl
-      ? `<a class="d-inline-flex align-items-center align-self-center text-yellow" href="${search_attr(torrent.pageurl)}" target="_blank" rel="noopener noreferrer" title="查看原帖" aria-label="查看原帖"><i class="ti ti-arrow-up-right" aria-hidden="true"></i></a>`
+      ? `<a class="sr-origin d-inline-flex align-items-center align-self-center text-yellow" href="${search_attr(torrent.pageurl)}" target="_blank" rel="noopener noreferrer" title="查看原帖" aria-label="查看原帖"><i class="ti ti-arrow-up-right" aria-hidden="true"></i></a>`
       : '';
     var expand = merged
       ? `<button type="button" class="sr-act sr-expand align-self-center text-blue" data-search-action="toggle-merged" aria-expanded="false" aria-label="展开其他站点" title="展开其他站点"><i class="ti ti-chevron-down"></i></button>`
@@ -1043,6 +1132,9 @@
     if (torrent.video_encode) {
       tags += `<span class="sr-tag sr-tag--video bg-orange text-white">${search_esc(torrent.video_encode)}</span>`;
     }
+    var size_title = ` title="大小 ${search_attr(torrent.size)}"`;
+    var size_text = search_esc(search_size_text(torrent.size));
+    tags += `<span class="sr-size sr-size-mobile bg-primary-lt font-monospace text-secondary text-nowrap"${size_title}>${size_text}</span>`;
     var description = search_description_extra(torrent.description, labels, effects);
     if (description) {
       tags += `<span class="sr-note text-secondary" title="${search_attr(description)}">${search_esc(description)}</span>`;
@@ -1069,10 +1161,10 @@
         ${test_slot}
       </div>
       ${search_promo_html(promo)}
-      <span class="sr-size font-monospace text-secondary text-nowrap" title="大小 ${search_attr(torrent.size)}">${search_esc(search_size_text(torrent.size))}</span>
+      <span class="sr-size font-monospace text-secondary text-nowrap"${size_title}>${size_text}</span>
       <span class="sr-seed font-monospace text-nowrap${seeders > 0 ? '' : ' sr-seed--zero'}" title="${seeders > 0 ? '做种 ' + seeders : '无做种'}"><i class="ti ti-arrow-up" aria-hidden="true"></i>${seeders}</span>
       <span class="sr-date font-monospace text-secondary text-nowrap"${pubdate ? ` title="${search_attr(pubdate)}"` : ''}>${search_esc(pubdate || '—')}</span>
-      <div class="sr-actions">${action}</div>
+      <div class="sr-actions">${more_mobile}${expand}${action}</div>
     </div>`;
   }
 
