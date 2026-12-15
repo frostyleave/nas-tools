@@ -98,7 +98,7 @@ class Aria2(_IDownloadClient):
         """
         构造 JSON-RPC 请求头
         """
-        secret = "token:%s" % (self.secret or "")
+        secret = f"token:{self.secret or ''}"
         token = base64.b64encode(f"{secret}:".encode()).decode()
         return {
             "Content-Type": "application/json",
@@ -131,7 +131,7 @@ class Aria2(_IDownloadClient):
             "jsonrpc": "2.0",
             "id": 1,
             "method": method,
-            "params": ["token:%s" % (self.secret or "")] + list(params or [])
+            "params": [f"token:{self.secret or ''}"] + list(params or [])
         }
         try:
             res = await AsyncRequestUtils(headers=self._async_rpc_headers()).request(

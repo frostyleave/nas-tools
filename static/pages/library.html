@@ -325,7 +325,7 @@
         <div>
           <h2 class="lib-section-title">媒体服务器</h2>
         </div>
-        <button type="button" class="card-collapse" onclick="toggle_card_section('sys_media_server_config', this)" data-section-label="媒体服务器" aria-label="折叠媒体服务器" aria-expanded="true">
+        <button type="button" class="card-collapse" onclick="toggleCardSection('sys_media_server_config', this)" data-section-label="媒体服务器" aria-label="折叠媒体服务器" aria-expanded="true">
           <i class="ti ti-chevron-right"></i>
         </button>
       </div>
@@ -353,7 +353,7 @@
         <div>
           <h2 class="lib-section-title">存储与整理</h2>
         </div>
-        <button type="button" class="card-collapse" onclick="toggle_card_section('sys_media_config', this)" data-section-label="存储与整理" aria-label="折叠存储与整理" aria-expanded="true">
+        <button type="button" class="card-collapse" onclick="toggleCardSection('sys_media_config', this)" data-section-label="存储与整理" aria-label="折叠存储与整理" aria-expanded="true">
           <i class="ti ti-chevron-right"></i>
         </button>
       </div>
@@ -820,39 +820,39 @@
     const value = $("#path_str").val();
     const params = { "oper": "add", "key": "media." + type + "_path", "value": value };
     $("#modal-dirctory").modal('hide');
-    axios_post_do("update_directory", params, function (ret) {
-      window_history_refresh();
+    axiosPostDo("update_directory", params, function (ret) {
+      windowHistoryRefresh();
     });
   }
 
   // 删除目录
   function sub_directory_config(type, value) {
     const params = { "oper": "sub", "key": "media." + type + "_path", "value": value };
-    axios_post_do("update_directory", params, function (ret) {
-      window_history_refresh();
+    axiosPostDo("update_directory", params, function (ret) {
+      windowHistoryRefresh();
     });
   }
 
   // 保存媒体库设置
   function save_basic_config(type, flag = true) {
-    let params = input_select_GetVal(type);
+    let params = inputSelectGetVal(type);
     if (params["media.category"] === "config") {
-      show_warning_modal("非法二级分类策略名称");
+      showWarningModal("非法二级分类策略名称");
       return;
     }
     if (flag) {
       $("#" + type + "_btn").text("保存中...").attr("disabled", true);
     }
-    axios_post("/sys/update_config", params, function (ret) {
+    axiosPost("/sys/update_config", params, function (ret) {
       if (flag) {
         $("#" + type + "_btn").text("保存").attr("disabled", false);
       }
       if (ret && ret.code === 0) {
         if (flag) {
-          show_success_modal("配置已保存");
+          showSuccessModal("配置已保存");
         }
       } else {
-        show_fail_modal((ret && ret.msg) || "配置保存失败");
+        showFailModal((ret && ret.msg) || "配置保存失败");
       }
     });
   }
@@ -862,11 +862,11 @@
   function save_mediaserver_config(type) {
     $("#modal-" + type).modal('hide');
 
-    const params = input_select_GetVal(`modal-${type}`);
+    const params = inputSelectGetVal(`modal-${type}`);
     params['test'] = false;
     params['media.media_server'] = type;
-    axios_post("/sys/update_config", params, function (ret) {
-      window_history_refresh();
+    axiosPost("/sys/update_config", params, function (ret) {
+      windowHistoryRefresh();
     });
   }
 
@@ -874,7 +874,7 @@
   function library_open_plex_web() {
     let host = ($('#plex\\.host').val() || '').trim();
     if (!host) {
-      show_fail_modal('请先填写 Plex 服务器地址');
+      showFailModal('请先填写 Plex 服务器地址');
       return;
     }
     if (!/^https?:\/\//i.test(host)) {
@@ -886,7 +886,7 @@
   // 测试媒体服务器配置
   function test_mediaserver_config(type) {
     $("#" + type + "_test_btn").text("测试中...").attr("disabled", true);
-    axios_post_do_async("test_mediaserver", { "type": type }, function (ret) {
+    axiosPostDoAsync("test_mediaserver", { "type": type }, function (ret) {
       if (ret.code === 0) {
         $("#" + type + "_test_btn").text("测试成功").attr("disabled", false);
       } else {
@@ -1063,9 +1063,9 @@
         }
       }
     };
-    axios_post_do("set_system_config", params, function (ret) {
+    axiosPostDo("set_system_config", params, function (ret) {
       $("#modal-scraper").modal("hide");
-      window_history_refresh();
+      windowHistoryRefresh();
     });
   }
 
@@ -1085,20 +1085,20 @@
   function show_category_config_modal() {
     let category_name = $("[name=category_name]").val();
     if (!category_name) {
-      show_warning_modal("请先输入二级分类策略名称");
+      showWarningModal("请先输入二级分类策略名称");
       return;
     }
     if (category_name === "config") {
-      show_warning_modal("非法二级分类策略名称");
+      showWarningModal("非法二级分类策略名称");
       return;
     }
-    axios_post_do("get_category_config", { "category_name": category_name }, function (ret) {
+    axiosPostDo("get_category_config", { "category_name": category_name }, function (ret) {
       if (ret.code === 0) {
         // 先显示弹窗，待编辑器创建完成后再写入内容（见 shown.bs.modal 处理）
         $("#modal-library-category").data("category_text", ret.text || "");
         $("#modal-library-category").modal('show');
       } else {
-        show_warning_modal(ret.msg);
+        showWarningModal(ret.msg);
       }
     });
   }
@@ -1106,12 +1106,12 @@
   // 保存二级分类配置
   function save_category_config() {
     if (!category_editor) {
-      show_warning_modal("编辑器加载中，请稍后再试");
+      showWarningModal("编辑器加载中，请稍后再试");
       return;
     }
     const value = category_editor.getValue();
     const params = { "config": value };
-    axios_post_do("update_category_config", params, function (ret) {
+    axiosPostDo("update_category_config", params, function (ret) {
       $("#modal-library-category").modal('hide');
     });
   }
@@ -1184,7 +1184,7 @@
       return;
     }
 
-    load_ace(function () {
+    loadAce(function () {
       if (!window.ace) {
         if (callback) callback();
         return;
@@ -1242,7 +1242,7 @@
   // 折叠媒体库目录整块内容
   function lib_toggle_libraries(btn) {
     const willCollapse = !libraryListCollapsed;
-    toggle_card_section("library-list-body", btn);
+    toggleCardSection("library-list-body", btn);
     libraryListCollapsed = willCollapse;
   }
 
@@ -1336,8 +1336,8 @@
   // 页面初始化
   $(document).ready(function () {
 
-    // 使用axios_post请求/data/library接口获取数据并填充页面
-    axios_post('/data/library', {}, function(response) {
+    // 使用axiosPost请求/data/library接口获取数据并填充页面
+    axiosPost('/data/library', {}, function(response) {
       if (response.code === 0 && response.data) {
         const data = response.data;
 

@@ -162,7 +162,7 @@ class CustomHosts(_IPluginModule):
                 new_entrys.append(host_entry)
             except Exception as err:
                 err_hosts.append(host + "\n")
-                self.error(f"{host} 格式转换错误：{str(err)}")
+                self.error(f"{host} 格式转换错误：{err!s}")
 
         # 写入系统hosts
         if new_entrys:

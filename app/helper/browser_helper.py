@@ -220,8 +220,8 @@ class BrowserHelper:
             try:
                 if os.path.lexists(path):
                     os.remove(path)
-            except OSError:
-                pass
+            except OSError as e:
+                print(e)
 
     @staticmethod
     def _proxy_server(proxy):
@@ -312,5 +312,5 @@ class BrowserHelper:
             os.makedirs(os.path.dirname(path), exist_ok=True)
             page.screenshot(path=path)
             log.warn(f"【Browser】已保存失败截图：{path}")
-        except Exception:
-            pass
+        except Exception as e:
+            print(e)

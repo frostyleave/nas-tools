@@ -829,7 +829,7 @@
 
     function hx_update_selection() {
       var total = $('input[name="transfer_history"]').length;
-      var count = select_GetSelectedVAL('transfer_history').length;
+      var count = selectGetSelectedVAL('transfer_history').length;
       $('#hx-selection').prop('hidden', count === 0);
       $('#hx-selection-count').text(count);
       $('#hx-selection-clear').toggle(total === 0 || count !== total);
@@ -863,7 +863,7 @@
       }
 
       list.push(item('<i class="ti ti-chevron-left fs-2"></i>', Math.max(1, current - 1), {disabled: current <= 1}));
-      get_page_range(current, pages).forEach(function (page) {
+      getPageRange(current, pages).forEach(function (page) {
         list.push(item(page, page, {active: page === current}));
       });
       list.push(item('<i class="ti ti-chevron-right fs-2"></i>', Math.min(pages, current + 1), {disabled: current >= pages}));
@@ -940,7 +940,7 @@
       hx_update_search_clear();
       $('#history-table-container').attr('aria-busy', 'true');
 
-      axios_post('/data/history', {
+      axiosPost('/data/history', {
         s: history_search,
         page: history_page,
         pagenum: history_page_size
@@ -962,7 +962,7 @@
     }
 
     function rename_history(type, path, id, rmt_mode) {
-      show_manual_transfer_modal(2, path, rmt_mode, type, '', id);
+      showManualTransferModal(2, path, rmt_mode, type, '', id);
     }
 
     function delete_history(flag, logids, name) {
@@ -975,22 +975,22 @@
         label = '媒体库';
       }
       var confirmTip = `${name ? name + ' 对应的' : ''}${label}文件将被同步删除，是否确认？`;
-      show_confirm_modal(confirmTip, function () {
-        axios_post_do('delete_history', {flag: flag, logids: logids}, function () {
-          window_history_refresh();
+      showConfirmModal(confirmTip, function () {
+        axiosPostDo('delete_history', {flag: flag, logids: logids}, function () {
+          windowHistoryRefresh();
         });
       });
     }
 
     function batch_check_action(flag) {
-      var logids = select_GetSelectedVAL('transfer_history');
+      var logids = selectGetSelectedVAL('transfer_history');
       if (logids.length === 0) {
         return;
       }
       if (flag.indexOf('del') === 0) {
         delete_history(flag, logids, '');
       } else if (flag === 'reidentification') {
-        re_identification('history', logids);
+        reIdentification('history', logids);
       }
     }
 
@@ -1010,7 +1010,7 @@
       });
 
       $('#hx-select-all').on('change', function () {
-        select_SelectALL($(this).prop('checked'), 'transfer_history');
+        selectSelectALL($(this).prop('checked'), 'transfer_history');
         hx_update_selection();
       });
 
@@ -1019,7 +1019,7 @@
       $('#hx-page-select').on('click', function () {
         var all = $('input[name="transfer_history"]');
         var count = all.filter(':checked').length;
-        select_SelectALL(!(all.length && count === all.length), 'transfer_history');
+        selectSelectALL(!(all.length && count === all.length), 'transfer_history');
         hx_update_selection();
       });
       $('#tr-batch-retry').on('click', function () {
@@ -1050,7 +1050,7 @@
           var id = row.attr('data-id');
           var name = row.attr('data-name') || '';
           if (action === 'retry') {
-            re_identification('history', [id]);
+            reIdentification('history', [id]);
           } else if (action === 'manual') {
             rename_history(row.attr('data-type'), row.attr('data-path'), id, row.attr('data-rmt'));
           } else if (action === 'del_source' || action === 'del_dest' || action === 'del_all') {

@@ -1,5 +1,4 @@
 from datetime import UTC, datetime
-from threading import Lock
 
 import log
 from app.downloader import Downloader
@@ -9,14 +8,11 @@ from app.media.meta import MetaInfo
 from app.message import MessageService
 from app.models.model import UserSiteConf
 from app.modules.filter import Filter
-from app.modules.subscribe import Subscribe
+from app.modules.subscribe import Subscribe, lock as subscribe_lock
 from app.sites import SiteConf, SitesManager
 from app.utils import TorrentUtils
 from app.utils.commons import singleton
 from app.utils.types import MediaType, SearchType
-
-lock = Lock()
-
 
 TIME_FORMART = '%Y-%m-%d %H:%M:%S'
 
@@ -54,7 +50,7 @@ class Rss:
         if not rss_sites_list:
             return
 
-        with lock:
+        with subscribe_lock:
             log.info("【Rss】开始RSS订阅...")
 
             # 读取电影订阅（暂停的订阅不主动搜索，但仍参与 RSS 匹配）

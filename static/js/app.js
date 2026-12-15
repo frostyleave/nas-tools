@@ -87,12 +87,18 @@ function startPolling(key, fn, interval) {
 // 页面级流式请求管理器：页面切换时中止未完成的 fetch 流
 const PageStreamManager = {
   _controllers: new Set(),
+  _cleanups: new Set(),
 
   // 注册一个流式请求，返回 AbortController
   register() {
     const controller = new AbortController();
     this._controllers.add(controller);
     return controller;
+  },
+
+  // 注册页面切换时需要执行的清理函数（EventSource / WebSocket 等）
+  registerCleanup(fn) {
+    this._cleanups.add(fn);
   },
 
   // 请求结束（正常/异常）时释放
@@ -106,6 +112,13 @@ const PageStreamManager = {
       controller.abort();
     }
     this._controllers.clear();
+    for (const cleanup of this._cleanups) {
+      try {
+        cleanup();
+      } catch (error) {
+        console.error('页面流式连接清理失败:', error);
+      }
+    }
   }
 };
 window.PageStreamManager = PageStreamManager;
@@ -187,7 +200,7 @@ function setPageParams(params) {
 }
 window.setPageParams = setPageParams;
 
-// 页面注册"局部刷新"函数：window_history_refresh() 会优先调用它，
+// 页面注册"局部刷新"函数：windowHistoryRefresh() 会优先调用它，
 // 避免为了刷新表格而整页重新注入（会闪烁、丢滚动位置、重新请求页面片段）
 function setPageRefreshHandler(handler) {
   window.pageRefreshHandler = typeof handler === "function" ? handler : null;
@@ -418,7 +431,7 @@ function loadPage(htmlPath, queryString, navPath) {
 // 如果菜单尚未创建，先记录 pending，等 initSysInfo 创建菜单后再补执行
 function applyPageState() {
   var navbarMenu = document.querySelector("#navbar-menu");
-  if (!navbarMenu || !navbarMenu.navbar_list) {
+  if (!navbarMenu || !navbarMenu.navbarList) {
     $('#top-sub-navbar').hide();
     PendingPageState = true;
     return;
@@ -639,9 +652,9 @@ function renderOther() {
       $(".modal").modal("hide");
     }
     // 刷新tooltip
-    fresh_tooltip();
+    freshTooltip();
     // 刷新filetree控件
-    init_filetree_element();
+    initFiletreeElement();
   }
   
 }
@@ -672,23 +685,23 @@ function activeMenu(pageMenu) {
   var navList = [];
   // 找到当前页面菜单配置
   var navbarMenu = document.querySelector("#navbar-menu")
-  if (!navbarMenu || !navbarMenu.navbar_list) {
+  if (!navbarMenu || !navbarMenu.navbarList) {
     $('#top-sub-navbar').hide();
     return;
   }
 
-  var currentMenu = navbarMenu.navbar_list.find(item => item.page === pageMenu);
+  var currentMenu = navbarMenu.navbarList.find(item => item.page === pageMenu);
   if (currentMenu) {
     // 激活主菜单
-    navbarMenu.update_active(pageMenu);
+    navbarMenu.updateActive(pageMenu);
     navList = currentMenu.nav;
   } else {
     // 找不到当前菜单，说是子菜单刷新页面
-    for (var menuItem of navbarMenu.navbar_list) {
+    for (var menuItem of navbarMenu.navbarList) {
       if (menuItem.nav) {
         if (menuItem.nav.find(navItem => navItem.page === pageMenu)) {
           // 激活主菜单
-          navbarMenu.update_active(menuItem.page);
+          navbarMenu.updateActive(menuItem.page);
           navList = menuItem.nav;
           break;
         }
@@ -699,7 +712,7 @@ function activeMenu(pageMenu) {
   // 没有子菜单
   if (!navList || navList.length == 0) {
     // 激活主菜单
-    navbarMenu.update_active(pageMenu);
+    navbarMenu.updateActive(pageMenu);
     // 隐藏子菜单
     $('#top-sub-navbar').hide();
     return;

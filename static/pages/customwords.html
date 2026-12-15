@@ -375,11 +375,11 @@
     }
 
     // 请求数据并生成页面
-    axios_post("/data/customwords", {}, function (ret) {
+    axiosPost("/data/customwords", {}, function (ret) {
       if (ret.code === 0) {
         generateCustomWordsPage(ret.data.Groups);
       } else {
-        show_fail_modal("加载自定义识别词失败");
+        showFailModal("加载自定义识别词失败");
       }
     });
 
@@ -437,17 +437,17 @@
 
   // 仅刷新指定识别词组
   function refresh_custom_word_group(gid) {
-    axios_post("/data/customwords", {}, function (ret) {
+    axiosPost("/data/customwords", {}, function (ret) {
       if (ret.code === 0) {
         const group = ret.data.Groups.find(item => String(item.id) === String(gid));
         if (!group) {
-          show_fail_modal("未找到对应的识别词组");
+          showFailModal("未找到对应的识别词组");
           return;
         }
         $(`#div-group-${gid} .table-responsive`).html(generateWordsTableHtml(group));
-        fresh_tooltip();
+        freshTooltip();
       } else {
-        show_fail_modal("加载自定义识别词失败");
+        showFailModal("加载自定义识别词失败");
       }
     });
   }
@@ -458,7 +458,7 @@
     const checkboxHeader = hasWords ?
       `<th class="w-1">
           <input class="form-check-input m-0 align-middle" type="checkbox" aria-label="全选"
-                 onclick="select_SelectALL($(this).prop('checked'), 'custom_words_${group.id}')">
+                 onclick="selectSelectALL($(this).prop('checked'), 'custom_words_${group.id}')">
         </th>` : '';
 
     let wordsRows = '';
@@ -551,13 +551,13 @@
 
   // 批量启用/停用/导出
   function batch_check_action(flag) {
-    let ids_info = select_GetSelectedVAL("^custom_words");
+    let ids_info = selectGetSelectedVAL("^custom_words");
     if (flag === "disable" || flag === "enable") {
-      axios_post_do("check_custom_words", { flag: flag, ids_info: ids_info }, function (ret) {
+      axiosPostDo("check_custom_words", { flag: flag, ids_info: ids_info }, function (ret) {
         if (ret.code === 0) {
-          window_history_refresh();
+          windowHistoryRefresh();
         } else {
-          show_fail_modal(ret.msg);
+          showFailModal(ret.msg);
         }
       });
     } else if (flag === "export") {
@@ -568,12 +568,12 @@
       show_export_custom_words_modal();
     } else if (flag === "delete") {
       let confirm_tip = `确定要删除${ids_info.length ? "选中" : "所有"}的自定义识别词吗？`;
-      show_confirm_modal(confirm_tip, function () {
-        axios_post_do("delete_custom_words", { ids_info: ids_info }, function (ret) {
+      showConfirmModal(confirm_tip, function () {
+        axiosPostDo("delete_custom_words", { ids_info: ids_info }, function (ret) {
           if (ret.code === 0) {
-            window_history_refresh();
+            windowHistoryRefresh();
           } else {
-            show_fail_modal(ret.msg);
+            showFailModal(ret.msg);
           }
         });
       }, false);
@@ -597,7 +597,7 @@
       $("#export_note").removeClass("is-invalid");
     }
     $("#modal-export-custom-words-note").modal('hide');
-    axios_post_do("export_custom_words", { note: export_note, ids_info: export_ids_info }, function (ret) {
+    axiosPostDo("export_custom_words", { note: export_note, ids_info: export_ids_info }, function (ret) {
       if (ret.code == 0) {
         $("#export_code").text(ret.string);
         $("#modal-export-custom-words-code").modal('show');
@@ -616,7 +616,7 @@
     const import_code = $("#import_code").val();
     $("#import_groups_div").empty();
     $("#modal-import-custom-words-code").modal('hide');
-    axios_post_do("analyse_import_custom_words_code", { import_code: import_code }, function (ret) {
+    axiosPostDo("analyse_import_custom_words_code", { import_code: import_code }, function (ret) {
       if (ret.code == 0) {
         $("#import_note").text(ret.note_string);
         const Groups = ret.groups;
@@ -625,7 +625,7 @@
                           <tr>
                             <th class="w-1">
                               <input class="form-check-input m-0 align-middle" type="checkbox" aria-label="全选"
-                                     onclick="select_SelectALL($(this).prop('checked'), 'import_custom_words_${Group.id}')">
+                                     onclick="selectSelectALL($(this).prop('checked'), 'import_custom_words_${Group.id}')">
                             </th>
                             <th>被替换词</th>
                             <th>替换词</th>
@@ -680,7 +680,7 @@
         }
         $("#modal-import-custom-words-table").modal('show');
       } else {
-        show_fail_modal(`解析失败：${ret.msg}`, function () {
+        showFailModal(`解析失败：${ret.msg}`, function () {
           $("#modal-import-custom-words-code").modal('show');
         });
       }
@@ -690,14 +690,14 @@
   // 导入选择的识别词
   function import_custom_words() {
     const import_code = $("#import_code").val();
-    let ids_info = select_GetSelectedVAL("^import_custom_words");
+    let ids_info = selectGetSelectedVAL("^import_custom_words");
     $("#modal-import-custom-words-table").modal('hide');
-    axios_post_do("import_custom_words", { ids_info: ids_info, import_code: import_code }, function (ret) {
+    axiosPostDo("import_custom_words", { ids_info: ids_info, import_code: import_code }, function (ret) {
       if (ret.code == 0) {
         $("#import_groups_div").empty();
-        window_history_refresh();
+        windowHistoryRefresh();
       } else {
-        show_fail_modal(`导入失败！请确认分享代码有效：${ret.msg}`, function () {
+        showFailModal(`导入失败！请确认分享代码有效：${ret.msg}`, function () {
           $("#modal-import-custom-words-table").modal('show');
         });
       }
@@ -721,11 +721,11 @@
     }
     let tmdb_type = $("#tmdb_type").val();
     $("#modal-add-custom-word-group").modal('hide');
-    axios_post_do("add_custom_word_group", { tmdb_id: tmdb_id, tmdb_type: tmdb_type }, function (ret) {
+    axiosPostDo("add_custom_word_group", { tmdb_id: tmdb_id, tmdb_type: tmdb_type }, function (ret) {
       if (ret.code == 0) {
-        window_history_refresh();
+        windowHistoryRefresh();
       } else {
-        show_fail_modal(ret.msg, function () {
+        showFailModal(ret.msg, function () {
           $("#modal-add-custom-word-group").modal('show');
         });
       }
@@ -734,12 +734,12 @@
 
   // 删除识别词组
   function delete_custom_word_group(gid) {
-    show_confirm_modal("组内识别词将被同步删除，是否确认？", function () {
-      axios_post_do("delete_custom_word_group", { gid: gid }, function (ret) {
+    showConfirmModal("组内识别词将被同步删除，是否确认？", function () {
+      axiosPostDo("delete_custom_word_group", { gid: gid }, function (ret) {
         if (ret.code == 0) {
-          window_history_refresh();
+          windowHistoryRefresh();
         } else {
-          show_fail_modal(ret.msg);
+          showFailModal(ret.msg);
         }
       });
     });
@@ -747,12 +747,12 @@
 
   // 删除单个识别词
   function delete_custom_word(gid, wid) {
-    show_confirm_modal("确定要删除该识别词吗？", function () {
-      axios_post_do("delete_custom_words", { ids_info: [`${gid}_${wid}`] }, function (ret) {
+    showConfirmModal("确定要删除该识别词吗？", function () {
+      axiosPostDo("delete_custom_words", { ids_info: [`${gid}_${wid}`] }, function (ret) {
         if (ret.code == 0) {
           refresh_custom_word_group(gid);
         } else {
-          show_fail_modal(ret.msg);
+          showFailModal(ret.msg);
         }
       });
     });
@@ -781,22 +781,22 @@
 
   // 显示编辑识别词框
   function show_edit_custom_word_modal(wid, gid, group_type, seasons) {
-    axios_post_do("get_custom_word", { wid: wid }, function (ret) {
+    axiosPostDo("get_custom_word", { wid: wid }, function (ret) {
       if (ret.code == 0) {
         fill_custom_word_modal(ret.data, wid, gid, group_type, seasons, "编辑识别词");
       } else {
-        show_fail_modal(ret.msg);
+        showFailModal(ret.msg);
       }
     });
   }
 
   // 显示复制识别词框（查询原识别词并填充到新增框）
   function show_copy_custom_word_modal(wid, gid, group_type, seasons) {
-    axios_post_do("get_custom_word", { wid: wid }, function (ret) {
+    axiosPostDo("get_custom_word", { wid: wid }, function (ret) {
       if (ret.code == 0) {
         fill_custom_word_modal(ret.data, '', gid, group_type, seasons, "新增识别词");
       } else {
-        show_fail_modal(ret.msg);
+        showFailModal(ret.msg);
       }
     });
   }
@@ -937,11 +937,11 @@
       regex: regex
     };
     $("#modal-set-custom-word").modal('hide');
-    axios_post_do("add_or_edit_custom_word", custom_word, function (ret) {
+    axiosPostDo("add_or_edit_custom_word", custom_word, function (ret) {
       if (ret.code == 0) {
         refresh_custom_word_group(gid);
       } else {
-        show_fail_modal(ret.msg, function () {
+        showFailModal(ret.msg, function () {
           $("#modal-set-custom-word").modal('show');
         });
       }
@@ -1019,7 +1019,7 @@
 
   // 展开/收起
   function show_customwords_detail(id) {
-    toggle_card_collapse(document.getElementById(`div-group-${id}`));
+    toggleCardCollapse(document.getElementById(`div-group-${id}`));
   }
 
 </script>

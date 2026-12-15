@@ -263,7 +263,7 @@
     _updateSearchHref(tmdbId, title, mediaType) {
       if (!this._searchLink) return;
 
-      const href = 'javascript:media_search(' +
+      const href = 'javascript:mediaSearch(' +
         JSON.stringify(tmdbId) + ', ' +
         JSON.stringify(title) + ', ' +
         JSON.stringify(mediaType) + ')';
@@ -297,11 +297,11 @@
     _loveClick(e) {
       e.stopPropagation();
 
-      if (typeof rss_love_click !== 'function') {
+      if (typeof rssLoveClick !== 'function') {
         return;
       }
 
-      rss_love_click(
+      rssLoveClick(
         e,
         fixedText(this.getAttribute('card-title')),
         fixedText(this.getAttribute('card-year')),
@@ -315,7 +315,7 @@
 
     _setFav(value) {
       this.setAttribute('card-fav', value);
-      this.dispatchEvent(new CustomEvent('fav_change', {
+      this.dispatchEvent(new CustomEvent('favChange', {
         detail: { fav: value },
         bubbles: true,
         composed: true

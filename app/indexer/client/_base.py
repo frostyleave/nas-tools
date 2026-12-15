@@ -188,12 +188,12 @@ class _IIndexClient(metaclass=ABCMeta):
 
                 filter_type = filter_args.get("type")
                 # 过滤类型
-                if filter_type:
-                    if (filter_type == MediaType.TV and media_info.type == MediaType.MOVIE) \
-                            or (filter_type == MediaType.MOVIE and media_info.type == MediaType.TV):
-                        log.info("【%s】%s 是 %s/%s, 不是%s", self.client_name, torrent_name, media_info.type.value,media_info.tmdb_id, filter_args.get('type').value)
-                        index_rule_fail += 1
-                        continue
+                if filter_type and (
+                        (filter_type == MediaType.TV and media_info.type == MediaType.MOVIE)
+                        or (filter_type == MediaType.MOVIE and media_info.type == MediaType.TV)):
+                    log.info("【%s】%s 是 %s/%s, 不是%s", self.client_name, torrent_name, media_info.type.value,media_info.tmdb_id, filter_args.get('type').value)
+                    index_rule_fail += 1
+                    continue
                 # 洗版
                 if search_media.over_edition:
                     # 季集不完整的资源不要

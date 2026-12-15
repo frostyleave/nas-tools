@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import hashlib
 import html
 import ipaddress
@@ -18,11 +19,17 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
 import log
-from app.middleware.security import auth_check, get_current_user
+from app.helper.db_helper import DbHelper
+from app.middleware.security import (
+    auth_check,
+    get_current_user,
+    get_current_user_by_cookie,
+)
 from app.models.user import LEVEL_OPERATOR, LEVEL_SYSADMIN, LEVEL_USER
 from app.modules.system.backup import Backup
 from app.utils import PathUtils, SystemUtils
 from app.utils.async_request import get_async_session
+from app.utils.image_sign import verify_image_signature
 from app.utils.types import OsType
 from config import Config
 
@@ -30,6 +37,10 @@ from config import Config
 utility_router = APIRouter(
     dependencies=[Depends(get_current_user)]
 )
+
+# 图片中转路由：图片由 <img> 标签或外部消息客户端直接加载，无法携带请求头。
+# /img 依靠 URL 签名限制目标地址；站点图标只在本站页面加载，使用 Cookie 校验登录态。
+image_router = APIRouter()
 
 # ------------------------
 # 常量
@@ -84,8 +95,7 @@ def _build_dir_items(dirs: list[str], show_files: bool) -> list[str]:
                 html.escape(f"{rel_path}/", quote=True), rel_name))
         elif show_files:
             ext = html.escape(os.path.splitext(name)[1][1:], quote=True)
-            items.append('<li class="file ext_{}"><a rel="{}">{}</a></li>'.format(
-                ext, html.escape(rel_path, quote=True), rel_name))
+            items.append(f'<li class="file ext_{ext}"><a rel="{html.escape(rel_path, quote=True)}">{rel_name}</a></li>')
     return items
 
 
@@ -180,8 +190,8 @@ async def upload(request: Request):
         if file_path and os.path.exists(file_path):
             try:
                 os.remove(file_path)
-            except OSError:
-                pass
+            except OSError as e:
+                print(e)
         log.exception("[App]文件上传失败: ")
         return {"code": 1, "msg": str(err), "filepath": ""}
 
@@ -278,15 +288,17 @@ async def _fetch_image(url: str) -> tuple[bytes | None, int]:
     return None, 502
 
 
-@utility_router.get("/img")
-async def img(request: Request, url: str):
+@image_router.get("/img")
+async def img(request: Request, url: str, sig: str = ""):
     """
     图片中转服务
-
-    异步接口：复用全局 aiohttp 会话的连接池，不占用线程池工作线程。
     """
     if not url:
         return Response(content="参数错误", status_code=400)
+
+    # 地址必须由后端签名，防止未登录客户端构造任意内网地址
+    if not verify_image_signature(url, sig):
+        raise HTTPException(status_code=403, detail="图片地址校验失败")
 
     # 计算 Etag
     etag = hashlib.sha256(url.encode("utf-8")).hexdigest()
@@ -305,6 +317,37 @@ async def img(request: Request, url: str):
     response.headers["Cache-Control"] = "max-age=604800"
     response.headers["Etag"] = etag
     return response
+
+
+# ------------------------
+# 站点图标 /sitefavicon
+# ------------------------
+@image_router.get("/sitefavicon", dependencies=[Depends(get_current_user_by_cookie)])
+def site_favicon(url: str = ""):
+    """
+    按站点地址返回图标图片，供站点列表按需加载
+    """
+    favicon = DbHelper().get_site_favicon(url)
+    if not favicon:
+        raise HTTPException(status_code=404, detail="favicon not found")
+    _, _, payload = favicon.partition(",")
+    try:
+        content = base64.b64decode(payload)
+    except Exception:
+        raise HTTPException(status_code=404, detail="favicon not found") from None
+    media_type = DbHelper.favicon_media_type(content)
+    if not media_type:
+        raise HTTPException(status_code=404, detail="favicon not found")
+    headers = {
+        "Cache-Control": "private, max-age=86400",
+        "X-Content-Type-Options": "nosniff",
+    }
+    if media_type == "image/svg+xml":
+        # SVG 可携带脚本，直接打开时用 CSP 沙箱禁止执行和外部加载
+        headers["Content-Security-Policy"] = (
+            "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:"
+        )
+    return Response(content=content, media_type=media_type, headers=headers)
 
 
 # ------------------------
@@ -465,7 +508,7 @@ async def _proxy_site_image(
     return _image_response(content, content_type)
 
 
-@utility_router.get("/doubanimg")
+@image_router.get("/doubanimg")
 async def proxy_douban_image(
     url: Annotated[str, Query(..., description="Douban image url")]
 ):
@@ -482,7 +525,7 @@ async def proxy_douban_image(
 # ------------------------
 # Bangumi 图片中转 /bangumiimg
 # ------------------------
-@utility_router.get("/bangumiimg")
+@image_router.get("/bangumiimg")
 async def proxy_bangumi_image(
     url: Annotated[str, Query(..., description="Bangumi image url")]
 ):

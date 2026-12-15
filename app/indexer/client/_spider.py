@@ -1,7 +1,7 @@
 import datetime
 import re
 from functools import lru_cache
-from urllib.parse import quote, urlencode
+from urllib.parse import parse_qsl, quote, urlencode
 
 from charset_normalizer import from_bytes
 from jinja2 import Environment, Template
@@ -143,8 +143,11 @@ class TorrentSpider:
         构建请求地址
         """
         # 种子搜索相对路径
-        torrentspath = _select_torrents_path(self.search_conf.get("paths"), mtype)
-        
+        torrentspath = str(_select_torrents_path(self.search_conf.get("paths"), mtype) or "")
+        # 路径中可预定义固定参数，如 torrents.php?view=list
+        path, _, query = torrentspath.partition("?")
+        fixed_params = dict(parse_qsl(query, keep_blank_values=True))
+
         searchurl = ''
 
         # 关键字搜索
@@ -192,12 +195,13 @@ class TorrentSpider:
                         else:
                             for cat_id in cat_ids:
                                 params[f"cat{cat_id}"] = 1
-                searchurl = self.domain + torrentspath + "?" + urlencode(params, doseq=True)
+                params.update(fixed_params)
+                searchurl = self.domain + path + "?" + urlencode(params, doseq=True)
             else:
                 # 变量字典
                 inputs_dict = {"keyword": quote(search_word), "page": page or 0}
                 # 无额外参数
-                searchurl = self.domain + str(torrentspath).format(**inputs_dict)
+                searchurl = self.domain + torrentspath.format(**inputs_dict)
 
         # 列表浏览
         else:
@@ -210,9 +214,10 @@ class TorrentSpider:
             #         start_page = int(self.browse.get("start")) + int(page or 0)
             #         inputs_dict.update({"page": start_page})
             if page:
-                torrentspath = torrentspath + f"?page={page}"
+                separator = "&" if "?" in torrentspath else "?"
+                torrentspath = torrentspath + f"{separator}page={page}"
             # 搜索Url
-            searchurl = self.domain + str(torrentspath).format(**inputs_dict)
+            searchurl = self.domain + torrentspath.format(**inputs_dict)
         
         return searchurl
 

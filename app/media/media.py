@@ -294,10 +294,10 @@ class MediaService:
                     file_media_name = search_name
                     first_media_year = year
         except TMDbException as err:
-            log.error(f"【Meta】连接TMDB出错：{str(err)}")
+            log.error(f"【Meta】连接TMDB出错：{err!s}")
             return None
         except Exception as e:
-            log.error(f"【Meta】连接TMDB出错：{str(e)}")
+            log.error(f"【Meta】连接TMDB出错：{e!s}")
             return None
 
         if len(tvs) == 0:
@@ -431,10 +431,10 @@ class MediaService:
                     if self.__compare_tmdb_names(file_media_name, multi.get('title')) \
                             or self.__compare_tmdb_names(file_media_name, multi.get('original_title')):
                         info = multi
-                elif multi.get("media_type") == "tv":
-                    if self.__compare_tmdb_names(file_media_name, multi.get('name')) \
-                            or self.__compare_tmdb_names(file_media_name, multi.get('original_name')):
-                        info = multi
+                elif multi.get("media_type") == "tv" and (
+                        self.__compare_tmdb_names(file_media_name, multi.get('name'))
+                        or self.__compare_tmdb_names(file_media_name, multi.get('original_name'))):
+                    info = multi
             if not info:
                 for multi in multis[:5]:
                     if multi.get("media_type") == "movie":
@@ -2382,31 +2382,26 @@ class MediaService:
         if not ret_dict:
             return None, False
         ret = sorted(ret_dict.items(), key=lambda d: d[1], reverse=True)
-        log.info("【Meta】推断关键字为：%s ..." % ([k[0] for i, k in enumerate(ret) if i < 4]))
+        guess_kw = ([k[0] for i, k in enumerate(ret) if i < 4])
+        log.info(f"【Meta】推断关键字为: {guess_kw} ...")
         if len(ret) == 1:
             keyword = ret[0][0]
         else:
             pre = ret[0]
             nextw = ret[1]
             if nextw[0].find(pre[0]) > -1:
-                # 满分直接判定
-                if int(pre[1]) >= 100:
-                    keyword = pre[0]
-                # 得分相差30 以上， 选分高
-                elif int(pre[1]) - int(nextw[1]) > KEYWORD_DIFF_SCORE_THRESHOLD:
-                    keyword = pre[0]
-                # 重复的不选
-                elif nextw[0].replace(pre[0], "").strip() == pre[0]:
-                    keyword = pre[0]
-                # 纯数字不选
+                if (int(pre[1]) >= 100
+                        or int(pre[1]) - int(nextw[1]) > KEYWORD_DIFF_SCORE_THRESHOLD
+                        or nextw[0].replace(pre[0], "").strip() == pre[0]):
+                    keyword = pre[0] # # 满分、分差超过阈值或重复时选分高的
                 elif pre[0].isdigit():
-                    keyword = nextw[0]
+                    keyword = nextw[0] # 纯数字不选
                 else:
                     keyword = nextw[0]
 
             else:
                 keyword = pre[0]
-        log.info(f"【Meta】选择关键字为：{keyword} ")
+        log.info(f"【Meta】选择关键字为: {keyword} ")
         return keyword, is_movie
 
     @staticmethod

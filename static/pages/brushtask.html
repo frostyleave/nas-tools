@@ -519,7 +519,7 @@
 
     if (sites && sites.length > 0) {
       sites.forEach(function(site) {
-        siteSelect.append(`<option value="${escape_html(site.id)}">${escape_html(site.name)}</option>`);
+        siteSelect.append(`<option value="${escapeHtml(site.id)}">${escapeHtml(site.name)}</option>`);
       });
     }
   }
@@ -531,7 +531,7 @@
 
     if (downloaders) {
       Object.values(downloaders).forEach(function(downloader) {
-        downloaderSelect.append(`<option value="${escape_html(downloader.id)}">${escape_html(downloader.name)}</option>`);
+        downloaderSelect.append(`<option value="${escapeHtml(downloader.id)}">${escapeHtml(downloader.name)}</option>`);
       });
     }
   }
@@ -546,31 +546,31 @@
         ${stateBadge}
         <div class="card-header border-0">
           <div>
-            <input class="form-check-input m-0 align-middle" name="burshtask" value="${escape_html(task.id)}" type="checkbox">
+            <input class="form-check-input m-0 align-middle" name="burshtask" value="${escapeHtml(task.id)}" type="checkbox">
           </div>
-          <a href="javascript:void(0)" onclick="show_brushtask_detail('${escape_js_arg(task.id)}')" style="text-decoration-line: none; color: unset"
+          <a href="javascript:void(0)" onclick="show_brushtask_detail('${escapeJsArg(task.id)}')" style="text-decoration-line: none; color: unset"
              title="展开/折叠" data-bs-toggle="tooltip">
             <div class="ms-1">
-              <h3 class="card-title">${escape_html(task.name)}</h3>
+              <h3 class="card-title">${escapeHtml(task.name)}</h3>
             </div>
           </a>
-          <div class="text-muted ms-2" id="detail_size_${escape_html(task.id)}">
+          <div class="text-muted ms-2" id="detail_size_${escapeHtml(task.id)}">
             ↑${task.upload_size}  ↓${task.download_size}
           </div>
           <div class="card-actions btn-actions">
-            <a href="javascript:show_brushtask_detail('${escape_js_arg(task.id)}')" class="btn-action" title="展开/折叠">
+            <a href="javascript:show_brushtask_detail('${escapeJsArg(task.id)}')" class="btn-action" title="展开/折叠">
               <i class="ti ti-menu-2 fs-2"></i>
             </a>
-            <a href="javascript:run_brushtask_now('${escape_js_arg(task.id)}', '${escape_js_arg(task.name)}')" class="btn-action" title="立即运行任务">
+            <a href="javascript:run_brushtask_now('${escapeJsArg(task.id)}', '${escapeJsArg(task.name)}')" class="btn-action" title="立即运行任务">
               <i class="ti ti-bolt fs-2"></i>
             </a>
-            <a href="javascript:show_brushtask_torrents_modal('${escape_js_arg(task.id)}')" class="btn-action" title="查看种子明细">
+            <a href="javascript:show_brushtask_torrents_modal('${escapeJsArg(task.id)}')" class="btn-action" title="查看种子明细">
               <i class="ti ti-eye fs-2"></i>
             </a>
-            <a href="javascript:edit_brushtask_modal('${escape_js_arg(task.id)}')" class="btn-action" title="编辑任务">
+            <a href="javascript:edit_brushtask_modal('${escapeJsArg(task.id)}')" class="btn-action" title="编辑任务">
               <i class="ti ti-edit fs-2"></i>
             </a>
-            <a href="javascript:del_brushtask_modal('${escape_js_arg(task.id)}', '${escape_js_arg(task.name)}')" class="btn-action" title="删除任务">
+            <a href="javascript:del_brushtask_modal('${escapeJsArg(task.id)}', '${escapeJsArg(task.name)}')" class="btn-action" title="删除任务">
               <i class="ti ti-x fs-2"></i>
             </a>
           </div>
@@ -594,14 +594,14 @@
 
   // 生成任务详情HTML
   function generateTaskDetailHtml(task, displayStyle) {
-    const freeText = task.free ? `<span class="badge bg-green">${escape_html(task.free)}</span>` : '<span class="badge bg-orange">全部</span>';
+    const freeText = task.free ? `<span class="badge bg-green">${escapeHtml(task.free)}</span>` : '<span class="badge bg-orange">全部</span>';
     const rssRuleText = task.rss_rule ? brushRuleString(task.rss_rule) : '无限制';
     const removeRuleText = task.remove_rule ? brushRuleString(task.remove_rule) : '未启用';
     const seedSizeText = task.seed_size ? `${task.total_size} GB / ${task.seed_size} GB` : '无限制';
     const intervalText = /^\d+$/.test(task.interval) ? `${task.interval} 分钟` : task.interval;
     const sendMessageStatus = task.sendmessage ? '<span class="status status-green">开</span>' : '<span class="status status-red">关</span>';
     const transferStatus = task.transfer ? '<span class="status status-green">开</span>' : '<span class="status status-red">关</span>';
-    const labelText = task.label ? `<span class="badge">${escape_html(task.label)}</span>` : '';
+    const labelText = task.label ? `<span class="badge">${escapeHtml(task.label)}</span>` : '';
     const stateText = getStateText(task.state);
 
     return `
@@ -611,7 +611,7 @@
             <div class="datagrid-title">站点</div>
             <div class="datagrid-content">
               <div class="d-flex align-items-center">
-                <h3 class="mb-0">${escape_html(task.site)}</h3>
+                <h3 class="mb-0">${escapeHtml(task.site)}</h3>
               </div>
             </div>
           </div>
@@ -637,7 +637,7 @@
           </div>
           <div class="datagrid-item">
             <div class="datagrid-title">下载器</div>
-            <div class="datagrid-content">${escape_html(task.downloader_name || "")}</div>
+            <div class="datagrid-content">${escapeHtml(task.downloader_name || "")}</div>
           </div>
           <div class="datagrid-item">
             <div class="datagrid-title">消息推送</div>
@@ -673,7 +673,7 @@
           </div>
           <div class="datagrid-item">
             <div class="datagrid-title">保存目录</div>
-            <div class="datagrid-content">${escape_html(task.savepath || '')}</div>
+            <div class="datagrid-content">${escapeHtml(task.savepath || '')}</div>
           </div>
         </div>
       </div>
@@ -696,7 +696,7 @@
   function show_brushtask_modal() {
     const siteOptions = $("#brushtask_site option").length;
     if (siteOptions <= 1) { // 只有"请选择"选项
-      show_fail_modal("没有可用于刷流的站点，请先维护站点信息！", function () {
+      showFailModal("没有可用于刷流的站点，请先维护站点信息！", function () {
         navmenu('site');
       });
       return;
@@ -715,7 +715,7 @@
   // 显示编辑刷流任务
   function edit_brushtask_modal(brushid) {
     $("#brushtask_id").val(brushid);
-    axios_post_do("brushtask_detail", {"id": brushid}, function (ret) {
+    axiosPostDo("brushtask_detail", {"id": brushid}, function (ret) {
       if (ret.code == 0) {
         //赋值
         $("#brushtask_modal_title").text("编辑任务");
@@ -809,13 +809,13 @@
   // 批量暂停启动刷流任务
   function update_brushtask_state(state) {
 
-    let ids = select_GetSelectedVAL("burshtask");
+    let ids = selectGetSelectedVAL("burshtask");
     let target_state = state == 'Y' ? "启用" : "暂停";
     let tip = ids && ids.length > 0 ? target_state + "选中的刷流任务?" : target_state + "所有刷流任务?"
 
-    show_confirm_modal(tip, function () {
-      axios_post_do("update_brushtask_state", {'state': state, ids:ids }, function (ret) {
-        window_history_refresh();
+    showConfirmModal(tip, function () {
+      axiosPostDo("update_brushtask_state", {'state': state, ids:ids }, function (ret) {
+        windowHistoryRefresh();
       });
     });
     
@@ -823,9 +823,9 @@
 
   // 显示删除刷流任务
   function del_brushtask_modal(brushid, name) {
-    show_confirm_modal("删除刷流任务 " + name + " ？", function () {
-      axios_post_do("del_brushtask", {"id": brushid}, function (ret) {
-        window_history_refresh();
+    showConfirmModal("删除刷流任务 " + name + " ？", function () {
+      axiosPostDo("del_brushtask", {"id": brushid}, function (ret) {
+        windowHistoryRefresh();
       });
     });
   }
@@ -835,7 +835,7 @@
     if (!site_id) {
       return;
     }
-    axios_post_do("get_site", {"id": site_id}, function (ret) {
+    axiosPostDo("get_site", {"id": site_id}, function (ret) {
       $("#brushtask_free").empty().append('<option value="" selected>全部</option>');
       if (ret.site_free) {
         $("#brushtask_free").append('<option value="FREE">免费</option>');
@@ -1107,24 +1107,24 @@
       brushtask_pubdate: brushtask_pubdate_do + "#" + brushtask_pubdate
     };
 
-    axios_post_do("add_brushtask", params, function (ret) {
+    axiosPostDo("add_brushtask", params, function (ret) {
       $("#modal-brushtask").modal('hide');
-      window_history_refresh();
+      windowHistoryRefresh();
     });
   }
 
   // 立即运行任务
   function run_brushtask_now(id, name) {
-    show_confirm_modal("立即执行刷流任务 " + name + " ？", function () {
-      axios_post_do("run_brushtask", {"id": id}, function (ret) {
-        show_success_modal("任务运行完成！", () => window_history_refresh());
+    showConfirmModal("立即执行刷流任务 " + name + " ？", function () {
+      axiosPostDo("run_brushtask", {"id": id}, function (ret) {
+        showSuccessModal("任务运行完成！", () => windowHistoryRefresh());
       });
     });
   }
 
   // 刷流种子下载记录
   function show_brushtask_torrents_modal(id) {
-    axios_post_do("list_brushtask_torrents", { "id": id }, function (ret) {
+    axiosPostDo("list_brushtask_torrents", { "id": id }, function (ret) {
       let content;
       if (ret.code == 0) {
         const downloads = ret.data;
@@ -1375,11 +1375,11 @@
   $(document).ready(function() {
 
     // 请求数据并生成页面
-    axios_post("/data/brushtask", {}, function(ret) {
+    axiosPost("/data/brushtask", {}, function(ret) {
       if (ret.code === 0) {
         generateBrushTaskPage(ret.data);
       } else {
-        show_fail_modal("加载刷流任务失败");
+        showFailModal("加载刷流任务失败");
       }
     });
     

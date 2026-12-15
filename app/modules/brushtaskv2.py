@@ -108,7 +108,7 @@ class BrushTaskV2:
                         if job_item:
                             scheduler_jobs.append(job_item)
                     except Exception as err:
-                        log.error(f"任务 {task.get('name')} 运行周期格式不正确：{str(err)}")
+                        log.error(f"任务 {task.get('name')} 运行周期格式不正确：{err!s}")
                 else:
                     log.error(f"任务 {task.get('name')} 运行周期格式不正确")
 
@@ -314,8 +314,8 @@ class BrushTaskV2:
                     if size:
                         try:
                             total_size += int(float(size))
-                        except (TypeError, ValueError):
-                            pass
+                        except (TypeError, ValueError) as e:
+                            print(e)
                     # 添加种子后不能超过最大下载数量
                     if max_dlcount and success_count >= new_torrent_count:
                         break

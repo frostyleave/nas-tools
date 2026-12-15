@@ -1,14 +1,13 @@
 import asyncio
-import base64
 import copy
 import os
 import threading
 from typing import Annotated
 from urllib.parse import quote
 
-from fastapi import APIRouter, Body, Depends, HTTPException
+from fastapi import APIRouter, Body, Depends
 from fastapi.encoders import jsonable_encoder
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse
 
 import log
 from app.conf.moduleconf import ModuleConf
@@ -407,7 +406,7 @@ def sites_page():
     enriched = []
     for it in cfg_sites:
         new_item = _site_view(it)
-        new_item['favicon'] = f"/data/site_favicon?url={quote(it.strict_url, safe='')}" \
+        new_item['favicon'] = f"/sitefavicon?url={quote(it.strict_url, safe='')}" \
             if it.strict_url and it.strict_url in favicon_urls else ''
         enriched.append(new_item)
         # 填充统计数据
@@ -436,34 +435,6 @@ def sites_page():
             "sourceTypes": SOURCE_TYPES,
         }
     )
-
-
-@data_router.get("/site_favicon")
-def site_favicon(url: str = ""):
-    """
-    按站点地址返回图标图片，供站点列表按需加载
-    """
-    favicon = DbHelper().get_site_favicon(url)
-    if not favicon:
-        raise HTTPException(status_code=404, detail="favicon not found")
-    _, _, payload = favicon.partition(",")
-    try:
-        content = base64.b64decode(payload)
-    except Exception:
-        raise HTTPException(status_code=404, detail="favicon not found") from None
-    media_type = DbHelper.favicon_media_type(content)
-    if not media_type:
-        raise HTTPException(status_code=404, detail="favicon not found")
-    headers = {
-        "Cache-Control": "private, max-age=86400",
-        "X-Content-Type-Options": "nosniff",
-    }
-    if media_type == "image/svg+xml":
-        # SVG 可携带脚本，直接打开时用 CSP 沙箱禁止执行和外部加载
-        headers["Content-Security-Policy"] = (
-            "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:"
-        )
-    return Response(content=content, media_type=media_type, headers=headers)
 
 
 # 媒体库页面
@@ -1172,7 +1143,7 @@ def _get_library_spacesize():
         # 已使用空间
         used_sapce = total_space - free_space
         # 百分比格式化
-        used_percent = "%0.1f" % ((used_sapce / total_space) * 100)
+        used_percent = f"{(used_sapce / total_space) * 100:.1f}"
         # 总剩余空间 格式化
         if free_space > 1024:
             free_space = f"{round(free_space / 1024, 2):,} TB"

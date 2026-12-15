@@ -1,5 +1,5 @@
 import json
-from threading import Lock
+from threading import RLock
 
 import log
 from app.conf import SystemConfig
@@ -17,7 +17,7 @@ from app.utils import JsonUtils, TorrentUtils
 from app.utils.commons import singleton
 from app.utils.types import EventType, MediaType, RssType, SearchType, SystemConfigKey
 
-lock = Lock()
+lock = RLock()
 
 
 def normalize_sites(sites):
@@ -700,34 +700,59 @@ class Subscribe:
                 self.metahelper.delete_meta_data_by_tmdbid(media_info.tmdb_id)
 
         # 更新电视剧（包含已暂停的订阅）
-        rss_tvs = self.get_subscribe_tvs(state=['R', 'P'])
-        for rss_info in rss_tvs.values():
-            rssid = rss_info.get("id")
-            name = rss_info.get("name")
-            year = rss_info.get("year") or ""
-            tmdbid = rss_info.get("tmdbid")
-            season = rss_info.get("season") or 1
-            total = rss_info.get("total")
-            total_ep = rss_info.get("total_ep")
-            lack = rss_info.get("lack")
-            # 更新TMDB信息
-            media_info = self.__get_media_info(tmdbid=tmdbid,
-                                               name=name,
-                                               year=year,
-                                               mtype=MediaType.TV,
-                                               cache=False)
-            if media_info and media_info.tmdb_id:
-                # 获取总集数
-                total_episode = self.media.get_tmdb_season_episodes_num(tv_info=media_info.tmdb_info,
-                                                                        season=int(str(season).replace("S", "")))
-                # 设置总集数的，不更新集数
-                if total_ep:
-                    total_episode = total_ep
-                if total_episode and (name != media_info.title or total != total_episode):
-                    # 新的缺失集数
-                    lack_episode = total_episode - (total - lack)
-                    log.info(
-                        f"【Subscribe】检测到TMDB信息变化，更新电视剧订阅 {name} 为 {media_info.title}，总集数为：{total_episode}")
+        # 与订阅搜索共用锁，避免刷新过程中覆盖搜索读取的缺失集进度
+        with lock:
+            rss_tvs = self.get_subscribe_tvs(state=['R', 'P'])
+            for rss_info in rss_tvs.values():
+                rssid = rss_info.get("id")
+                name = rss_info.get("name")
+                year = rss_info.get("year") or ""
+                tmdbid = rss_info.get("tmdbid")
+                season = rss_info.get("season") or 1
+                total = rss_info.get("total") or 0
+                total_ep = rss_info.get("total_ep")
+                lack = rss_info.get("lack") or 0
+                # 更新TMDB信息
+                media_info = self.__get_media_info(tmdbid=tmdbid,
+                                                   name=name,
+                                                   year=year,
+                                                   mtype=MediaType.TV,
+                                                   cache=False)
+                if media_info and media_info.tmdb_id:
+                    # 获取总集数
+                    total_episode = self.media.get_tmdb_season_episodes_num(tv_info=media_info.tmdb_info,
+                                                                            season=int(str(season).replace("S", "")))
+                    # 设置总集数的，不更新集数
+                    if total_ep:
+                        total_episode = total_ep
+                    if not total_episode:
+                        continue
+                    title_changed = name != media_info.title
+                    total_changed = total_episode != total
+                    if not title_changed and not total_changed:
+                        continue
+                    episodes = None
+                    lack_episode = lack
+                    if total_changed:
+                        # 缺失集以登记薄为准：只丢弃超出新总集数的集，并追加新播出的集
+                        episodes = self.dbhelper.get_rss_tv_episodes(rssid)
+                        if episodes is None:
+                            # 无登记薄时按已获取进度推算缺失集
+                            start = total - lack + 1
+                            if start < 1:
+                                start = 1
+                            episodes = list(range(start, total_episode + 1))
+                        else:
+                            episodes = [ep for ep in episodes if ep <= total_episode]
+                            if total_episode > total:
+                                episodes = sorted(set(episodes).union(range(total + 1, total_episode + 1)))
+                        lack_episode = len(episodes)
+                    if title_changed:
+                        log.info(
+                            f"【Subscribe】检测到TMDB信息变化，更新电视剧订阅 {name} 为 {media_info.title}，总集数为：{total_episode}")
+                    else:
+                        log.info(
+                            f"【Subscribe】检测到TMDB信息变化，更新电视剧订阅 {name} 总集数为：{total_episode}")
                     # 更新订阅信息
                     self.dbhelper.update_rss_tv_tmdb(rid=rssid,
                                                      tmdbid=media_info.tmdb_id,
@@ -739,10 +764,8 @@ class Subscribe:
                                                      desc=media_info.overview,
                                                      note=self.gen_rss_note(media_info))
                     # 更新缺失季集
-                    self.dbhelper.update_rss_tv_episodes(
-                        rid=rssid, 
-                        episodes=range(total_episode - lack_episode + 1, total_episode + 1)
-                    )
+                    if episodes is not None:
+                        self.dbhelper.update_rss_tv_episodes(rid=rssid, episodes=episodes)
                     # 清除TMDB缓存
                     self.metahelper.delete_meta_data_by_tmdbid(media_info.tmdb_id)
         log.info("【Subscribe】订阅TMDB信息刷新完成")
@@ -784,6 +807,11 @@ class Subscribe:
         :param rssid: 订阅ID，未输入时搜索所有状态为D的，输入时搜索该ID任何状态的（已暂停的除外）
         :param state: 搜索的状态，默认为队列中才搜索
         """
+        with lock:
+            self._subscribe_search_movie(rssid=rssid, state=state)
+
+    def _subscribe_search_movie(self, rssid=None, state='D'):
+        """搜索电影RSS（调用方需持有订阅锁）"""
         if rssid:
             rss_movies = self.get_subscribe_movies(rid=rssid)
         else:
@@ -883,18 +911,24 @@ class Subscribe:
         :param rssid: 订阅ID，未输入时搜索所有状态为D的，输入时检索该ID任何状态的（已暂停的除外）
         :param state: 检索的状态，默认为队列中才检索
         """
+        with lock:
+            self._subscribe_search_tv(rssid=rssid, state=state)
+
+    def _subscribe_search_tv(self, rssid=None, state="D"):
+        """搜索电视剧RSS（调用方需持有订阅锁）"""
         if rssid:
             rss_tvs = self.get_subscribe_tvs(rid=rssid)
         else:
             rss_tvs = self.get_subscribe_tvs(state=state)
         if rss_tvs:
             log.info(f"【Subscribe】共有 {len(rss_tvs)} 个电视剧订阅需要检索")
-        rss_no_exists = {}
         for rss_info in rss_tvs.values():
             # 已暂停的订阅不进行站点检索
             if rss_info.get("state") == 'P':
                 log.info(f"【Subscribe】电视剧 {rss_info.get('name')} 订阅已暂停，跳过检索")
                 continue
+            # 每个订阅单独维护缺失季集，避免同一剧集的多季订阅互相影响
+            rss_no_exists = {}
             rssid = rss_info.get("id")
             # 未配置搜索站点时不做站点搜索；队列中或搜索异常中断的订阅转入订阅状态
             if not rss_info.get("search_sites"):
@@ -953,7 +987,7 @@ class Subscribe:
                             log.info(f"【Subscribe】电视剧 {media_info.get_title_string()} 订阅剧集已全部存在")
                             self.finish_rss_subscribe(rssid=rss_info.get("id"), media=media_info)
                         continue
-                    # 同一 tmdb_id 存在多季订阅时按季合并，避免后一季覆盖前一季
+                    # 登记当前订阅季的缺失集，再与媒体库缺失集取交集
                     TorrentUtils.add_no_exists(target=rss_no_exists,
                                                tmdb_id=media_info.tmdb_id,
                                                season=season,

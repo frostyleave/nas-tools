@@ -525,15 +525,15 @@ class SearchProxy:
 
         def se_sort(k):
             k = re.sub(r" +|(?<=s\d)\D*?(?=e)|(?<=s\d\d)\D*?(?=e)",
-                       " ", k[0], flags=re.I).split()
+                       " ", k[0], flags=re.IGNORECASE).split()
             if len(k) == 1:
-                if re.match(r"^(S\d+)-S\d+$", k[0], flags=re.I) \
-                        or re.match(r"^(E\d+)-E\d+$", k[0], flags=re.I):
+                if re.match(r"^(S\d+)-S\d+$", k[0], flags=re.IGNORECASE) \
+                        or re.match(r"^(E\d+)-E\d+$", k[0], flags=re.IGNORECASE):
                     parts = k[0].split('-')
                     if len(parts) == 2:
                         return (parts[1], parts[0])
                 return (k[0], "FF")
-            if re.match(r"^(E\d+)-E\d+$", k[1], flags=re.I):
+            if re.match(r"^(E\d+)-E\d+$", k[1], flags=re.IGNORECASE):
                 parts = k[1].split('-')
                 if len(parts) == 2:
                     return (k[0], f'{parts[1]}-{parts[0]}')
@@ -543,7 +543,7 @@ class SearchProxy:
             # 分辨率排序值，如 1920x1080 取高度，无法识别时排最后
             if not respix:
                 return -1
-            m = re.search(r"\d{3,4}\s*[x×]\s*(\d{3,4})", respix, flags=re.I)
+            m = re.search(r"\d{3,4}\s*[x×]\s*(\d{3,4})", respix, flags=re.IGNORECASE)
             if m:
                 return int(m.group(1))
             m = re.search(r"(\d{3,4})", respix)
@@ -563,16 +563,10 @@ class SearchProxy:
 
         # 批量载入订阅集合，避免逐项查库
         need_status_items = [item for item in search_results.values() if item.get("tmdbid")]
-        if need_status_items:
-            status_results = MediaStatusChecker().get_media_exists_info_batch([
-                (item.get("type_key", ""),
-                 item.get("title", ""),
-                 item.get("year", ""),
-                 item.get("tmdbid"))
-                for item in need_status_items])
-            for item, (fav, rssid, _) in zip(need_status_items, status_results):
-                item["fav"] = fav
-                item["rssid"] = rssid
+        MediaStatusChecker().fill_media_exists_info(need_status_items,
+                                                    mediaid_key="tmdbid",
+                                                    type_key="type_key",
+                                                    include_url=False)
 
         for item in search_results.values():
             # 排序筛选器: 季倒序

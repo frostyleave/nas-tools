@@ -127,25 +127,25 @@
 
   // 保存配置
   function save_config_plugin(id, prefix, func) {
-    let params = input_select_GetVal(`modal-plugin-${id}`, prefix);
+    let params = inputSelectGetVal(`modal-plugin-${id}`, prefix);
     let selectgroup_config = {};
     $(`#modal-plugin-${id} div[class^='form-selectgroup']`).each(function () {
       let name = $(this).attr("id");
       if ($(this).data('type') == 'radio') {
-        selectgroup_config[name.replace(prefix, "")] = select_GetSelectedRadioVAL(name);
+        selectgroup_config[name.replace(prefix, "")] = selectGetSelectedRadioVAL(name);
       } else {
-        selectgroup_config[name.replace(prefix, "")] = select_GetSelectedVAL(name);
+        selectgroup_config[name.replace(prefix, "")] = selectGetSelectedVAL(name);
       }
     })
     params = { ...params, ...selectgroup_config }
-    axios_post("/sys/update_plugin_config", { plugin: id, config: params }, func);
+    axiosPost("/sys/update_plugin_config", { plugin: id, config: params }, func);
   }
 
   //保存配置、关闭和刷新页面
   function save_plugin_config(plugin, prefix) {
     $("#modal-plugin-" + plugin).modal('hide');
     save_config_plugin(plugin, prefix, function (ret) {
-      window_history_refresh();
+      windowHistoryRefresh();
     });
   }
 
@@ -222,14 +222,14 @@
   function load_plugin_apps_modal() {
     $("#plugin_apps_content").empty();
     // 获取插件列表
-    axios_post_do("get_plugin_apps", {}, function (ret) {
+    axiosPostDo("get_plugin_apps", {}, function (ret) {
       draw_plugin_table(ret, false)
     });
   }
 
   // 显示插件页面
   function show_plugin_extra_page(id) {
-    axios_post_do("get_plugin_page", { id: id }, function (ret) {
+    axiosPostDo("get_plugin_page", { id: id }, function (ret) {
       if (ret.code === 0) {
         $("#modal-plugin-" + id).modal('hide');
         $("#plugin_page_title").text(ret.title);
@@ -250,12 +250,12 @@
 
   // 安装插件
   function install_plugin(id, name) {
-    axios_post("/sys/install_plugin", { id: id }, function (ret) {
+    axiosPost("/sys/install_plugin", { id: id }, function (ret) {
       $("#modal-plugin-apps").modal('hide');
       if (ret.code === 0) {
-        show_success_modal(name + " 插件安装成功！", () => window_history_refresh());
+        showSuccessModal(name + " 插件安装成功！", () => windowHistoryRefresh());
       } else {
-        show_fail_modal(ret.msg, function () {
+        showFailModal(ret.msg, function () {
           $("#modal-plugin-apps").modal('show');
         });
       }
@@ -264,14 +264,14 @@
 
   // 卸载插件
   function uninstall_plugin(id, name) {
-    axios_post("/sys/uninstall_plugin", { id: id }, function (ret) {
+    axiosPost("/sys/uninstall_plugin", { id: id }, function (ret) {
       $("#modal-plugin-apps").modal('hide');
       if (ret.code === 0) {
-        show_warning_modal(name + " 插件已卸载！", function () {
-          window_history_refresh();
+        showWarningModal(name + " 插件已卸载！", function () {
+          windowHistoryRefresh();
         });
       } else {
-        show_fail_modal(ret.msg, function () {
+        showFailModal(ret.msg, function () {
           $("#modal-plugin-apps").modal('show');
         });
       }
@@ -280,7 +280,7 @@
 
   // 询问取消订阅
   function uninstall_plugin_click(pluginId, pluginName) {
-    show_ask_modal("是否确定将 " + pluginName + " 插件卸载？", function () {
+    showAskModal("是否确定将 " + pluginName + " 插件卸载？", function () {
       uninstall_plugin(pluginId, pluginName);
     });
   }
@@ -336,7 +336,7 @@
   function load_plugin_history(pluginId, pluginName, page) {
     page = page || 1;
     $("#plugin_history_content").html('<div class="text-muted">加载中...</div>');
-    axios_post('/data/plugin_history', { plugin_id: pluginId, page: page }, function (ret) {
+    axiosPost('/data/plugin_history', { plugin_id: pluginId, page: page }, function (ret) {
       if (ret.code !== 0) {
         $("#plugin_history_content").html(
           `<div class="text-danger">${escape_plugin_text(ret.msg || '获取运行历史失败')}</div>`
@@ -437,7 +437,7 @@
   // 页面加载完成后初始化
   $(document).ready(function () {
 
-    axios_post('/data/plugin', {}, function (response) {
+    axiosPost('/data/plugin', {}, function (response) {
       if (response.code === 0 && response.data) {
         // 绘制插件表格
         drawPluginList(response.data.Plugins);

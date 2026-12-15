@@ -117,26 +117,26 @@
       $("#tmdbcache_title").removeClass("is-invalid");
     }
     $("#modal-tmdbcache-modify").modal('hide');
-    axios_post_do("modify_tmdb_cache", {"key": key, "title": title}, function () {
-      window_history_refresh();
+    axiosPostDo("modify_tmdb_cache", {"key": key, "title": title}, function () {
+      windowHistoryRefresh();
     });
   }
 
   //清空TMDB缓存
   function clear_tmdb_cache() {
-    show_confirm_modal("清空TMDB缓存后，将会增加TMDB API的请求次数，增加搜索响应时间，但是可以一次性解决TMDB改名后本地缓存未更新的问题，是否确认？", function () {
-      axios_post_do("clear_tmdb_cache", {}, function (ret) {
-        show_success_modal("TMDB缓存清理完成！");
-        window_history_refresh();
+    showConfirmModal("清空TMDB缓存后，将会增加TMDB API的请求次数，增加搜索响应时间，但是可以一次性解决TMDB改名后本地缓存未更新的问题，是否确认？", function () {
+      axiosPostDo("clear_tmdb_cache", {}, function (ret) {
+        showSuccessModal("TMDB缓存清理完成！");
+        windowHistoryRefresh();
       });
     });
   }
 
   //删除提示
   function manual_delete(key) {
-    show_confirm_modal(key + " 对应的缓存TMDB条目将被删除，是否确认？", function () {
-      axios_post_do("delete_tmdb_cache", {"cache_key": key}, function () {
-        window_history_refresh();
+    showConfirmModal(key + " 对应的缓存TMDB条目将被删除，是否确认？", function () {
+      axiosPostDo("delete_tmdb_cache", {"cache_key": key}, function () {
+        windowHistoryRefresh();
       });
     });
   }
@@ -163,16 +163,6 @@
     tmdbcache_page = parseInt(page) || 1;
     const pageNum = 20;
 
-    // HTML 转义，避免标题中的引号/尖括号破坏结构
-    function escapeHtml(value) {
-      return String(value === undefined || value === null ? '' : value)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
     // 设置搜索框的值
     $('#search_word').val(tmdbcache_search);
 
@@ -181,7 +171,7 @@
     requestData.s = tmdbcache_search;
     requestData.page = tmdbcache_page;
 
-    axios_post('/data/tmdbcache', requestData, function(response) {
+    axiosPost('/data/tmdbcache', requestData, function(response) {
 
       if (response.code === 0 && response.data) {
         
@@ -317,7 +307,7 @@
             `);
 
             var total_page = (data.TotalCount + pageNum - 1) / pageNum;
-            var page_range = get_page_range(data.CurrentPage, total_page);
+            var page_range = getPageRange(data.CurrentPage, total_page);
             // 页码
             page_range.forEach(page => {
               const active = page == data.CurrentPage ? 'active' : '';

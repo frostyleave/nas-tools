@@ -831,13 +831,13 @@ class Downloader:
     def batch_download(self,
                        in_from: SearchType,
                        media_list: list,
-                       need_tvs: dict = None,
+                       need_tvs: dict | None = None,
                        user_name=None):
         """根据命中的种子媒体信息批量添加下载（委托给 BatchDownloader）"""
         return self._batch_downloader.execute(in_from, media_list, need_tvs, user_name)
 
     def check_exists_medias(self, meta_info, no_exists=None, total_ep=None):
-        """检查媒体库是否存在（委托给 MediaExistenceChecker）"""
+        """检查媒体库是否存在"""
         return self._media_checker.check(meta_info, no_exists, total_ep)
 
     def get_files(self, tid, downloader_id=None):

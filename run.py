@@ -6,6 +6,7 @@ import uvicorn
 from fastapi import FastAPI
 
 from app.core.runtime_state import request_shutdown
+from app.utils.network_utils import NetworkUtils
 from config import Config
 from log import setup_logging
 
@@ -49,6 +50,7 @@ def sigal_handler(num, stack):
 signal.signal(signal.SIGINT, sigal_handler)
 signal.signal(signal.SIGTERM, sigal_handler)
 
+
 # 生成运行配置
 def get_run_config(app: FastAPI) -> uvicorn.Config:
 
@@ -63,12 +65,14 @@ def get_run_config(app: FastAPI) -> uvicorn.Config:
         _log_level = app_conf.get('loglevel', 'info')
 
     # 生成配置
-    uvicorn_config = uvicorn.Config(app, 
-                                    host=_web_host, 
+    uvicorn_config = uvicorn.Config(app,
+                                    host=_web_host,
                                     port=_web_port,
                                     reload=False,
                                     log_level=_log_level,
                                     workers=1,
+                                    proxy_headers=True,
+                                    forwarded_allow_ips=NetworkUtils.get_forwarded_allow_ips(),
                                     timeout_graceful_shutdown=10)
 
     return uvicorn_config

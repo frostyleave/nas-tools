@@ -6,7 +6,7 @@
 
 - umask含义详见：http://www.01happy.com/linux-umask-analyze 。
 
-- 创建后请根据 [配置说明](https://github.com/frostyleave/nas-tools#%E9%85%8D%E7%BD%AE) 及该文件本身的注释，修改`config/config.yaml`，修改好后再重启容器，最后访问`http://<ip>:3000`。
+- 首次启动时自动根据 `config.example.yaml` 在配置目录生成 `config/config.yaml`，请根据 [配置说明](https://github.com/frostyleave/nas-tools#%E9%85%8D%E7%BD%AE) 及该文件本身的注释修改后重启容器，最后访问`http://<ip>:3000`。
 
 **docker cli**
 
@@ -20,7 +20,7 @@ docker run -d \
     -e PUID=0     `# 想切换为哪个用户来运行程序，该用户的uid，详见下方说明` \
     -e PGID=0     `# 想切换为哪个用户来运行程序，该用户的gid，详见下方说明` \
     -e UMASK=000  `# 掩码权限，默认000，可以考虑设置为022` \
-    jxxghp/nas-tools
+    kimwesley/nas-tools:latest
 ```
 
 **docker-compose**
@@ -31,7 +31,7 @@ docker run -d \
 version: "3"
 services:
   nas-tools:
-    image: jxxghp/nas-tools:latest
+    image: kimwesley/nas-tools:latest
     ports:
       - 3000:3000        # 默认的webui控制端口
     volumes:

@@ -90,12 +90,12 @@
 
   //显示弹出窗口
   function show_rename_modal(id, path, rmt_mode) {
-    show_manual_transfer_modal(1, path, rmt_mode, '', id, '');
+    showManualTransferModal(1, path, rmt_mode, '', id, '');
   }
 
   //显示自定义识别窗口
   function show_rename_udf_modal() {
-    show_manual_transfer_modal(3, '', '', '', '', '');
+    showManualTransferModal(3, '', '', '', '', '');
   }
 
   //删除路径
@@ -105,32 +105,32 @@
     }
     const cmd = "del_unknown_path";
     const data = {"id": id};
-    axios_post_do(cmd, data, function (ret) {
-      window_history_refresh();
+    axiosPostDo(cmd, data, function (ret) {
+      windowHistoryRefresh();
     });
   }
 
 
   //批量删除
   function delete_checked_unknown() {
-    let logids = select_GetSelectedVAL("unknow_record");
+    let logids = selectGetSelectedVAL("unknow_record");
     if (logids.length === 0) {
       return;
     }
-    show_confirm_modal("是否确认删除所有选中的未识别记录？", function () {
-      axios_post_do("del_unknown_path", {"id": logids}, function (ret) {
-        window_history_refresh();
+    showConfirmModal("是否确认删除所有选中的未识别记录？", function () {
+      axiosPostDo("del_unknown_path", {"id": logids}, function (ret) {
+        windowHistoryRefresh();
       });
     })
   }
 
   //批量重新识别
   function reidentification_all() {
-    let logids = select_GetSelectedVAL("unknow_record");
+    let logids = selectGetSelectedVAL("unknow_record");
     if (logids.length === 0) {
       return;
     }
-    re_identification("unidentification", logids);
+    reIdentification("unidentification", logids);
   }
 
 </script>
@@ -165,7 +165,7 @@
     requestData.s = unidentification_search;
     requestData.page = unidentification_page;
 
-    axios_post('/data/unidentification', requestData, function(response) {
+    axiosPost('/data/unidentification', requestData, function(response) {
 
       if (response.code === 0 && response.data) {
 
@@ -195,7 +195,7 @@
             tableHeader.prepend(`
               <th class="w-1 table-checkbox-col">
                 <input class="form-check-input m-0 align-middle" type="checkbox" aria-label="全选"
-                       onclick="select_SelectALL($(this).prop('checked'), 'unknow_record')">
+                       onclick="selectSelectALL($(this).prop('checked'), 'unknow_record')">
               </th>
             `);
             tableContainer.addClass('table-page-body');
@@ -225,7 +225,7 @@
                       <i class="ti ti-dots-vertical fs-2"></i>
                     </a>
                     <div class="dropdown-menu dropdown-menu-end">
-                      <a class="dropdown-item" href='javascript:re_identification("unidentification", ["${path.id}"])'>
+                      <a class="dropdown-item" href='javascript:reIdentification("unidentification", ["${path.id}"])'>
                         重新识别
                       </a>
                       <a class="dropdown-item" href='javascript:show_rename_modal("${path.id}", "${path.name}", "${path.rmt_mode}")'>
@@ -258,7 +258,7 @@
             `);
 
             var total_page = (data.TotalCount + pageNum - 1) / pageNum;
-            var page_range = get_page_range(data.CurrentPage, total_page);
+            var page_range = getPageRange(data.CurrentPage, total_page);
 
             // 页码
             page_range.forEach(page => {

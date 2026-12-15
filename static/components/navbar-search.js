@@ -29,16 +29,16 @@
       const sysInfo = this._userMenuData;
 
       let html = `
-        <a class="dropdown-item theme-menu-item" data-id="light" href="javascript:void(0)" onclick="theme_toggle(this)" role="button">明亮白<i class="ti ti-check theme-menu-check"></i></a>
-        <a class="dropdown-item theme-menu-item" data-id="dark" href="javascript:void(0)" onclick="theme_toggle(this)" role="button">暗夜黑<i class="ti ti-check theme-menu-check"></i></a>
-        <a class="dropdown-item theme-menu-item" data-id="midnight" href="javascript:void(0)" onclick="theme_toggle(this)" role="button">午夜紫<i class="ti ti-check theme-menu-check"></i></a>
+        <a class="dropdown-item theme-menu-item" data-id="light" href="javascript:void(0)" onclick="themeToggle(this)" role="button">明亮白<i class="ti ti-check theme-menu-check"></i></a>
+        <a class="dropdown-item theme-menu-item" data-id="dark" href="javascript:void(0)" onclick="themeToggle(this)" role="button">暗夜黑<i class="ti ti-check theme-menu-check"></i></a>
+        <a class="dropdown-item theme-menu-item" data-id="midnight" href="javascript:void(0)" onclick="themeToggle(this)" role="button">午夜紫<i class="ti ti-check theme-menu-check"></i></a>
         <div class="dropdown-divider"></div>`;
 
       // 消息中心、实时日志与后端一致，仅管理员（level >= 9）可见
       if (Number(sysInfo.level) >= 9) {
         html += `
-          <a class="dropdown-item" href="javascript:show_message_modal()" role="button">消息中心</a>
-          <a class="dropdown-item" href="javascript:show_logging_modal()" role="button">实时日志</a>
+          <a class="dropdown-item" href="javascript:showMessageModal()" role="button">消息中心</a>
+          <a class="dropdown-item" href="javascript:showLoggingModal()" role="button">实时日志</a>
           <div class="dropdown-divider"></div>`;
       }
 
@@ -48,7 +48,7 @@
       }
 
       html += `
-        <a class="dropdown-item" href="javascript:show_change_password_modal()">修改密码</a>
+        <a class="dropdown-item" href="javascript:showChangePasswordModal()">修改密码</a>
         <a class="dropdown-item" href="javascript:logout()"> 注销 <span class="text-muted mx-3"></span></a>
         <div class="dropdown-divider"></div>`;
 
@@ -114,8 +114,8 @@
       this.querySelectorAll('.nav-search-trigger').forEach((el) => {
         el.addEventListener('click', (event) => {
           event.preventDefault();
-          if (typeof show_quick_search_modal === 'function') {
-            show_quick_search_modal();
+          if (typeof showQuickSearchModal === 'function') {
+            showQuickSearchModal();
           }
         });
       });

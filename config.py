@@ -54,8 +54,8 @@ class Config:
         if hasattr(time, "tzset"):
             try:
                 time.tzset()
-            except Exception:
-                pass
+            except Exception as e:
+                print(e)
         self._config = {}
         self.init_config()
 
@@ -64,10 +64,10 @@ class Config:
             inner_cfg_path = self.get_inner_config_path()
             if not os.path.exists(self._config_path):
                 os.makedirs(os.path.dirname(self._config_path), exist_ok=True)
-                cfg_tp_path = os.path.join(inner_cfg_path, "config.yaml")
+                cfg_tp_path = os.path.join(inner_cfg_path, "config.example.yaml")
                 cfg_tp_path = cfg_tp_path.replace("\\", "/")
                 shutil.copy(cfg_tp_path, self._config_path)
-                print("【Config】config.yaml 配置文件不存在，已将配置文件模板复制到配置目录...")
+                print("【Config】config.yaml 配置文件不存在，已根据 config.example.yaml 生成...")
 
             with open(self._config_path, mode='r', encoding='utf-8') as cf:
                 try:
@@ -75,7 +75,7 @@ class Config:
                     print(f"正在加载配置：{self._config_path}")
                     self._config = ruamel.yaml.YAML().load(cf)
                 except Exception as e:
-                    print(f"【Config】配置文件 config.yaml 格式出现严重错误! 请检查：{str(e)}")
+                    print(f"【Config】配置文件 config.yaml 格式出现严重错误! 请检查：{e!s}")
                     self._config = {}
 
             with open(os.path.join(inner_cfg_path, "menu.json"), "rb") as f:

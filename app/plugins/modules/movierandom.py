@@ -248,7 +248,7 @@ class MovieRandom(_IPluginModule):
         return """
           // 删除随机电影历史记录
           function MovieRandom_delete_history(id){
-            axios_post("/sys/run_plugin_method", {"plugin_id": 'MovieRandom', 'method': 'delete_random_history', 'tmdb_id': id}, function (ret) {
+            axiosPost("/sys/run_plugin_method", {"plugin_id": 'MovieRandom', 'method': 'delete_random_history', 'tmdb_id': id}, function (ret) {
               $("#movie_random_history_" + id).remove();
             });
 

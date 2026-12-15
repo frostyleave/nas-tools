@@ -482,22 +482,22 @@ class Scraper:
                 scraper_movie_nfo = self._scraper_nfo.get("movie")
                 scraper_movie_pic = self._scraper_pic.get("movie")
                 #  movie nfo
-                if scraper_movie_nfo.get("basic") or scraper_movie_nfo.get("credits"):
-                    # 已存在时不处理
-                    if force_nfo \
-                            or (not os.path.exists(os.path.join(dir_path, "movie.nfo"))
-                                and not os.path.exists(os.path.join(dir_path, "%s.nfo" % file_name))):
-                        # 查询Douban信息
-                        if scraper_movie_nfo.get("credits") and scraper_movie_nfo.get("credits_chinese"):
-                            doubaninfo = douban.get_douban_info(media)
-                        else:
-                            doubaninfo = None
-                        #  生成电影描述文件
-                        self.__gen_movie_nfo_file(tmdbinfo=media.tmdb_info,
-                                                  doubaninfo=doubaninfo,
-                                                  scraper_movie_nfo=scraper_movie_nfo,
-                                                  out_path=dir_path,
-                                                  file_name=file_name)
+                # 已存在时不处理
+                if (scraper_movie_nfo.get("basic") or scraper_movie_nfo.get("credits")) and (
+                        force_nfo
+                        or (not os.path.exists(os.path.join(dir_path, "movie.nfo"))
+                            and not os.path.exists(os.path.join(dir_path, f"{file_name}.nfo")))):
+                    # 查询Douban信息
+                    if scraper_movie_nfo.get("credits") and scraper_movie_nfo.get("credits_chinese"):
+                        doubaninfo = douban.get_douban_info(media)
+                    else:
+                        doubaninfo = None
+                    #  生成电影描述文件
+                    self.__gen_movie_nfo_file(tmdbinfo=media.tmdb_info,
+                                              doubaninfo=doubaninfo,
+                                              scraper_movie_nfo=scraper_movie_nfo,
+                                              out_path=dir_path,
+                                              file_name=file_name)
                 # poster
                 if scraper_movie_pic.get("poster"):
                     poster_image = media.get_poster_image(original=True)
@@ -538,19 +538,19 @@ class Scraper:
                 scraper_tv_nfo = self._scraper_nfo.get("tv")
                 scraper_tv_pic = self._scraper_pic.get("tv")
                 # tv nfo
-                if force_nfo \
-                        or not os.path.exists(os.path.join(os.path.dirname(dir_path), "tvshow.nfo")):
-                    if scraper_tv_nfo.get("basic") or scraper_tv_nfo.get("credits"):
-                        # 查询Douban信息
-                        if scraper_tv_nfo.get("credits") and scraper_tv_nfo.get("credits_chinese"):
-                            doubaninfo = douban.get_douban_info(media)
-                        else:
-                            doubaninfo = None
-                        # 根目录描述文件
-                        self.__gen_tv_nfo_file(tmdbinfo=media.tmdb_info,
-                                               doubaninfo=doubaninfo,
-                                               scraper_tv_nfo=scraper_tv_nfo,
-                                               out_path=os.path.dirname(dir_path))
+                if (force_nfo
+                        or not os.path.exists(os.path.join(os.path.dirname(dir_path), "tvshow.nfo"))) \
+                        and (scraper_tv_nfo.get("basic") or scraper_tv_nfo.get("credits")):
+                    # 查询Douban信息
+                    if scraper_tv_nfo.get("credits") and scraper_tv_nfo.get("credits_chinese"):
+                        doubaninfo = douban.get_douban_info(media)
+                    else:
+                        doubaninfo = None
+                    # 根目录描述文件
+                    self.__gen_tv_nfo_file(tmdbinfo=media.tmdb_info,
+                                           doubaninfo=doubaninfo,
+                                           scraper_tv_nfo=scraper_tv_nfo,
+                                           out_path=os.path.dirname(dir_path))
                 # poster
                 if scraper_tv_pic.get("poster"):
                     poster_image = media.get_poster_image(original=True)
@@ -587,30 +587,28 @@ class Scraper:
                     if thumb_image:
                         self.__save_image(thumb_image, os.path.dirname(dir_path), "thumb", force_pic)
                 # season nfo
-                if scraper_tv_nfo.get("season_basic"):
-                    if force_nfo \
-                            or not os.path.exists(os.path.join(dir_path, "season.nfo")):
-                        # season nfo
-                        seasoninfo = media_resolver.get_tmdb_tv_season_detail(tmdbid=media.tmdb_id,
-                                                                          season=int(media.get_season_seq()))
-                        if seasoninfo:
-                            self.__gen_tv_season_nfo_file(seasoninfo=seasoninfo,
-                                                          season=int(media.get_season_seq()),
-                                                          out_path=dir_path)
+                if scraper_tv_nfo.get("season_basic") \
+                        and (force_nfo or not os.path.exists(os.path.join(dir_path, "season.nfo"))):
+                    # season nfo
+                    seasoninfo = media_resolver.get_tmdb_tv_season_detail(tmdbid=media.tmdb_id,
+                                                                      season=int(media.get_season_seq()))
+                    if seasoninfo:
+                        self.__gen_tv_season_nfo_file(seasoninfo=seasoninfo,
+                                                      season=int(media.get_season_seq()),
+                                                      out_path=dir_path)
                 # episode nfo
-                if scraper_tv_nfo.get("episode_basic") \
-                        or scraper_tv_nfo.get("episode_credits"):
-                    if force_nfo \
-                            or not os.path.exists(os.path.join(dir_path, f"{file_name}.nfo")):
-                        seasoninfo = media_resolver.get_tmdb_tv_season_detail(tmdbid=media.tmdb_id,
-                                                                          season=int(media.get_season_seq()))
-                        if seasoninfo:
-                            self.__gen_tv_episode_nfo_file(seasoninfo=seasoninfo,
-                                                           scraper_tv_nfo=scraper_tv_nfo,
-                                                           season=int(media.get_season_seq()),
-                                                           episode=int(media.get_episode_seq()),
-                                                           out_path=dir_path,
-                                                           file_name=file_name)
+                if (scraper_tv_nfo.get("episode_basic")
+                        or scraper_tv_nfo.get("episode_credits")) \
+                        and (force_nfo or not os.path.exists(os.path.join(dir_path, f"{file_name}.nfo"))):
+                    seasoninfo = media_resolver.get_tmdb_tv_season_detail(tmdbid=media.tmdb_id,
+                                                                      season=int(media.get_season_seq()))
+                    if seasoninfo:
+                        self.__gen_tv_episode_nfo_file(seasoninfo=seasoninfo,
+                                                       scraper_tv_nfo=scraper_tv_nfo,
+                                                       season=int(media.get_season_seq()),
+                                                       episode=int(media.get_episode_seq()),
+                                                       out_path=dir_path,
+                                                       file_name=file_name)
                 # season poster
                 if scraper_tv_pic.get("season_poster"):
                     season_poster = "season{}-poster".format(media.get_season_seq().rjust(2, '0'))

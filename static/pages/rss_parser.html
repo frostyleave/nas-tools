@@ -134,7 +134,7 @@
       return;
     }
 
-    load_ace(function () {
+    loadAce(function () {
       if (!window.ace) {
         if (callback) callback();
         return;
@@ -189,7 +189,7 @@
       $("#rssparser_name").removeClass("is-invalid");
     }
     if (!json_editor) {
-      show_fail_modal("编辑器加载中，请稍后再试");
+      showFailModal("编辑器加载中，请稍后再试");
       return;
     }
     try {
@@ -200,9 +200,9 @@
         format: json_editor.getValue(),
         params: $("#rssparser_params").val()
       };
-      axios_post_do("update_rssparser", params, function (ret) {
+      axiosPostDo("update_rssparser", params, function (ret) {
         $("#modal-userrss-parser").modal('hide');
-        window_history_refresh();
+        windowHistoryRefresh();
       });
     } catch(err) {
         console.log(err);
@@ -211,10 +211,10 @@
 
   // 删除解析器
   function delete_rssparser(id) {
-    show_ask_modal("是否确认删除该解析器？ ", function () {
+    showAskModal("是否确认删除该解析器？ ", function () {
       const params = {"id": id};
-      axios_post_do("delete_rssparser", params, function (ret) {
-        window_history_refresh();
+      axiosPostDo("delete_rssparser", params, function (ret) {
+        windowHistoryRefresh();
       });
     });
   }
@@ -222,7 +222,7 @@
   // 编辑解析器
   function show_edit_rssparser_modal(id) {
     $("#rssparser_id").val(id);
-    axios_post_do("get_rssparser", {id: id}, function (ret) {
+    axiosPostDo("get_rssparser", {id: id}, function (ret) {
       if (ret.code == 0) {
         $("#rssparser_name").val(ret.detail.name);
         $("#rssparser_type").val(ret.detail.type);
@@ -246,9 +246,9 @@
 
 <script type="text/javascript">
 
-  // 页面加载完成后，使用axios_post请求/data/rss_parser接口获取数据并填充页面
+  // 页面加载完成后，使用axiosPost请求/data/rss_parser接口获取数据并填充页面
   $(document).ready(function() {
-    axios_post('/data/rss_parser', {}, function(response) {
+    axiosPost('/data/rss_parser', {}, function(response) {
       if (response.code === 0 && response.data) {
         const data = response.data;
 

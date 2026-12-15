@@ -277,10 +277,9 @@ class MetaVideo(MetaBase):
                                 else:
                                     self.en_roman_digit = token
                         self._continue_flag = False
-                    elif token.isdigit() and len(token) == 4:
+                    elif token.isdigit() and len(token) == 4 and not self._unknown_name_str:
                         # 4位数字，可能是年份，也可能真的是标题的一部分，也有可能是集
-                        if not self._unknown_name_str:
-                            self._unknown_name_str = token
+                        self._unknown_name_str = token
                 else:
                     # 名字未出现前的第一个数字，记下来
                     if not self._unknown_name_str:

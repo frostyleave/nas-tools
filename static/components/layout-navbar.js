@@ -28,11 +28,11 @@
       );
     }
 
-    get navbar_list() {
+    get navbarList() {
       return this._navbarList;
     }
 
-    set navbar_list(value) {
+    set navbarList(value) {
       this._navbarList = Array.isArray(value) ? value : [];
       if (this.isConnected) {
         this._render();
@@ -40,11 +40,11 @@
       }
     }
 
-    get layout_appversion() {
+    get layoutAppversion() {
       return fixedText(this.getAttribute('layout-appversion')) || FALLBACK_VERSION;
     }
 
-    set layout_appversion(value) {
+    set layoutAppversion(value) {
       this.setAttribute('layout-appversion', value);
     }
 
@@ -64,7 +64,7 @@
     attributeChangedCallback(name, oldValue, newValue) {
       if (name === 'layout-appversion' && oldValue !== newValue) {
         const el = this.querySelector('.lit-navbar-version');
-        if (el) el.textContent = this.layout_appversion;
+        if (el) el.textContent = this.layoutAppversion;
       }
     }
 
@@ -87,7 +87,7 @@
       }, 100);
     }
 
-    update_active(page) {
+    updateActive(page) {
       let name = page != null
         ? page
         : (window.history.state && window.history.state.page);
@@ -108,7 +108,7 @@
         a.classList.toggle('lit-navbar-accordion-item', !active);
       });
 
-      this.show_collapse(this._activeName);
+      this.showCollapse(this._activeName);
       this._syncLiquid(animate);
     }
 
@@ -173,7 +173,7 @@
     }
 
     // 兼容旧 API；当前菜单是扁平结构，没有折叠容器
-    show_collapse(_page) {
+    showCollapse(_page) {
     }
 
     _render() {
@@ -214,7 +214,7 @@
           </div>
         </div>`;
 
-      root.querySelector('.lit-navbar-version').textContent = this.layout_appversion;
+      root.querySelector('.lit-navbar-version').textContent = this.layoutAppversion;
 
       const accordion = root.querySelector('.accordion');
 

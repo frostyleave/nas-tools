@@ -383,8 +383,8 @@ class SystemUtils:
                         processes.append({
                             "id": proc.pid, "name": proc.name(), "time": runtime_str, "memory": mem_mb
                         })
-            except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
-                pass
+            except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess) as e:
+                print(e)
         return processes
     
     @staticmethod

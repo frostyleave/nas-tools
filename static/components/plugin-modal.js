@@ -241,7 +241,7 @@
 
       this.innerHTML = renderModal(id, name, config, fields, prefix, page);
 
-      // 插件弹窗异步插入页面，fresh_tooltip() 执行时这些元素还不存在，需在此单独初始化
+      // 插件弹窗异步插入页面，freshTooltip() 执行时这些元素还不存在，需在此单独初始化
       this.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((el) => {
         bootstrap.Tooltip.getOrCreateInstance(el);
       });

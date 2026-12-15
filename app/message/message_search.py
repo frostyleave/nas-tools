@@ -41,8 +41,6 @@ class MessageSearchHandler:
         :param input_str: 输入字符串，可以包括标题、年份、季、集的信息，使用空格隔开
         :return: 请求的资源是否全部下载完整、请求的文本对应识别出来的媒体信息、请求的资源如果是剧集，则返回下载后仍然缺失的季集信息
         """
-        global SEARCH_MEDIA_TYPE
-        global SEARCH_MEDIA_CACHE
 
         if not input_str:
             log.info("【Searcher】搜索关键字有误！")

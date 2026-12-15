@@ -41,11 +41,11 @@
       this._onScroll = () => this._countDisabled();
     }
 
-    get slide_title() { return this.getAttribute('slide-title') || '加载中..'; }
-    set slide_title(value) { this.setAttribute('slide-title', value); }
+    get slideTitle() { return this.getAttribute('slide-title') || '加载中..'; }
+    set slideTitle(value) { this.setAttribute('slide-title', value); }
 
-    get slide_click() { return this.getAttribute('slide-click') || ''; }
-    set slide_click(value) { this.setAttribute('slide-click', value); }
+    get slideClick() { return this.getAttribute('slide-click') || ''; }
+    set slideClick(value) { this.setAttribute('slide-click', value); }
 
     // 函数式点击回调：参数需要传对象时使用，避免把参数拼进 javascript: 链接
     get slideClickHandler() { return this._clickHandler; }
@@ -59,8 +59,8 @@
     get lazy() { return this.getAttribute('lazy') || ''; }
     set lazy(value) { this.setAttribute('lazy', value); }
 
-    get slide_card() { return this._slideCard || []; }
-    set slide_card(value) {
+    get slideCard() { return this._slideCard || []; }
+    set slideCard(value) {
       const next = Array.isArray(value)
         ? value
         : (value == null ? [] : [value]);
@@ -171,9 +171,9 @@
     }
 
     _updateHeader() {
-      const click = this.slide_click;
+      const click = this.slideClick;
       const clickable = !!(click || this._clickHandler);
-      this._titleEl.textContent = this.slide_title;
+      this._titleEl.textContent = this.slideTitle;
       this._headerLink.classList.toggle('cursor-pointer', clickable);
       this._headerLink.classList.toggle('cursor-default', !clickable);
       this._headerLink.setAttribute('href', click || 'javascript:void(0)');

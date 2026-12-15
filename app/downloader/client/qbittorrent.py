@@ -459,9 +459,9 @@ class Qbittorrent(_IDownloadClient):
                 continue
             if upload_avs and torrent_upload_avs >= upload_avs * 1024:
                 continue
-            if savepath_key and not re.findall(savepath_key, torrent.save_path, re.I):
+            if savepath_key and not re.findall(savepath_key, torrent.save_path, re.IGNORECASE):
                 continue
-            if tracker_key and not re.findall(tracker_key, torrent.tracker, re.I):
+            if tracker_key and not re.findall(tracker_key, torrent.tracker, re.IGNORECASE):
                 continue
             if qb_state and torrent.state not in qb_state:
                 continue

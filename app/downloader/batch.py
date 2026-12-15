@@ -129,11 +129,14 @@ class BatchDownloader:
             need_tv = need_tvs.get(need_tmdbid)
             if not need_tv:
                 continue
-            for idx, tv in enumerate(need_tv):
+            # 遍历副本，避免更新时移除条目导致后续季被跳过
+            for tv in list(need_tv):
                 need_season = tv.get("season") if tv.get("season") is not None else 1
                 need_episodes = tv.get("episodes")
-                total_episodes = tv.get("total_episodes")
+                total_episodes = tv.get("total_episodes") or 0
                 if not need_episodes:
+                    if not total_episodes:
+                        continue
                     need_episodes = list(range(1, total_episodes + 1))
                 for item in download_list:
                     if item.type == MediaType.MOVIE or item in return_items:
@@ -146,13 +149,13 @@ class BatchDownloader:
                         if not item_episodes:
                             continue
                         if set(item_episodes).issubset(set(need_episodes)):
-                            _, download_id = self._do_download(item, 
-                                                               in_from=in_from, 
-                                                               user_name=user_name, 
+                            _, download_id = self._do_download(item,
+                                                               in_from=in_from,
+                                                               user_name=user_name,
                                                                return_items=return_items)
                             if download_id:
                                 need_episodes = self._update_episodes(
-                                    need_tmdbid, idx, need_episodes, item_episodes, need_tvs)
+                                    need_tmdbid, tv, need_episodes, item_episodes, need_tvs)
         return need_tvs
 
     def _select_episodes_from_season(self, download_list, need_tvs, return_items, in_from, user_name):
@@ -163,7 +166,8 @@ class BatchDownloader:
             need_tv = need_tvs.get(need_tmdbid)
             if not need_tv:
                 continue
-            for idx, tv in enumerate(need_tv):
+            # 遍历副本，避免更新时移除条目导致后续季被跳过
+            for tv in list(need_tv):
                 need_season = tv.get("season") if tv.get("season") is not None else 1
                 need_episodes = tv.get("episodes")
                 if not need_episodes:
@@ -196,7 +200,7 @@ class BatchDownloader:
                             continue
 
                         need_episodes = self._update_episodes(
-                            need_tmdbid, idx, need_episodes, selected_episodes, need_tvs)
+                            need_tmdbid, tv, need_episodes, selected_episodes, need_tvs)
 
                         log.info(f"【Downloader】从 {item.org_string} 中选取集: {selected_episodes}")
                         downloader.set_files_status(tid=download_id, need_episodes=selected_episodes,
@@ -232,25 +236,30 @@ class BatchDownloader:
     def _update_seasons(tmdbid, need, current, need_tvs):
         """更新 need_tvs 季数"""
         need = list(set(need).difference(set(current)))
+        season_list = need_tvs.get(tmdbid) or []
+        # 遍历副本，避免边遍历边删除导致漏删
         for cur in current:
-            for nt in need_tvs.get(tmdbid):
+            for nt in list(season_list):
                 # 季号 0 为特别篇，只有未登记季（空值）才按第1季匹配
                 if cur == nt.get("season") or (cur == 1 and nt.get("season") in (None, "")):
-                    need_tvs[tmdbid].remove(nt)
-        if not need_tvs.get(tmdbid):
-            need_tvs.pop(tmdbid)
+                    if nt in season_list:
+                        season_list.remove(nt)
+        if not season_list:
+            need_tvs.pop(tmdbid, None)
         return need
 
     @staticmethod
-    def _update_episodes(tmdbid, seq, need, current, need_tvs):
+    def _update_episodes(tmdbid, entry, need, current, need_tvs):
         """更新 need_tvs 集数"""
         need = list(set(need).difference(set(current)))
+        season_list = need_tvs.get(tmdbid) or []
         if need:
-            need_tvs[tmdbid][seq]["episodes"] = need
+            entry["episodes"] = need
         else:
-            need_tvs[tmdbid].pop(seq)
-            if not need_tvs.get(tmdbid):
-                need_tvs.pop(tmdbid)
+            if entry in season_list:
+                season_list.remove(entry)
+            if not season_list:
+                need_tvs.pop(tmdbid, None)
         return need
 
     @staticmethod
@@ -260,5 +269,5 @@ class BatchDownloader:
             return 0
         for nt in need_tvs.get(tmdbid):
             if season == nt.get("season"):
-                return nt.get("total_episodes")
+                return nt.get("total_episodes") or 0
         return 0

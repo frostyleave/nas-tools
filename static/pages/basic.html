@@ -2,7 +2,7 @@
 <div class="card components-div" id="sys_config">
   <div class="card-header">
     <h4 class="card-title"><strong>基础设置</strong></h4>
-    <button type="button" class="card-collapse ms-auto" onclick="toggle_card_section('basic_system', this)"
+    <button type="button" class="card-collapse ms-auto" onclick="toggleCardSection('basic_system', this)"
       data-section-label="基础设置" aria-label="折叠基础设置" aria-expanded="true">
       <i class="ti ti-chevron-right"></i>
     </button>
@@ -144,7 +144,7 @@
         <div class="input-group input-group-flat">
           <input type="text" value="" class="form-control" id="app.user_agent" autocomplete="off">
           <span class="input-group-text pe-2">
-            <a href="javascript:set_user_agent('app\\.user_agent')" class="link-secondary" title="从浏览器中获取 User-Agent" data-bs-toggle="tooltip">
+            <a href="javascript:setUserAgent('app\\.user_agent')" class="link-secondary" title="从浏览器中获取 User-Agent" data-bs-toggle="tooltip">
               <i class="ti ti-arrow-bar-to-left fs-2"></i>
             </a>
           </span>
@@ -154,7 +154,7 @@
   </div>
   <div class="card-header">
     <h4 class="card-title"><strong>服务配置</strong></h4>
-    <button type="button" class="card-collapse is-collapsed ms-auto" onclick="toggle_card_section('basic_service', this)"
+    <button type="button" class="card-collapse is-collapsed ms-auto" onclick="toggleCardSection('basic_service', this)"
       data-section-label="服务配置" aria-label="展开服务配置" aria-expanded="false">
       <i class="ti ti-chevron-right"></i>
     </button>
@@ -218,7 +218,7 @@
   </div>
   <div class="card-header">
     <h4 class="card-title"><strong>安全配置</strong></h4>
-    <button type="button" class="card-collapse is-collapsed ms-auto" onclick="toggle_card_section('security', this)"
+    <button type="button" class="card-collapse is-collapsed ms-auto" onclick="toggleCardSection('security', this)"
       data-section-label="安全配置" aria-label="展开安全配置" aria-expanded="false">
       <i class="ti ti-chevron-right"></i>
     </button>
@@ -282,7 +282,7 @@
   </div>
   <div class="card-header">
     <h4 class="card-title"><strong>实验室</strong></h4>
-    <button type="button" class="card-collapse is-collapsed ms-auto" onclick="toggle_card_section('laboratory', this)"
+    <button type="button" class="card-collapse is-collapsed ms-auto" onclick="toggleCardSection('laboratory', this)"
       data-section-label="实验室" aria-label="展开实验室" aria-expanded="false">
       <i class="ti ti-chevron-right"></i>
     </button>
@@ -466,9 +466,9 @@
   // 加载API密钥列表
   function load_apikey_list() {
     const tbody = $("#apikey-list").empty();
-    axios_post("/data/apikey", {}, function (ret) {
+    axiosPost("/data/apikey", {}, function (ret) {
       if (!ret || ret.code !== 0) {
-        show_fail_modal((ret && ret.msg) || "获取API密钥失败");
+        showFailModal((ret && ret.msg) || "获取API密钥失败");
         return;
       }
       const keys = (ret.data && ret.data.Keys) || [];
@@ -503,14 +503,14 @@
     }
     $("#apikey_name").removeClass("is-invalid");
     const $btn = $("#add_apikey_btn").text("创建中...").attr("disabled", true);
-    axios_post("/sys/apikey_manager", {"oper": "add", "name": name}, function (ret) {
+    axiosPost("/sys/apikey_manager", {"oper": "add", "name": name}, function (ret) {
       $btn.text("创建").attr("disabled", false);
       if (ret && ret.code === 0) {
         $("#apikey_name").val("");
         load_apikey_list();
-        show_toast("API密钥已创建");
+        showToast("API密钥已创建");
       } else {
-        show_fail_modal((ret && ret.msg) || "创建API密钥失败");
+        showFailModal((ret && ret.msg) || "创建API密钥失败");
       }
     });
   }
@@ -518,12 +518,12 @@
   // 删除API密钥
   function delete_apikey(el, id) {
     const name = $(el).closest("tr").find("td").first().text();
-    show_confirm_modal(`确定删除API密钥“${name}”吗？`, function () {
-      axios_post("/sys/apikey_manager", {"oper": "del", "id": id}, function (ret) {
+    showConfirmModal(`确定删除API密钥“${name}”吗？`, function () {
+      axiosPost("/sys/apikey_manager", {"oper": "del", "id": id}, function (ret) {
         if (ret && ret.code === 0) {
           load_apikey_list();
         } else {
-          show_fail_modal((ret && ret.msg) || "删除API密钥失败");
+          showFailModal((ret && ret.msg) || "删除API密钥失败");
         }
       });
     });
@@ -531,13 +531,13 @@
 
   // 重新生成系统默认API密钥
   function regenerate_apikey(el, id) {
-    show_confirm_modal("确定重新生成系统默认密钥 SYS_DEFAULT 吗？原密钥将立即失效。", function () {
-      axios_post("/sys/apikey_manager", {"oper": "regen", "id": id}, function (ret) {
+    showConfirmModal("确定重新生成系统默认密钥 SYS_DEFAULT 吗？原密钥将立即失效。", function () {
+      axiosPost("/sys/apikey_manager", {"oper": "regen", "id": id}, function (ret) {
         if (ret && ret.code === 0) {
           load_apikey_list();
-          show_success_modal("API密钥已重新生成");
+          showSuccessModal("API密钥已重新生成");
         } else {
-          show_fail_modal((ret && ret.msg) || "重新生成API密钥失败");
+          showFailModal((ret && ret.msg) || "重新生成API密钥失败");
         }
       });
     });
@@ -549,9 +549,9 @@
     const $temp = $("<textarea>").val(text).appendTo("body").select();
     try {
       document.execCommand("copy");
-      show_success_modal("已复制到剪贴板");
+      showSuccessModal("已复制到剪贴板");
     } catch (e) {
-      show_fail_modal("复制失败，请手动选择复制");
+      showFailModal("复制失败，请手动选择复制");
     }
     $temp.remove();
   }
@@ -630,37 +630,37 @@
 
   // 保存基础设置
   function save_basic_config(type, flag = true) {
-    let params = input_select_GetVal(type);
+    let params = inputSelectGetVal(type);
     // 选择了「自定义代理」时，用输入框中的地址替换选项值
     if (params["app.tmdb_domain"] === "__custom__") {
       params["app.tmdb_domain"] = (params["app.tmdb_domain_custom"] || "").trim();
     }
     delete params["app.tmdb_domain_custom"];
     if (params["media.category"] === "config") {
-      show_warning_modal("非法二级分类策略名称");
+      showWarningModal("非法二级分类策略名称");
       return;
     }
     if (flag) {
       $("#" + type + "_btn").text("保存中...").attr("disabled", true);
     }
-    axios_post("/sys/update_config", params, function (ret) {
+    axiosPost("/sys/update_config", params, function (ret) {
       if (flag) {
         $("#" + type + "_btn").text("保存").attr("disabled", false);
       }
       if (ret && ret.relogin) {
         // 登录用户名已变更，当前会话失效，需要重新登录
-        show_success_modal("WEB管理用户已修改，请使用新用户名重新登录", function () {
+        showSuccessModal("WEB管理用户已修改，请使用新用户名重新登录", function () {
           logout();
         });
         return;
       }
       if (ret && ret.code === 0) {
-        // window_history_refresh();
+        // windowHistoryRefresh();
         if (flag) {
-          show_success_modal("配置已保存!");
+          showSuccessModal("配置已保存!");
         }
       } else {
-        show_fail_modal((ret && ret.msg) || "配置保存失败");
+        showFailModal((ret && ret.msg) || "配置保存失败");
       }
     });
   }
@@ -669,10 +669,10 @@
 
 <script type="text/javascript">
 
-  // 页面加载完成后，使用axios_post请求/data/basic接口获取数据并填充页面
+  // 页面加载完成后，使用axiosPost请求/data/basic接口获取数据并填充页面
   $(document).ready(function() {
 
-    axios_post('/data/basic', {}, function(response) {
+    axiosPost('/data/basic', {}, function(response) {
       
       if (response.code === 0 && response.data) {
 

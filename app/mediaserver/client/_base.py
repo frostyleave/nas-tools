@@ -2,6 +2,7 @@ from abc import ABCMeta, abstractmethod
 from urllib.parse import quote
 
 from app.utils import IpUtils
+from app.utils.image_sign import build_image_signature
 from config import Config
 
 
@@ -175,9 +176,10 @@ class _IMediaClient(metaclass=ABCMeta):
             return ""
         if not IpUtils.is_internal(url):
             return url
+        signature = build_image_signature(url)
         if remote:
             domain = Config().get_domain()
             if not domain:
                 return ""
-            return f"{domain}/img?url={quote(url)}"
-        return f"img?url={quote(url)}"
+            return f"{domain}/img?url={quote(url)}&sig={signature}"
+        return f"img?url={quote(url)}&sig={signature}"

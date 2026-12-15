@@ -89,11 +89,11 @@
   function loadPageData() {
 
     // 请求数据并生成页面
-    axios_post("/data/rss", {}, function(ret) {
+    axiosPost("/data/rss", {}, function(ret) {
       if (ret.code === 0) {
         generateRssPage(ret.data);
       } else {
-        show_fail_modal("加载RSS订阅失败");
+        showFailModal("加载RSS订阅失败");
       }
     });
 
@@ -218,7 +218,7 @@
             <a href="javascript:remove_rss_click('${rssAttr.name}','${rssAttr.year}', '${type}','${id}', 'rss')" title="取消订阅" class="text-danger"><i class="ti ti-x fs-2"></i></a>
           </div>
           <div class="row align-items-stretch media-content card-text rss-card-clickable"
-            title="点击编辑订阅" onclick="show_edit_rss_media_modal('${id}', '${typeName}')">
+            title="点击编辑订阅" onclick="showEditRssMediaModal('${id}', '${typeName}')">
             <div class="col-auto p-0 d-flex align-items-center">
               <img src="${rssAttr.poster}" class="rounded" alt="" style="max-width: 80px;">
             </div>
@@ -245,9 +245,9 @@
             </div>
           </div>
           <div class="rss-card-actions rss-card-actions-bottom" onclick="event.stopPropagation();">
-            <a href="javascript:media_search_rss('${id}', '${type}', '${searchTitle}')"
+            <a href="javascript:mediaSearchRss('${id}', '${type}', '${searchTitle}')"
               title="搜索" class="text-azure" id="search_btn_${type}_${id}"><i class="ti ti-search fs-2"></i></a>
-            <a href="javascript:refresh_rss_media('${type}', '${id}', 'movie_rss')" title="刷新"
+            <a href="javascript:refreshRssMedia('${type}', '${id}', 'movie_rss')" title="刷新"
               class="text-azure" id="refresh_btn_${type}_${id}"><i class="ti ti-refresh fs-2"></i></a>
           </div>
           ${progressBar}
@@ -366,8 +366,8 @@
 
   // 询问取消订阅
   function remove_rss_click(title, year, media_type, rssid, page, tmdb_id, remove_func) {
-    show_ask_modal("是否确定将 " + title + " 从订阅中移除？", function () {
-      remove_rss_media(title, year, media_type, rssid, page, tmdb_id, remove_func);
+    showAskModal("是否确定将 " + title + " 从订阅中移除？", function () {
+      removeRssMedia(title, year, media_type, rssid, page, tmdb_id, remove_func);
     });
   }
 
@@ -377,10 +377,10 @@
     const tip = is_pause
       ? '是否暂停该订阅？暂停后不再主动搜索站点，但仍会处理RSS识别到的资源。'
       : '是否恢复该订阅的搜索？';
-    show_ask_modal(tip, function () {
-      axios_post_do("set_rss_state", { type: type, rssid: rssid, state: state }, function (ret) {
+    showAskModal(tip, function () {
+      axiosPostDo("set_rss_state", { type: type, rssid: rssid, state: state }, function (ret) {
         if (ret.code !== 0) {
-          show_fail_modal(ret.msg || "操作失败");
+          showFailModal(ret.msg || "操作失败");
           return;
         }
         const group = rss_page_data && (type === 'MOV' ? rss_page_data.Movies : rss_page_data.Tvs);
@@ -423,7 +423,7 @@
     }
 
     $modal.data("callback", callback);
-    raise_modal_above_others($modal);
+    raiseModalAboveOthers($modal);
     $modal.modal("show");
   }
 
@@ -442,7 +442,7 @@
   // 新增订阅：先选择类型
   function show_add_rss_type_select_modal() {
     show_rss_type_select_modal(function (mtype) {
-      show_add_rss_media_modal(mtype);
+      showAddRssMediaModal(mtype);
     });
   }
 
@@ -458,16 +458,16 @@
     $("#default_rss_setting_title").text("默认设置-" + (mtype === "TV" ? "电视剧" : "电影"));
     // 站点列表渲染完成后才能回显已保存的配置
     const sites_ready = Promise.all([
-      refresh_rsssites_select("default_rss_setting_rss_sites_group", "default_rss_sites", false),
-      refresh_searchsites_select("default_rss_setting_search_sites_group", "default_search_sites", false)
+      refreshRsssitesSelect("default_rss_setting_rss_sites_group", "default_rss_sites", false),
+      refreshSearchsitesSelect("default_rss_setting_search_sites_group", "default_search_sites", false)
     ]).catch(function () {
       // 站点列表加载失败时不影响弹窗使用
     });
-    refresh_filter_select("default_rss_setting_rule", false);
-    refresh_downloadsetting_select("default_rss_setting_download_setting", false)
+    refreshFilterSelect("default_rss_setting_rule", false);
+    refreshDownloadsettingSelect("default_rss_setting_download_setting", false)
 
     // 查询已保存配置
-    axios_post_do("get_default_rss_setting", { mtype: mtype }, function (ret) {
+    axiosPostDo("get_default_rss_setting", { mtype: mtype }, function (ret) {
       if (ret.code === 0 && ret.data) {
         $("#default_rss_setting_restype").val(ret.data.restype);
         $("#default_rss_setting_pix").val(ret.data.pix);
@@ -479,8 +479,8 @@
         $("#default_rss_setting_over_edition").val(ret.data.over_edition);
         // 空列表表示不启用该渠道
         sites_ready.then(function () {
-          select_SelectPart(ret.data.rss_sites || [], 'default_rss_sites');
-          select_SelectPart(ret.data.search_sites || [], 'default_search_sites');
+          selectSelectPart(ret.data.rss_sites || [], 'default_rss_sites');
+          selectSelectPart(ret.data.search_sites || [], 'default_search_sites');
         });
       } else {
         $("#default_rss_setting_restype").val('');
@@ -491,8 +491,8 @@
         $("#default_rss_setting_exclude").val('');
         $("#default_rss_setting_download_setting").val('');
         $("#default_rss_setting_over_edition").val('0');
-        select_SelectALL(false, "default_rss_sites");
-        select_SelectALL(false, "default_search_sites");
+        selectSelectALL(false, "default_rss_sites");
+        selectSelectALL(false, "default_search_sites");
       }
       $("#default_rss_setting_mtype").val(mtype);
       $("#modal-default-rss-setting").modal('show');
@@ -501,26 +501,26 @@
 
   // 保存默认订阅设置
   function save_default_rss_setting() {
-    const rss_sites = select_GetSelectedVAL("default_rss_sites");
-    const search_sites = select_GetSelectedVAL("default_search_sites");
+    const rss_sites = selectGetSelectedVAL("default_rss_sites");
+    const search_sites = selectGetSelectedVAL("default_search_sites");
     // 订阅站点、搜索站点：允许任意一个为空，但不能同时为空
     if (rss_sites.length === 0 && search_sites.length === 0) {
-      show_fail_modal("订阅站点和搜索站点不能同时为空，请至少选择一项！");
+      showFailModal("订阅站点和搜索站点不能同时为空，请至少选择一项！");
       return;
     }
     const sites = {
       rss_sites: rss_sites,
       search_sites: search_sites
     };
-    const common = input_select_GetVal("modal-default-rss-setting", "default_rss_setting_");
+    const common = inputSelectGetVal("modal-default-rss-setting", "default_rss_setting_");
     const key = common.mtype === "MOV" ? "DefaultRssSettingMOV" : "DefaultRssSettingTV";
     const value = { ...common, ...sites };
     $("#modal-default-rss-setting").modal("hide");
-    axios_post_do("set_system_config", { key: key, value: value }, function (ret) {
+    axiosPostDo("set_system_config", { key: key, value: value }, function (ret) {
       if (ret.code === 0) {
-        show_success_modal("设置订阅默认配置成功！");
+        showSuccessModal("设置订阅默认配置成功！");
       } else {
-        show_fail_modal(`设置订阅默认配置失败：${ret.msg}！`);
+        showFailModal(`设置订阅默认配置失败：${ret.msg}！`);
       }
     });
   }

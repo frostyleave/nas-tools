@@ -9,7 +9,7 @@ class Trending(TMDb):
         return self._get_obj(
             self._call(
                 self._urls["trending"] % (media_type, time_window),
-                "page=%s" % page
+                f"page={page}"
             )
         )
 

@@ -29,7 +29,7 @@ class FileHelper:
             if os.path.exists(nfofile):
                 os.remove(nfofile)
             # 检查空目录并删除
-            if re.findall(r"^S\d{2}|^Season", os.path.basename(filedir), re.I):
+            if re.findall(r"^S\d{2}|^Season", os.path.basename(filedir), re.IGNORECASE):
                 # 当前是季文件夹，判断并删除
                 seaon_dir = filedir
                 if seaon_dir.count('/') > 1 and not PathUtils.get_dir_files(seaon_dir, exts=Constants.RMT_MEDIAEXT):
@@ -48,6 +48,20 @@ class FileHelper:
         except Exception as e:
             log.exception(f"[act]{file} 删除失败:")
             return False, f"{file} 删除失败：{e!s}"
+
+    @staticmethod
+    def _match_file_filter(path_filter, ext):
+        """
+        判断文件扩展名是否匹配路径筛选条件
+        """
+        if 'ONLYFILE' in path_filter or 'ALL' in path_filter:
+            return True
+        suffix = f".{str(ext).lower()}"
+        if "MEDIAFILE" in path_filter and suffix in Constants.RMT_MEDIAEXT:
+            return True
+        if "SUBFILE" in path_filter and suffix in Constants.RMT_SUBEXT:
+            return True
+        return "AUDIOTRACKFILE" in path_filter and suffix in Constants.RMT_AUDIO_TRACK_EXT
 
     @staticmethod
     def get_sub_path(path_filter, path_dir):
@@ -89,16 +103,7 @@ class FileHelper:
                         })
                 else:
                     ext = os.path.splitext(ff)[-1][1:]
-                    flag = False
-                    if 'ONLYFILE' in ft or 'ALL' in ft:
-                        flag = True
-                    elif "MEDIAFILE" in ft and f".{str(ext).lower()}" in Constants.RMT_MEDIAEXT:
-                        flag = True
-                    elif "SUBFILE" in ft and f".{str(ext).lower()}" in Constants.RMT_SUBEXT:
-                        flag = True
-                    elif "AUDIOTRACKFILE" in ft and f".{str(ext).lower()}" in Constants.RMT_AUDIO_TRACK_EXT:
-                        flag = True
-                    if flag:
+                    if FileHelper._match_file_filter(ft, ext):
                         r.append({
                             "path": ff.replace("\\", "/"),
                             "name": os.path.basename(ff),

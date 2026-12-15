@@ -29,8 +29,8 @@ def decode_bytes(content: bytes, encoding: str | None = None) -> str:
     if encoding:
         try:
             return content.decode(encoding, errors="replace")
-        except LookupError:
-            pass
+        except LookupError as e:
+            print(e)
 
     head = content[:4096].lower()
     if b"charset=utf-8" in head or b'charset="utf-8"' in head:
@@ -107,7 +107,7 @@ class AsyncResponse:
     @staticmethod
     def _parse_encoding(headers) -> str | None:
         content_type = headers.get("Content-Type", "") if headers else ""
-        matched = re.search(r"charset=([\w-]+)", content_type, re.I)
+        matched = re.search(r"charset=([\w-]+)", content_type, re.IGNORECASE)
         return matched.group(1) if matched else None
 
     @property

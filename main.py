@@ -13,7 +13,7 @@ from app.api.data import data_router
 from app.api.open import open_router
 from app.api.streaming import streaming_router
 from app.api.sys import sys_router
-from app.api.utility import utility_router
+from app.api.utility import image_router, utility_router
 from app.core.lifespan import lifespan
 from app.middleware.staticfile import StaticFilesWithCache, render_html
 from app.modules.wallpaper import get_login_wallpaper
@@ -47,6 +47,7 @@ app.include_router(action_async_router)
 app.include_router(streaming_router)
 app.include_router(sys_router)
 app.include_router(utility_router)
+app.include_router(image_router)
 
 # 静态文件
 app.mount("/static", StaticFilesWithCache(directory="./static"), name="static")

@@ -75,7 +75,7 @@ class SecurityCenter:
                 return item.get("api_key") or ""
         return keys[0].get("api_key") if keys else ""
 
-    def add_api_key(self, name: str, api_key: str = None) -> tuple[bool, str, str]:
+    def add_api_key(self, name: str, api_key: str | None = None) -> tuple[bool, str, str]:
         """
         新增 API 密钥，未指定密钥内容时自动生成
         :return: (是否成功, 提示信息, 密钥内容)
@@ -196,18 +196,6 @@ class SecurityCenter:
     # ------------------------------------------------------------------
     # 外部请求来源 IP 校验
     # ------------------------------------------------------------------
-
-    def check_mediaserver_ip(self, ip):
-        return self.allow_access(self.media_server_webhook_allow_ip, ip)
-
-    def check_telegram_ip(self, ip):
-        return self.allow_access(self.telegram_webhook_allow_ip, ip)
-
-    def check_synology_ip(self, ip):
-        return self.allow_access(self.synology_webhook_allow_ip, ip)
-
-    def check_slack_ip(self, ip):
-        return self.allow_access({"ipv4": "127.0.0.1"}, ip)
 
     @staticmethod
     def allow_access(allow_ips, ip):

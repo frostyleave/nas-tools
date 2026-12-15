@@ -1037,7 +1037,7 @@ class DbHelper:
         return 0
 
     @DbPersist(_db)
-    def update_rss_tv_lack(self, title=None, year=None, season=None, rssid=None, lack_episodes: list = None):
+    def update_rss_tv_lack(self, title=None, year=None, season=None, rssid=None, lack_episodes: list | None = None):
         """
         更新电视剧缺失的集数
         """
@@ -1115,10 +1115,12 @@ class DbHelper:
         if not rid:
             return None
         ret = self._db.query(RSSTVEPISODES.EPISODES).filter(RSSTVEPISODES.RSSID == rid).first()
-        if ret:
-            return [int(epi) for epi in str(ret[0]).split(',')]
-        else:
+        if not ret:
             return None
+        # 登记薄存在但为空表示没有缺失集
+        if not ret[0]:
+            return []
+        return [int(epi) for epi in str(ret[0]).split(',') if epi]
 
     @DbPersist(_db)
     def delete_rss_tv_episodes(self, rid):
@@ -1522,9 +1524,6 @@ class DbHelper:
     def site_favicon_media_type(cls, favicon: str | None) -> str | None:
         """
         返回图标数据的实际图片类型，无法识别时返回 None
-
-        以内容为准判断类型，历史数据里写错的 MIME 不会影响展示；
-        SVG 由 /data/site_favicon 加 CSP 沙箱后返回，脚本在文档模式下不会执行
         """
         raw = cls._decode_favicon(favicon)
         return cls.favicon_media_type(raw) if raw is not None else None
@@ -1800,8 +1799,8 @@ class DbHelper:
         if end_day:
             try:
                 end = datetime.datetime.strptime(end_day, "%Y-%m-%d")
-            except Exception:
-                pass
+            except Exception as e:
+                print(e)
 
         # 开始时间
         b_date = (end - datetime.timedelta(days=days)).strftime("%Y-%m-%d")
@@ -3013,7 +3012,7 @@ class DbHelper:
         """
         # 统一按 UTC 持久化（读取时也按 UTC 解析），避免带时区的 pubDate 丢失偏移
         if last_pub_time.tzinfo is not None:
-            last_pub_time = last_pub_time.astimezone(datetime.timezone.utc)
+            last_pub_time = last_pub_time.astimezone(datetime.UTC)
         time_str = last_pub_time.strftime('%Y-%m-%d %H:%M:%S')
         # 尝试更新
         if self._db.query(SITERSSFORWARD).filter(SITERSSFORWARD.SITE_ID == site_id).update({"LAST_PUB_TIME": time_str}) > 0:

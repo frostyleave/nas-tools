@@ -22,6 +22,7 @@ from app.core.cmd_handler import CommandHandler
 from app.core.runtime_state import is_shutdown_requested
 from app.core.system_update import run_system_update
 from app.core.task_manager import TaskStore
+from app.media import NetflixTudum
 from app.message.message_center import SysMessageCenter
 from app.middleware.security import auth_check, get_current_user
 from app.models.user import LEVEL_OPERATOR, LEVEL_SYSADMIN
@@ -373,7 +374,7 @@ async def stream_update_system(request: Request):
     return StreamingResponse(event_generator(), media_type="text/event-stream", headers=SSE_HEADERS)
 
 
-# 第一阶段：Bangumi 条目 TMDB 匹配与 R18 标记
+# Bangumi 条目 TMDB 匹配
 @streaming_router.post("/stream-bangumi-tmdb", dependencies=[Depends(get_current_user)])
 def stream_bangumi_tmdb(data: Annotated[dict, Body(...)]):
     """
@@ -396,7 +397,30 @@ def stream_bangumi_tmdb(data: Annotated[dict, Body(...)]):
     return StreamingResponse(event_generator(), media_type="text/event-stream", headers=SSE_HEADERS)
 
 
-# 第二阶段：批量查询订阅/在库状态
+# Netflix 榜单条目 TMDB 匹配
+@streaming_router.post("/stream-netflix-tmdb", dependencies=[Depends(get_current_user)])
+def stream_netflix_tmdb(data: Annotated[dict, Body(...)]):
+    """
+    Netflix 榜单 TMDB 信息 SSE
+
+    data: {"list": [{"id", "title", "type", "year", "season"}]}
+    每完成一条立即返回：{"item": {"id", "tmdbid", "title", "year", "image", "vote", "overview", "media_type", "type"}}
+    结束时返回：{"type": "done"}
+    """
+    media_list = (data or {}).get("list") or []
+
+    def event_generator():
+        if not media_list:
+            yield _sse_json_event({"type": "done"})
+            return
+        for item in NetflixTudum.iter_tmdb_infos(media_list):
+            yield _sse_json_event({"item": item})
+        yield _sse_json_event({"type": "done"})
+
+    return StreamingResponse(event_generator(), media_type="text/event-stream", headers=SSE_HEADERS)
+
+
+# 批量查询订阅/在库状态
 @streaming_router.post("/stream-media-exists", dependencies=[Depends(get_current_user)])
 def stream_media_exists(data: Annotated[dict, Body(...)]):
     """

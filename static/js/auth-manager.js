@@ -1,11 +1,14 @@
 /**
  * 认证管理器
- * 适用于将Access Token和Refresh Token存储在后端HttpOnly Cookie中的场景。
- * 管理器负责处理因Token过期（返回401状态码）而导致的请求失败，并协调Token刷新和请求重试。
+ * Refresh Token 存放在后端 HttpOnly Cookie 中；Access Token 只保存在内存里，
+ * 由前端通过 Authorization 请求头携带。管理器负责处理因Token过期（返回401状态码）
+ * 而导致的请求失败，并协调Token刷新和请求重试。
  */
 class AuthManager {
 
     constructor() {
+        // 内存中的 Access Token，页面刷新后通过 refresh 重新获取
+        this.accessToken = null;
         // 标记是否正在刷新Token，防止重复刷新
         this.isRefreshing = false;
         // 存储因Token失效而失败的请求队列
@@ -13,9 +16,51 @@ class AuthManager {
     }
 
     /**
+     * 设置当前 Access Token。
+     * @param {string|null} token
+     */
+    setAccessToken(token) {
+        this.accessToken = typeof token === 'string' && token ? token : null;
+    }
+
+    /**
+     * 获取当前 Access Token。
+     * @returns {string|null}
+     */
+    getAccessToken() {
+        return this.accessToken;
+    }
+
+    /**
+     * 生成 Authorization 请求头，未登录时返回空对象。
+     * @returns {Object}
+     */
+    authHeaders() {
+        return this.accessToken ? { Authorization: `Bearer ${this.accessToken}` } : {};
+    }
+
+    /**
+     * 申请流式连接（EventSource / WebSocket）使用的一次性票据。
+     * @returns {Promise<string|null>} 申请失败时返回 null。
+     */
+    async requestStreamTicket() {
+        if (!window.axios_client) {
+            return null;
+        }
+        try {
+            // 走统一 axios 实例：access token 过期时由拦截器刷新后重试
+            const response = await window.axios_client.post("/auth/stream-ticket", {}, { silent: true });
+            return response && response.data ? response.data.ticket || null : null;
+        } catch (error) {
+            console.error('Failed to request stream ticket:', error);
+            return null;
+        }
+    }
+
+    /**
      * 调用后端接口刷新Access Token。
      * 浏览器会自动携带HttpOnly Cookie（包含Refresh Token）来完成此请求。
-     * 成功后，后端会在响应头中设置新的HttpOnly Cookie（包含新的Access Token）。
+     * 成功后，新的Access Token保存在内存中。
      * @returns {Promise<boolean>} 如果刷新成功则返回 true，否则返回 false。
      */
     async refreshAccessToken() {
@@ -30,8 +75,14 @@ class AuthManager {
                 console.error('Failed to refresh token, status:', response.status);
                 return false;
             }
-            
-            // 刷新成功，后端已设置了新的Cookie
+
+            const data = await response.json();
+            if (!data || !data.access_token) {
+                console.error('Refresh response missing access_token');
+                return false;
+            }
+
+            this.setAccessToken(data.access_token);
             return true;
         } catch (error) {
             console.error('Error during access token refresh:', error);
@@ -116,7 +167,8 @@ class AuthManager {
         } catch (error) {
             console.error('Logout request failed:', error);
         } finally {
-            // 无论后端请求是否成功，都将用户重定向到登录页
+            // 无论后端请求是否成功，都清除内存中的 Access Token 并返回登录页
+            this.setAccessToken(null);
             this.redirectToLogin();
         }
     }
