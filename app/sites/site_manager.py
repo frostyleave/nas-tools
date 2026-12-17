@@ -13,7 +13,7 @@ from app.indexer.manager import IndexerManager
 from app.message import MessageService
 from app.models.model import SiteBaseModel, UserSiteConf
 from app.sites import SiteRateLimiter
-from app.utils import AsyncRequestUtils, JsonUtils, RequestUtils, SiteUtils
+from app.utils import AsyncRequestUtils, JsonUtils, RequestUtils, SiteUtils, StringUtils
 from app.utils.commons import singleton
 from app.utils.types import SystemConfigKey
 from config import Config
@@ -681,7 +681,7 @@ class SitesManager:
                 page_source = req.text
             # xpath解析
             if page_source:
-                html = etree.HTML(page_source)
+                html = etree.HTML(StringUtils.remove_invisible_chars(page_source))
                 urls = html.xpath(xpath)
                 if urls:
                     return str(urls[0]).strip()

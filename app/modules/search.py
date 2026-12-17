@@ -524,20 +524,25 @@ class SearchProxy:
         from app.modules.media_status import MediaStatusChecker
 
         def se_sort(k):
-            k = re.sub(r" +|(?<=s\d)\D*?(?=e)|(?<=s\d\d)\D*?(?=e)",
-                       " ", k[0], flags=re.IGNORECASE).split()
-            if len(k) == 1:
-                if re.match(r"^(S\d+)-S\d+$", k[0], flags=re.IGNORECASE) \
-                        or re.match(r"^(E\d+)-E\d+$", k[0], flags=re.IGNORECASE):
-                    parts = k[0].split('-')
+            # 季集排序：季倒序；同季按尾集倒序；尾集相同时起始集升序（覆盖范围更广在前）
+            tokens = re.sub(r" +|(?<=s\d)\D*?(?=e)|(?<=s\d\d)\D*?(?=e)",
+                            " ", k[0], flags=re.IGNORECASE).split()
+            if len(tokens) == 1:
+                token = tokens[0]
+                if re.match(r"^(S\d+)-S\d+$", token, flags=re.IGNORECASE):
+                    parts = token.split('-')
                     if len(parts) == 2:
-                        return (parts[1], parts[0])
-                return (k[0], "FF")
-            if re.match(r"^(E\d+)-E\d+$", k[1], flags=re.IGNORECASE):
-                parts = k[1].split('-')
+                        return (parts[1], "S", -int(parts[0][1:]))
+                elif re.match(r"^(E\d+)-E\d+$", token, flags=re.IGNORECASE):
+                    parts = token.split('-')
+                    if len(parts) == 2:
+                        return (parts[1], "E", -int(parts[0][1:]))
+                return (token, "FF")
+            if re.match(r"^(E\d+)-E\d+$", tokens[1], flags=re.IGNORECASE):
+                parts = tokens[1].split('-')
                 if len(parts) == 2:
-                    return (k[0], f'{parts[1]}-{parts[0]}')
-            return (k[0], k[1])
+                    return (tokens[0], parts[1], -int(parts[0][1:]))
+            return (tokens[0], tokens[1])
 
         def pix_sort_value(respix):
             # 分辨率排序值，如 1920x1080 取高度，无法识别时排最后

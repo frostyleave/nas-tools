@@ -755,7 +755,7 @@ class TorrentSpider:
                 return True, []
             
             # 获取站点文本
-            html_text = html_text.replace("\u200b", "")
+            html_text = StringUtils.remove_invisible_chars(html_text)
             if not html_text:
                 return True, []
             

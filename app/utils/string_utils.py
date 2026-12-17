@@ -32,6 +32,9 @@ ZH_PUNC = (
 # 需要忽略的特殊字符
 CONVERT_EMPTY_CHARS = r"[、.。,，・·:：;；!！'’\"“”()（）\[\]【】「」\-——\+\|\\_/&#～~]"
 
+# 不可见格式字符：软连字符、零宽字符、方向控制符、BOM
+_INVISIBLE_CHARS_RE = re.compile(r"[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]")
+
 # 标题清理时去除的首尾字符集合（str.strip 的参数是字符集合，不是子串）
 DEFAULT_CHARS_TO_STRIP = r'.-/\\&#_'
 
@@ -361,6 +364,15 @@ class StringUtils:
         if not name:
             return None
         return re.sub(r"[*?\\/\"<>~|]", "", name, flags=re.IGNORECASE).replace(":", "：")
+
+    @staticmethod
+    def remove_invisible_chars(text):
+        """
+        移除零宽字符、方向控制符、软连字符、BOM 等不可见格式字符
+        """
+        if not text:
+            return text
+        return _INVISIBLE_CHARS_RE.sub("", text)
 
     @staticmethod
     def get_keyword_from_string(content):
