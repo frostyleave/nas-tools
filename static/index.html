@@ -230,16 +230,15 @@
   <div class="modal modal-blur" id="modal-process" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-md modal-dialog-centered" role="document">
       <div class="modal-content overflow-hidden">
-        <div class="card border-0">
-          <div class="progress rounded-0">
-            <div class="progress-bar progress-bar-striped progress-bar-animated" id="modal_process_bar" style="width: 0"
-              role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
-          </div>
-          <div class="card-body text-center">
-            <h3 class="card-title strong" id="modal_process_title">
-            </h3>
-            <small class="text-muted" id="modal_process_text">请稍候...</small>
-          </div>
+        <div class="modal-status bg-primary"></div>
+        <div class="modal-body text-center py-4">
+          <h3 class="card-title strong" id="modal_process_title">
+          </h3>
+          <small class="text-muted" id="modal_process_text">请稍候...</small>
+        </div>
+        <div class="progress rounded-0">
+          <div class="progress-bar progress-bar-striped progress-bar-animated" id="modal_process_bar" style="width: 0"
+            role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
         </div>
       </div>
     </div>
