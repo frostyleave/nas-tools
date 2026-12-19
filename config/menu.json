@@ -147,6 +147,12 @@
         "html": "/static/pages/statistics.html"
       },
       {
+        "name": "站点公告",
+        "page": "site_notice",
+        "icon": "<i class=\"ti ti-speakerphone fs-2 \"></i>",
+        "html": "/static/pages/site_notice.html"
+      },
+      {
         "name": "站点刷流",
         "page": "brushtask",
         "icon": "<i class=\"ti ti-list-check fs-2 \"></i>",

@@ -918,6 +918,22 @@ def site_statistics():
     )
 
 
+@data_router.post("/site_notice")
+@auth_check(LEVEL_OPERATOR)
+def site_notice():
+    """
+    站点公告页面
+    """
+    notices, sites, updated_at = SitesDataStatisticsCenter().get_site_notices()
+    return response(data=
+        {
+            "Notices": notices,
+            "Sites": sites,
+            "UpdatedAt": updated_at,
+        }
+    )
+
+
 # 刷流任务页面
 @data_router.post("/brushtask")
 @auth_check(LEVEL_OPERATOR)

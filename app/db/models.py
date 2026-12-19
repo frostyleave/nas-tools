@@ -491,6 +491,24 @@ class SITEUSERSEEDINGINFO(Base):
     UPDATE_AT = Column(Text)
 
 
+class SITENOTICE(Base):
+    __tablename__ = 'SITE_NOTICE'
+    __table_args__ = (
+        Index('UN_INDX_SITE_NOTICE_KEY', 'URL', 'NOTICE_KEY', unique=True),
+        Index('INDX_SITE_NOTICE_DATE', 'PUB_DATE')
+    )
+
+    ID = Column(Integer, Sequence('ID'), primary_key=True)
+    URL = Column(Text)
+    SITE = Column(Text)
+    NOTICE_KEY = Column(Text)
+    TITLE = Column(Text)
+    CONTENT = Column(Text)
+    PUB_DATE = Column(Text)
+    LINK = Column(Text)
+    UPDATE_AT = Column(Text)
+
+
 class SYNCHISTORY(Base):
     __tablename__ = 'SYNC_HISTORY'
 

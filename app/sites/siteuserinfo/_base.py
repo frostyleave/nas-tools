@@ -10,6 +10,7 @@ from lxml import etree
 
 import log
 from app.helper import SiteHelper
+from app.sites.site_notice import parse_site_notices
 from app.utils import JsonUtils
 from app.utils.async_request import decode_bytes
 from app.utils.http_utils import RequestUtils
@@ -151,6 +152,8 @@ class _ISiteUserInfo(metaclass=ABCMeta):
         # 未读消息
         self.message_unread = 0
         self.message_unread_contents = []
+        # 站点首页最近消息/公告
+        self.site_notices = []
 
         # 流量信息
         self.upload = 0
@@ -243,6 +246,8 @@ class _ISiteUserInfo(metaclass=ABCMeta):
             if not self._parse_logged_in(self._index_html):
                 return
 
+            self._parse_site_notices(self._index_html)
+
             await self._maybe_await(self._parse_site_page(self._index_html))
 
             await self._maybe_await(self._parse_user_base_info(self._index_html))
@@ -266,6 +271,17 @@ class _ISiteUserInfo(metaclass=ABCMeta):
         finally:
             # 关闭连接
             await self.close()
+
+    def _parse_site_notices(self, html_text):
+        """
+        解析站点首页的最近消息/公告，结果保存在 site_notices
+        """
+        if not html_text:
+            return
+        try:
+            self.site_notices = parse_site_notices(html_text, self.site_url)
+        except Exception as e:
+            log.warn(f"【Sites】{self.site_name} 解析站点公告失败: {e!s}")
 
     async def test_connection(self) -> tuple[bool, str]:
         """

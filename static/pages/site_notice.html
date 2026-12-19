@@ -1,0 +1,442 @@
+<style>
+  #site-notice-container .sn-toolbar {
+    margin: 0 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  #site-notice-container .sn-site-filter {
+    width: auto;
+    max-width: 240px;
+    height: 36px;
+    padding: 0 32px 0 12px;
+    font-size: 13px;
+  }
+
+  #site-notice-container .sn-refresh-btn {
+    margin-left: auto;
+    height: 36px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  #site-notice-container .sn-feed {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  #site-notice-container .sn-post {
+    display: block;
+    padding: 16px;
+    background: var(--tblr-bg-surface);
+    border: 1px solid var(--tblr-border-color);
+    border-radius: var(--tblr-border-radius-lg);
+  }
+
+  #site-notice-container .sn-avatar {
+    position: relative;
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--tblr-primary) 14%, var(--tblr-bg-surface-secondary));
+    color: var(--tblr-primary);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  #site-notice-container .sn-avatar img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: var(--tblr-bg-surface);
+  }
+
+  #site-notice-container .sn-body {
+    min-width: 0;
+    margin-top: 12px;
+    padding: 0 10px;
+  }
+
+  #site-notice-container .sn-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  #site-notice-container .sn-site {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--tblr-body-color);
+  }
+
+  #site-notice-container .sn-time {
+    margin-left: auto;
+    color: var(--tblr-secondary);
+    font-size: 12px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #site-notice-container .sn-title {
+    margin: 0 0 6px;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--tblr-body-color);
+    overflow-wrap: anywhere;
+  }
+
+  #site-notice-container .sn-content {
+    position: relative;
+    color: color-mix(in srgb, var(--tblr-body-color) 88%, var(--tblr-secondary));
+    font-size: 14px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+
+  #site-notice-container .sn-content.is-collapsed {
+    max-height: 260px;
+    overflow: hidden;
+  }
+
+  #site-notice-container .sn-content.is-collapsed::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 64px;
+    background: linear-gradient(to bottom, transparent, var(--tblr-bg-surface));
+    pointer-events: none;
+  }
+
+  #site-notice-container .sn-content p {
+    margin: 0 0 6px;
+  }
+
+  #site-notice-container .sn-content p:last-child {
+    margin-bottom: 0;
+  }
+
+  #site-notice-container .sn-content img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 8px 0;
+    border-radius: 6px;
+  }
+
+  #site-notice-container .sn-content a {
+    color: var(--tblr-primary);
+    text-decoration: none;
+  }
+
+  #site-notice-container .sn-content a:hover {
+    text-decoration: underline;
+  }
+
+  #site-notice-container .sn-content blockquote {
+    margin: 6px 0;
+    padding: 4px 10px;
+    border-left: 3px solid var(--tblr-border-color);
+    color: var(--tblr-secondary);
+  }
+
+  #site-notice-container .sn-content table {
+    max-width: 100%;
+    border-collapse: collapse;
+  }
+
+  #site-notice-container .sn-content td,
+  #site-notice-container .sn-content th {
+    padding: 2px 6px;
+  }
+
+  #site-notice-container .sn-expand {
+    margin-top: 4px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--tblr-primary);
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  #site-notice-container .sn-expand:hover {
+    text-decoration: underline;
+  }
+
+  #site-notice-container .sn-loading {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 16px 0;
+    color: var(--tblr-secondary);
+  }
+
+  @media (max-width: 575.98px) {
+    #site-notice-container .sn-post {
+      padding: 12px;
+    }
+
+    #site-notice-container .sn-avatar {
+      width: 28px;
+      height: 28px;
+      flex-basis: 28px;
+      font-size: 12px;
+    }
+  }
+</style>
+
+<div id="site-notice-container">
+  <div class="container-xl">
+    <div class="page-body mt-2 pb-4">
+      <header class="sn-toolbar">
+        <select id="sn-site-filter" class="form-select sn-site-filter" onchange="site_notice_apply_filter()"
+          aria-label="筛选站点"></select>
+        <button type="button" class="btn sn-refresh-btn" id="sn-refresh" onclick="site_notice_refresh()"
+          title="刷新站点数据并重新获取公告" aria-label="刷新站点数据">
+          <i class="ti ti-refresh"></i><span class="d-none d-sm-inline">刷新</span>
+        </button>
+      </header>
+      <div id="sn-loading" class="sn-loading">
+        <span class="spinner-border spinner-border-sm"></span>加载中…
+      </div>
+      <div id="sn-feed" class="sn-feed" style="display: none;"></div>
+      <div id="sn-empty" class="card empty rounded-4 shadow-none" style="display: none;">
+        <div class="empty-icon"><i class="ti ti-speakerphone fs-1"></i></div>
+        <h2 class="empty-title">暂无站点公告</h2>
+        <p class="empty-subtitle text-secondary">站点数据统计完成后，会自动收集最近一个月的站点公告。</p>
+        <div class="empty-action">
+          <button type="button" class="btn btn-primary" onclick="site_notice_refresh()">刷新站点数据</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="text/javascript">
+  var site_notice_data = [];
+  var site_notice_sites = [];
+  var site_notice_updated_at = "";
+  var site_notice_selected_site = "";
+
+  function site_notice_escape(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function site_notice_time_text(value) {
+    if (!value) {
+      return '';
+    }
+    const text = String(value).trim();
+    const match = text.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(?::\d{2})?$/);
+    if (!match) {
+      return text;
+    }
+    return match[2] === '00:00' ? match[1] : match[1] + ' ' + match[2];
+  }
+
+  function site_notice_avatar_inner(item) {
+    const initial = site_notice_escape(Array.from(item.site || '?')[0] || '?');
+    if (!item.favicon) {
+      return `<span>${initial}</span>`;
+    }
+    return `<span>${initial}</span><img src="${site_notice_escape(item.favicon)}" alt="" loading="lazy" onerror="this.style.display='none'">`;
+  }
+
+  function site_notice_post_html(item) {
+    const title = item.title
+      ? `<div class="sn-title">${site_notice_escape(item.title)}</div>`
+      : '';
+    const content = item.content
+      ? `<div class="sn-content">${item.content}</div><button type="button" class="sn-expand" style="display: none;">展开全文</button>`
+      : '';
+    return `<article class="sn-post" data-site-url="${site_notice_escape(item.url || '')}">
+      <div class="sn-head">
+        <span class="sn-avatar">${site_notice_avatar_inner(item)}</span>
+        <span class="sn-site">${site_notice_escape(item.site || '')}</span>
+        <span class="sn-time" title="${site_notice_escape(item.pub_date || '')}">${site_notice_escape(site_notice_time_text(item.pub_date))}</span>
+      </div>
+      <div class="sn-body">
+        ${title}
+        ${content}
+      </div>
+    </article>`;
+  }
+
+  function site_notice_maybe_collapse(el) {
+    if (el.classList.contains('is-collapsed')) {
+      return;
+    }
+    if (el.scrollHeight <= 260) {
+      return;
+    }
+    el.classList.add('is-collapsed');
+    const button = el.nextElementSibling;
+    if (button && button.classList.contains('sn-expand')) {
+      button.style.display = '';
+    }
+  }
+
+  function site_notice_init_collapse() {
+    $('#sn-feed .sn-content').each(function () {
+      const el = this;
+      site_notice_maybe_collapse(el);
+      el.querySelectorAll('img').forEach(function (img) {
+        if (!img.complete) {
+          img.addEventListener('load', function () {
+            site_notice_maybe_collapse(el);
+          }, { once: true });
+        }
+      });
+    });
+  }
+
+  function site_notice_render_feed() {
+    const selected = site_notice_selected_site || '';
+    const items = selected
+      ? site_notice_data.filter(function (item) { return item.url === selected; })
+      : site_notice_data;
+    $('#sn-loading').hide();
+    if (!items.length) {
+      $('#sn-feed').hide().empty();
+      $('#sn-empty').show();
+      return;
+    }
+    $('#sn-empty').hide();
+    $('#sn-feed').html(items.map(site_notice_post_html).join('')).show();
+    site_notice_init_collapse();
+  }
+
+  function site_notice_render() {
+    const filter = $('#sn-site-filter');
+    const current = site_notice_selected_site || filter.val() || '';
+    let options = '<option value="">全部站点</option>';
+    site_notice_sites.forEach(function (site) {
+      options += `<option value="${site_notice_escape(site.url)}">${site_notice_escape(site.site)} (${site.count})</option>`;
+    });
+    filter.html(options);
+    const exists = site_notice_sites.some(function (site) { return site.url === current; });
+    site_notice_selected_site = exists ? current : '';
+    filter.val(site_notice_selected_site);
+    site_notice_render_feed();
+  }
+
+  function site_notice_apply_filter() {
+    site_notice_selected_site = $('#sn-site-filter').val() || '';
+    site_notice_render_feed();
+  }
+
+  function site_notice_fetch(show_progress, quiet) {
+    return new Promise(function (resolve) {
+      axiosPost('/data/site_notice', {}, function (response) {
+        if (response && response.code === 0 && response.data) {
+          site_notice_data = response.data.Notices || [];
+          site_notice_sites = response.data.Sites || [];
+          site_notice_updated_at = response.data.UpdatedAt || '';
+          site_notice_render();
+        }
+        resolve(response);
+      }, show_progress !== false, function () {
+        $('#sn-loading').hide();
+        if (!quiet) {
+          showFailModal('加载站点公告失败');
+        }
+        resolve(null);
+      });
+    });
+  }
+
+  function site_notice_start_refresh_poll() {
+    const base_updated = site_notice_updated_at;
+    const base_count = site_notice_data.length;
+    let tries = 0;
+    startPolling('site_notice_refresh', function () {
+      tries += 1;
+      return site_notice_fetch(false, true).then(function () {
+        if (site_notice_updated_at !== base_updated
+          || site_notice_data.length !== base_count
+          || tries >= 30) {
+          PollingManager.stop('site_notice_refresh');
+        }
+      });
+    }, 4000);
+  }
+
+  function site_notice_refresh() {
+    const selected_url = site_notice_selected_site || $('#sn-site-filter').val() || '';
+    const selected_site = site_notice_sites.find(function (site) {
+      return site.url === selected_url;
+    });
+    const site_name = selected_site ? selected_site.site : '';
+    const message = site_name
+      ? '是否立即刷新【' + site_name + '】站点数据？'
+      : '是否立即刷新所有站点的数据？';
+
+    showAskModal(message, function () {
+      if (site_name) {
+        axiosPostDoAsync('refresh_pt_statistics', { 'site': site_name }, function (ret) {
+          if (!ret || ret.code !== 0) {
+            showFailModal((ret && ret.msg) || '刷新失败');
+            return;
+          }
+          site_notice_fetch(false);
+          if (ret.missing && ret.missing.length) {
+            showWarningModal(ret.msg);
+          } else {
+            showSuccessModal(ret.msg || '刷新完成');
+          }
+        });
+        return;
+      }
+      axiosPostDoAsync('refresh_pt_statistics', {}, function (ret) {
+        if (!ret || ret.code !== 0) {
+          showFailModal((ret && ret.msg) || '刷新失败');
+          return;
+        }
+        showSuccessModal(ret.msg || '已提交');
+        site_notice_start_refresh_poll();
+      });
+    });
+  }
+
+  $(document).ready(function () {
+    $('#sn-feed').on('click', '.sn-expand', function () {
+      const content = this.previousElementSibling;
+      if (!content) {
+        return;
+      }
+      const collapsed = content.classList.toggle('is-collapsed');
+      this.textContent = collapsed ? '展开全文' : '收起';
+    });
+    site_notice_fetch(true, false);
+  });
+</script>

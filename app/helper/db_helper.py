@@ -1784,6 +1784,72 @@ class DbHelper:
             SITEUSERSEEDINGINFO.URL == url).count()
         return count > 0
 
+    @DbPersist(_db)
+    def update_site_notice_site_name(self, url, name):
+        """
+        按站点地址更新公告数据中的站点名称
+        """
+        if not url:
+            return
+        self._db.query(SITENOTICE).filter(SITENOTICE.URL == url).update(
+            {
+                "SITE": name
+            }
+        )
+
+    @DbPersist(_db)
+    def update_site_notices(self, site_user_infos: list):
+        """
+        更新站点公告数据，并清理超过一个月的旧公告
+        """
+        cutoff = (TimeUtils.now() - datetime.timedelta(days=30)).strftime("%Y-%m-%d 00:00:00")
+        self._db.query(SITENOTICE).filter(SITENOTICE.PUB_DATE < cutoff).delete()
+        if not site_user_infos:
+            return
+        update_at = TimeUtils.now_str()
+        values = []
+        for site_user_info in site_user_infos:
+            for notice in getattr(site_user_info, "site_notices", None) or []:
+                pub_date = notice.pub_date
+                if isinstance(pub_date, datetime.datetime):
+                    pub_date = pub_date.strftime("%Y-%m-%d %H:%M:%S")
+                else:
+                    pub_date = str(pub_date)
+                values.append({
+                    "URL": site_user_info.site_url,
+                    "SITE": site_user_info.site_name,
+                    "NOTICE_KEY": notice.notice_id,
+                    "TITLE": notice.title,
+                    "CONTENT": notice.content,
+                    "PUB_DATE": pub_date,
+                    "LINK": notice.link or site_user_info.site_url,
+                    "UPDATE_AT": update_at,
+                })
+        if not values:
+            return
+        stmt = sqlite_insert(SITENOTICE).values(values)
+        self._db.session.execute(stmt.on_conflict_do_update(
+            index_elements=[SITENOTICE.URL, SITENOTICE.NOTICE_KEY],
+            set_={
+                "SITE": stmt.excluded.SITE,
+                "TITLE": stmt.excluded.TITLE,
+                "CONTENT": stmt.excluded.CONTENT,
+                "PUB_DATE": stmt.excluded.PUB_DATE,
+                "LINK": stmt.excluded.LINK,
+                "UPDATE_AT": stmt.excluded.UPDATE_AT,
+            }
+        ))
+
+    def get_site_notices(self, days=30, strict_urls=None, limit=500):
+        """
+        查询最近 days 天的站点公告
+        """
+        cutoff = (TimeUtils.now() - datetime.timedelta(days=days)).strftime("%Y-%m-%d 00:00:00")
+        query = self._db.query(SITENOTICE).filter(SITENOTICE.PUB_DATE >= cutoff)
+        if strict_urls:
+            query = query.filter(SITENOTICE.URL.in_(tuple(strict_urls + ["__DUMMY__"])))
+        return query.order_by(SITENOTICE.PUB_DATE.desc(), SITENOTICE.ID.desc()).limit(limit).all()
+
     def get_site_statistics_recent_sites(self, days=7, end_day=None, strict_urls=None):
         """
         查询近期上传下载量

@@ -3,6 +3,7 @@ import json
 from dataclasses import dataclass
 from datetime import datetime
 from threading import Lock
+from urllib.parse import quote
 
 import log
 from app.helper import DbHelper
@@ -377,6 +378,8 @@ class SitesDataStatisticsCenter:
             self.dbhelper.update_site_favicon(favicon_infos)
             # 实时做种信息
             self.dbhelper.update_site_seed_info(site_user_infos)
+            # 站点公告
+            self.dbhelper.update_site_notices(site_user_infos)
 
             # 更新时间
             self._last_update_time = datetime.now()
@@ -441,6 +444,47 @@ class SitesDataStatisticsCenter:
             for item in statistics:
                 item["favicon"] = favicons.get(item.get("url")) or ""
         return statistics
+
+    def get_site_notices(self, days=30):
+        """
+        获取最近一个月的站点公告，以及有公告的站点列表
+        """
+        sites = self.sites.get_sites()
+        site_map = {site.strict_url: site for site in sites if site.strict_url}
+        if not site_map:
+            return [], [], ""
+        notices = self.dbhelper.get_site_notices(days=days, strict_urls=list(site_map.keys()))
+        favicon_urls = self.dbhelper.get_site_favicon_urls()
+        items = []
+        site_stats = {}
+        updated_at = ""
+        for notice in notices:
+            site = site_map.get(notice.URL)
+            if not site:
+                continue
+            favicon = f"/sitefavicon?url={quote(site.strict_url, safe='')}" \
+                if site.strict_url in favicon_urls else ""
+            items.append({
+                "id": notice.ID,
+                "site": site.name,
+                "url": site.strict_url,
+                "favicon": favicon,
+                "title": notice.TITLE or "",
+                "content": notice.CONTENT or "",
+                "pub_date": notice.PUB_DATE or "",
+                "link": notice.LINK or site.strict_url,
+            })
+            stat = site_stats.setdefault(site.strict_url, {
+                "site": site.name,
+                "url": site.strict_url,
+                "favicon": favicon,
+                "count": 0,
+            })
+            stat["count"] += 1
+            if notice.UPDATE_AT and notice.UPDATE_AT > updated_at:
+                updated_at = notice.UPDATE_AT
+        site_list = sorted(site_stats.values(), key=lambda item: (-item["count"], item["site"]))
+        return items, site_list, updated_at
 
     def __get_site_url(self, site_name):
         """
@@ -579,4 +623,5 @@ class SitesDataStatisticsCenter:
         self.dbhelper.update_site_seed_info_site_name(url, name)
         self.dbhelper.update_site_statistics_site_name(url, name)
         self.dbhelper.update_site_favicon_site_name(url, name)
+        self.dbhelper.update_site_notice_site_name(url, name)
         return True

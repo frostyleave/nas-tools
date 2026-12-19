@@ -82,6 +82,7 @@ class MTorrentUserInfo(_ISiteUserInfo):
         except Exception as e:
             logger.warn(f"【Sites】{self.site_name} 获取站点首页失败: {e!s}")
         # 首页不可用（如 Cloudflare 521/522）时仍会回退到 /favicon.ico 抓取图标
+        self._index_html = page_content
         await super()._parse_favicon(page_content)
 
 
