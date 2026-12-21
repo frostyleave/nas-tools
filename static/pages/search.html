@@ -12,7 +12,7 @@
 </div>
 <div class="page-body" id="page-body-div">
   <div class="container-xl">
-    <div class="sr-results" id="media_cards"></div>
+    <div class="sr-results d-flex flex-column gap-3" id="media_cards"></div>
   </div>
 </div>
 <empty-content id="no-data-card" title="没有搜索结果" text="输入想看的电影、电视剧名称，点击搜索试试看吧"></empty-content>
@@ -20,66 +20,32 @@
 <div id="modal-box"></div>
 
 <style>
-  .sr-results {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .sr-media {
-    background: var(--tblr-bg-surface);
-    border: 1px solid var(--tblr-border-color);
-    border-radius: 8px;
-  }
-
   .sr-media-inner {
     padding: 16px;
   }
 
   .sr-layout {
-    display: grid;
     grid-template-columns: 196px minmax(0, 1fr);
-    gap: 24px;
-    align-items: start;
   }
 
   .sr-rail {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
     min-width: 0;
   }
 
   .sr-poster,
   .sr-head-poster {
-    padding: 0;
-    overflow: hidden;
     border: 1px solid var(--tblr-border-color);
     background: var(--tblr-bg-surface-secondary);
-    cursor: pointer;
   }
 
   .sr-poster {
-    display: block;
-    width: 100%;
     aspect-ratio: 2 / 3;
-    border-radius: 8px;
   }
 
   .sr-head-poster {
-    display: none;
-    flex: none;
     width: 56px;
     aspect-ratio: 2 / 3;
     border-radius: 6px;
-  }
-
-  .sr-poster img,
-  .sr-head-poster img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
   }
 
   .sr-poster:hover,
@@ -88,20 +54,15 @@
   }
 
   .sr-filters {
-    display: flex;
-    flex-direction: column;
     gap: 12px;
   }
 
   .sr-filter-label {
     margin-bottom: 6px;
     font-size: 12px;
-    font-weight: 500;
-    color: var(--tblr-secondary);
   }
 
   .sr-reset {
-    width: 100%;
     margin-top: 2px;
   }
 
@@ -111,14 +72,10 @@
   }
 
   .sr-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
     gap: 16px;
   }
 
   .sr-head-left {
-    display: flex;
     gap: 14px;
     min-width: 0;
   }
@@ -127,50 +84,48 @@
     min-width: 0;
   }
 
+  .sr-title-row {
+    gap: 12px;
+  }
+
   .sr-title {
     display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
     gap: 6px;
-    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-size: 17px;
-    font-weight: 600;
     line-height: 1.35;
-    color: var(--tblr-body-color);
   }
 
   .sr-year {
-    font-size: 13px;
-    font-weight: 400;
-    color: var(--tblr-secondary);
+    font-size: 12px;
     font-variant-numeric: tabular-nums;
   }
 
   .sr-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0 8px;
+    gap: 0 2px;
     margin-top: 5px;
     font-size: 12px;
-    color: var(--tblr-secondary);
   }
 
   .sr-meta > span,
-  .sr-meta > a {
+  .sr-meta > a,
+  .sr-meta > .sr-sub-btn {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
+    height: 18px;
+    line-height: 18px;
   }
 
   .sr-meta .ti {
     font-size: 13px;
+    line-height: 1;
     vertical-align: 0;
   }
 
   .sr-meta a {
     color: var(--tblr-secondary);
-    text-decoration: none;
   }
 
   .sr-meta a:hover {
@@ -183,9 +138,7 @@
 
   .sr-type {
     padding: 0 5px;
-    border-radius: 4px;
     font-size: 11px;
-    font-weight: 600;
     line-height: 18px;
   }
 
@@ -193,30 +146,36 @@
     color: var(--tblr-success-text);
   }
 
+  .sr-sub-btn {
+    color: var(--tblr-secondary);
+    font: inherit;
+  }
+
+  .sr-sub-btn:hover {
+    color: var(--tblr-primary);
+  }
+
+  .sr-sub-btn.is-subscribed {
+    color: var(--tblr-danger);
+  }
+
   .sr-overview {
     display: -webkit-box;
-    margin: 8px 0 0;
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     line-clamp: 2;
     font-size: 13px;
     line-height: 1.6;
-    color: var(--tblr-secondary);
   }
 
   .sr-head-actions {
-    display: flex;
-    flex: none;
     gap: 2px;
   }
 
   .sr-icon-btn,
   .sr-act,
   .sr-nametest {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     padding: 0;
     border: 1px solid transparent;
     border-radius: 6px;
@@ -246,31 +205,16 @@
     font-size: 16px;
   }
 
-  .sr-filter-trigger {
-    display: none;
-  }
-
   .sr-legend,
   .sr-row {
-    display: grid;
     grid-template-columns: var(--sr-cols);
     column-gap: 12px;
   }
 
   .sr-legend {
-    margin-top: 16px;
     padding: 0 12px 7px;
     border-bottom: 1px solid var(--tblr-border-color);
     font-size: 11px;
-    color: var(--tblr-secondary);
-  }
-
-  .sr-r {
-    text-align: right;
-  }
-
-  .sr-groups {
-    padding-top: 4px;
   }
 
   .sr-group {
@@ -282,17 +226,8 @@
   }
 
   .sr-group-head {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
     padding: 8px 12px;
-    border: 0;
     background: var(--tblr-bg-surface-secondary);
-    color: var(--tblr-body-color);
-    font-family: inherit;
-    text-align: left;
-    cursor: pointer;
   }
 
   .sr-group-head:hover {
@@ -300,24 +235,13 @@
   }
 
   .sr-spec {
-    display: flex;
-    align-items: baseline;
     gap: 6px;
     min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
     font-size: 12px;
-    color: var(--tblr-secondary);
   }
 
   .sr-spec b {
     font-size: 13px;
-    font-weight: 600;
-  }
-
-  .sr-spec-type {
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   .sr-spec-dot {
@@ -330,28 +254,19 @@
   }
 
   .sr-cam {
-    flex: none;
     padding: 0 5px;
-    border-radius: 4px;
     background: var(--tblr-warning-bg-subtle);
     color: var(--tblr-warning-text);
     font-size: 11px;
-    font-weight: 600;
   }
 
   .sr-group-count {
-    flex: none;
-    margin-left: auto;
     font-size: 11px;
-    color: var(--tblr-secondary);
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
   }
 
   .sr-chev {
-    flex: none;
     font-size: 14px;
-    color: var(--tblr-secondary);
     transition: transform .15s ease;
   }
 
@@ -364,7 +279,6 @@
   }
 
   .sr-row {
-    align-items: center;
     padding: 7px 12px;
     border-top: 1px solid var(--tblr-border-color);
   }
@@ -374,25 +288,18 @@
   }
 
   .sr-site {
-    display: flex;
-    align-items: center;
     min-width: 0;
   }
 
   .sr-site-chip {
-    display: inline-block;
     max-width: 100%;
     height: 18px;
     padding: 0 6px;
-    overflow: hidden;
     border: 1px solid var(--tblr-border-color);
     border-radius: 5px;
     color: var(--tblr-primary);
     font-size: 12px;
     line-height: 16px;
-    text-decoration: none;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   a.sr-site-chip:hover {
@@ -401,7 +308,6 @@
   }
 
   .sr-more {
-    flex: none;
     margin-left: 3px;
     font-size: 11px;
     font-variant-numeric: tabular-nums;
@@ -412,8 +318,6 @@
   }
 
   .sr-name-line {
-    display: flex;
-    align-items: flex-start;
     gap: 6px;
     min-width: 0;
   }
@@ -432,12 +336,8 @@
     line-clamp: 2;
     overflow-wrap: anywhere;
     color: var(--tblr-body-color);
-    font-family: inherit;
     font-size: 13px;
-    font-weight: 500;
     line-height: 1.45;
-    text-align: left;
-    cursor: pointer;
   }
 
   .sr-name-link:hover {
@@ -445,22 +345,15 @@
   }
 
   .sr-tags {
-    display: flex;
-    align-items: center;
-    gap: 4px;
     min-width: 0;
     margin-top: 3px;
-    overflow: hidden;
     font-size: 11px;
     line-height: 16px;
-    white-space: nowrap;
   }
 
   .sr-tag {
-    flex: none;
     padding: 0 5px;
     border: 1px solid color-mix(in srgb, var(--tblr-purple) 45%, transparent);
-    border-radius: 4px;
   }
 
   .sr-tag--effect,
@@ -469,12 +362,8 @@
   }
 
   .sr-progress {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
     gap: 2px;
     padding: 0 5px;
-    border-radius: 4px;
     background: var(--tblr-info-bg-subtle);
     color: var(--tblr-info-text);
     font-size: 11px;
@@ -488,30 +377,17 @@
 
   .sr-note {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   .sr-test {
-    display: block;
     margin-top: 2px;
   }
 
   .sr-promo {
-    display: inline-flex;
-    align-items: center;
     justify-self: start;
     height: 18px;
     padding: 0 6px;
-    border-radius: 4px;
     font-size: 11px;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-
-  .sr-promo--plain {
-    padding: 0;
-    font-weight: 400;
   }
 
   .sr-size,
@@ -521,10 +397,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .sr-size {
-    justify-self: end;
-  }
-
+  .sr-size,
   .sr-seed {
     justify-self: end;
   }
@@ -543,23 +416,14 @@
     color: inherit;
   }
 
-  .sr-date {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
   .sr-actions {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
+    gap: 2px;
   }
 
   .sr-nametest,
   .sr-name-line .sr-act {
-    flex: none;
     width: 20px;
     height: 20px;
-    border-radius: 4px;
   }
 
   .sr-nametest .ti,
@@ -569,35 +433,14 @@
 
   .sr-expand {
     border-color: var(--tblr-border-color);
-    border-radius: 50%;
   }
 
   .sr-expand:hover {
     border-color: var(--tblr-primary);
   }
 
-  .sr-actions {
-    gap: 2px;
-  }
-
-  .sr-actions .sr-expand {
-    display: none;
-  }
-
-  .sr-more-mobile {
-    display: none;
-  }
-
-  .sr-size-mobile {
-    display: none;
-  }
-
   .search_results_merged.is-open+.search_merged_details {
     display: block;
-  }
-
-  .search_results_merged {
-    cursor: pointer;
   }
 
   .search_results_merged.is-open [data-search-action="toggle-merged"] .ti {
@@ -618,38 +461,22 @@
   }
 
   .sr-season-head {
-    display: flex;
-    align-items: center;
     gap: 10px;
-    width: 100%;
     padding: 6px 0;
-    border: 0;
-    background: none;
-    color: var(--tblr-body-color);
-    font-family: inherit;
-    text-align: left;
-    cursor: pointer;
   }
 
   .sr-season-name {
-    flex: none;
     font-size: 14px;
-    font-weight: 600;
-    white-space: nowrap;
   }
 
   .sr-season-rule {
-    flex: 1 1 auto;
     height: 1px;
     background: var(--tblr-border-color);
   }
 
   .sr-season-count {
-    flex: none;
     font-size: 11px;
-    color: var(--tblr-secondary);
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
   }
 
   .sr-season-head .sr-chev {
@@ -667,11 +494,6 @@
   .sr-no-match {
     padding: 20px 12px;
     font-size: 13px;
-    color: var(--tblr-secondary);
-  }
-
-  .sr-off {
-    display: none !important;
   }
 
   .sr-poster:focus-visible,
@@ -686,77 +508,40 @@
     outline-offset: 2px;
   }
 
-  @media (max-width: 1199.98px) {
-    .sr-layout {
-      display: block;
-    }
-
-    .sr-rail {
-      display: none;
-    }
-
-    .sr-head-poster {
-      display: block;
-    }
-
-    .sr-filter-trigger {
-      display: inline-flex;
-    }
-  }
-
   @media (max-width: 767.98px) {
     .sr-media-inner {
       padding: 14px 12px;
     }
 
     .sr-head {
-      position: relative;
       gap: 10px;
     }
 
-    .sr-head-actions {
-      position: absolute;
-      top: 0;
-      right: 0;
-    }
-
     .sr-title {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      overflow: hidden;
       font-size: 16px;
     }
 
-    .sr-legend {
-      display: none;
-    }
-
-    .sr-groups {
-      padding-top: 8px;
+    .sr-title-row {
+      gap: 6px;
     }
 
     .sr-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
       gap: 3px 8px;
       padding: 9px 10px;
     }
 
-    .sr-site {
-      order: 1;
-    }
-
-    .sr-promo {
-      order: 2;
-    }
 
     .sr-promo--plain:empty {
       display: none;
     }
 
-    .sr-size,
+    .sr-size-mobile,
     .sr-seed {
-      justify-self: auto;
-      display: inline-flex;
-      align-items: center;
       gap: 2px;
       height: 18px;
       padding: 0 6px;
@@ -764,24 +549,6 @@
       border-radius: 5px;
       font-size: 11px;
       line-height: 16px;
-      white-space: nowrap;
-    }
-
-    .sr-size {
-      order: 7;
-    }
-
-    .sr-size-mobile {
-      display: inline-flex;
-      order: 0;
-    }
-
-    .sr-row > .sr-size {
-      display: none;
-    }
-
-    .sr-seed {
-      order: 4;
     }
 
     .sr-seed .ti {
@@ -789,50 +556,8 @@
       font-size: 11px;
     }
 
-    .sr-actions {
-      order: 5;
-      margin-left: auto;
-    }
-
-    .sr-name-line .sr-expand {
-      display: none;
-    }
-
-    .sr-actions .sr-expand {
-      display: inline-flex;
-    }
-
-    .sr-actions .sr-more-mobile {
-      display: inline-flex;
-      align-items: center;
-      margin-left: 0;
-      line-height: 1;
-    }
-
-    .sr-site .sr-more {
-      display: none;
-    }
-
-    .sr-origin {
-      display: none !important;
-    }
-
-    .sr-name {
-      order: 6;
-      flex: 1 1 100%;
-    }
-
-    .sr-date {
-      order: 8;
-      margin-left: 0;
-    }
-
     .sr-group-head {
       padding: 8px 10px;
-    }
-
-    .sr-group-count {
-      font-size: 11px;
     }
   }
 </style>
@@ -969,9 +694,9 @@
   function search_site_chip(site, pageurl) {
     var text = search_esc(site || '未知');
     if (pageurl) {
-      return `<a class="sr-site-chip" href="${search_attr(pageurl)}" target="_blank" rel="noopener noreferrer" title="查看详情">${text}</a>`;
+      return `<a class="sr-site-chip d-inline-block text-truncate text-decoration-none" href="${search_attr(pageurl)}" target="_blank" rel="noopener noreferrer" title="查看详情">${text}</a>`;
     }
-    return `<span class="sr-site-chip">${text}</span>`;
+    return `<span class="sr-site-chip d-inline-block text-truncate">${text}</span>`;
   }
 
   function search_promo_html(promo) {
@@ -981,14 +706,14 @@
       bonus: 'bg-azure text-white'
     };
     var tone = promo && tone_class[promo.tone];
-    return `<span class="sr-promo ${tone || 'sr-promo--plain text-secondary'}">${promo ? search_esc(promo.text) : ''}</span>`;
+    return `<span class="sr-promo rounded-2 order-2 order-md-0 d-inline-flex align-items-center text-nowrap ${tone ? 'fw-semibold' : 'sr-promo--plain fw-normal text-secondary p-0'} ${tone || ''}">${promo ? search_esc(promo.text) : ''}</span>`;
   }
 
   function search_draw_poster(item, cls) {
     if (!item.poster) {
       return '';
     }
-    return `<button type="button" class="${cls}" data-search-action="detail" data-type="${search_attr(item.type_key)}" data-id="${search_attr(item.tmdbid)}" title="查看详情" aria-label="查看 ${search_attr(item.title)} 的详情"><img src="${search_attr(item.poster)}" alt="" loading="lazy"></button>`;
+    return `<button type="button" class="${cls} p-0 overflow-hidden cursor-pointer" data-search-action="detail" data-type="${search_attr(item.type_key)}" data-id="${search_attr(item.tmdbid)}" title="查看详情" aria-label="查看 ${search_attr(item.title)} 的详情"><img class="d-block w-100 h-100 object-cover" src="${search_attr(item.poster)}" alt="" loading="lazy"></button>`;
   }
 
   function search_draw_head(item, title_key, is_generic, media_key) {
@@ -999,7 +724,10 @@
         '电影': 'bg-green',
         '动漫': 'bg-orange'
       }[item.type] || 'bg-blue';
-      meta.push(`<span class="sr-type ${type_class} text-white">${search_esc(item.type)}</span>`);
+      meta.push(`<span class="sr-type rounded-2 fw-semibold ${type_class} text-white">${search_esc(item.type)}</span>`);
+    }
+    if (item.year) {
+      meta.push(`<span class="sr-year text-secondary fw-normal">${search_esc(item.year)}</span>`);
     }
     if (item.vote) {
       meta.push(`<span><i class="ti ti-star text-orange"></i>${search_esc(item.vote)}</span>`);
@@ -1008,33 +736,38 @@
       var tmdb_link = item.type === '电影'
         ? 'https://www.themoviedb.org/movie/' + encodeURIComponent(item.tmdbid)
         : 'https://www.themoviedb.org/tv/' + encodeURIComponent(item.tmdbid);
-      meta.push(`<a href="${search_attr(tmdb_link)}" target="_blank" rel="noopener noreferrer" title="TMDB ${search_attr(item.tmdbid)}"><i class="ti ti-badge-tm text-blue" aria-hidden="true"></i>${search_esc(item.tmdbid)}</a>`);
+      meta.push(`<a class="text-decoration-underline" href="${search_attr(tmdb_link)}" target="_blank" rel="noopener noreferrer" title="TMDB ${search_attr(item.tmdbid)}"><i class="ti ti-badge-tm text-blue" aria-hidden="true"></i>${search_esc(item.tmdbid)}</a>`);
+      var fav = String(item.fav || '0');
+      var mtype = item.type_key === 'MOV' ? 'MOV' : 'TV';
+      meta.push(`<button type="button" class="sr-sub-btn d-inline-flex align-items-center p-0 border-0 bg-transparent${fav === '1' ? ' is-subscribed' : ''}" data-search-action="subscribe" data-title="${search_attr(title)}" data-year="${search_attr(item.year || '')}" data-mtype="${mtype}" data-tmdbid="${search_attr(item.tmdbid)}" data-fav="${fav}" title="${fav === '1' ? '取消订阅' : '添加订阅'}" aria-label="${fav === '1' ? '取消订阅' : '添加订阅'}"><i class="ti ti-heart${fav === '1' ? '-filled' : ''}" aria-hidden="true"></i>${fav === '1' ? '已订阅' : '未订阅'}</button>`);
     }
     if (item.fav == '2') {
       meta.push(`<span class="sr-owned"><i class="ti ti-check"></i>已入库</span>`);
     }
     var meta_html = meta.length
-      ? `<div class="sr-meta">${meta.join('<span class="sr-sep">·</span>')}</div>`
+      ? `<div class="sr-meta d-flex flex-wrap align-items-center text-secondary">${meta.join('<span class="sr-sep">·</span>')}</div>`
       : '';
     var overview = item.overview
-      ? `<p class="sr-overview" title="${search_attr(item.overview)}">${search_esc(item.overview)}</p>`
+      ? `<p class="sr-overview mt-2 mb-0 text-secondary" title="${search_attr(item.overview)}">${search_esc(item.overview)}</p>`
       : '';
     var info = is_generic
       ? ''
-      : `<button type="button" class="sr-icon-btn" data-search-action="detail" data-type="${search_attr(item.type_key)}" data-id="${search_attr(item.tmdbid)}" title="查看详情" aria-label="查看详情"><i class="ti ti-info-circle"></i></button>`;
-    return `<header class="sr-head">
-      <div class="sr-head-left">
-        ${search_draw_poster(item, 'sr-head-poster')}
-        <div class="sr-head-text">
-          <h2 class="sr-title">${search_esc(title)}${item.year ? `<span class="sr-year">${search_esc(item.year)}</span>` : ''}</h2>
+      : `<button type="button" class="sr-icon-btn d-inline-flex align-items-center justify-content-center" data-search-action="detail" data-type="${search_attr(item.type_key)}" data-id="${search_attr(item.tmdbid)}" title="查看详情" aria-label="查看详情"><i class="ti ti-info-circle"></i></button>`;
+    return `<header class="sr-head d-flex align-items-start">
+      <div class="sr-head-left d-flex flex-fill">
+        ${search_draw_poster(item, 'sr-head-poster d-block d-xl-none flex-shrink-0 align-self-start')}
+        <div class="sr-head-text flex-fill">
+          <div class="sr-title-row d-flex align-items-start">
+            <h2 class="sr-title flex-fill text-body align-items-baseline flex-wrap fw-semibold m-0">${search_esc(title)}</h2>
+            <div class="sr-head-actions d-flex flex-shrink-0">
+              ${info}
+              <button type="button" class="sr-icon-btn d-inline-flex align-items-center justify-content-center" data-search-action="research" data-id="${search_attr(item.tmdbid)}" data-title="${search_attr(title_key)}" data-type="${search_attr(item.type_key)}" title="重新搜索" aria-label="重新搜索"><i class="ti ti-search"></i></button>
+              <button type="button" class="sr-icon-btn d-inline-flex align-items-center justify-content-center d-xl-none" data-search-action="filter-open" data-key="${search_attr(media_key)}" title="筛选" aria-label="筛选"><i class="ti ti-filter"></i></button>
+            </div>
+          </div>
           ${meta_html}
           ${overview}
         </div>
-      </div>
-      <div class="sr-head-actions">
-        ${info}
-        <button type="button" class="sr-icon-btn" data-search-action="research" data-id="${search_attr(item.tmdbid)}" data-title="${search_attr(title_key)}" data-type="${search_attr(item.type_key)}" title="重新搜索" aria-label="重新搜索"><i class="ti ti-search"></i></button>
-        <button type="button" class="sr-icon-btn sr-filter-trigger" data-search-action="filter-open" data-key="${search_attr(media_key)}" title="筛选" aria-label="筛选"><i class="ti ti-filter"></i></button>
       </div>
     </header>`;
   }
@@ -1043,7 +776,7 @@
     if (!values || !values.length) {
       return '';
     }
-    var html = `<div><div class="sr-filter-label">${search_esc(label)}</div><div class="form-selectgroup form-selectgroup-pills">`;
+    var html = `<div><div class="sr-filter-label fw-medium text-secondary">${search_esc(label)}</div><div class="form-selectgroup form-selectgroup-pills">`;
     values.forEach(function (value) {
       var input_value = typeof value === 'object' ? value.value : value;
       var input_label = typeof value === 'object' ? value.name : value;
@@ -1099,8 +832,8 @@
     if (is_generic) {
       var uid = ++search_row_uid;
       meta += ` data-test-id="sr_test_${uid}"`;
-      test_slot = `<custom-chips class="sr-test" id="sr_test_${uid}"></custom-chips>`;
-      nametest = `<button type="button" class="sr-nametest" data-search-action="nametest" title="TMDB 匹配" aria-label="TMDB 匹配"><i class="ti ti-text-recognition"></i></button>`;
+      test_slot = `<custom-chips class="sr-test d-block" id="sr_test_${uid}"></custom-chips>`;
+      nametest = `<button type="button" class="sr-nametest d-inline-flex align-items-center justify-content-center flex-shrink-0 rounded-2" data-search-action="nametest" title="TMDB 匹配" aria-label="TMDB 匹配"><i class="ti ti-text-recognition"></i></button>`;
     }
 
     var more = '';
@@ -1110,68 +843,71 @@
         return site !== (torrent.site || '未知');
       });
       var more_title = search_attr('另有 ' + others + ' 个站点：' + other_sites.join('、'));
-      more = `<span class="sr-more text-secondary text-nowrap" title="${more_title}">+${others}</span>`;
-      more_mobile = `<span class="sr-more sr-more-mobile text-orange text-nowrap" title="${more_title}">+${others}</span>`;
+      more = `<span class="sr-more d-none d-md-inline flex-shrink-0 text-secondary text-nowrap" title="${more_title}">+${others}</span>`;
+      more_mobile = `<span class="sr-more sr-more-mobile d-inline-flex d-md-none align-items-center flex-shrink-0 ms-0 lh-1 text-orange text-nowrap" title="${more_title}">+${others}</span>`;
     }
-    var site_cell = `<div class="sr-site">${search_site_chip(torrent.site, torrent.pageurl)}${more}</div>`;
+    var site_cell = `<div class="sr-site d-flex align-items-center order-1 order-md-0">${search_site_chip(torrent.site, torrent.pageurl)}${more}</div>`;
 
     var origin = torrent.pageurl
-      ? `<a class="sr-origin d-inline-flex align-items-center align-self-center text-yellow" href="${search_attr(torrent.pageurl)}" target="_blank" rel="noopener noreferrer" title="查看原帖" aria-label="查看原帖"><i class="ti ti-arrow-up-right" aria-hidden="true"></i></a>`
+      ? `<a class="sr-origin d-none d-md-inline-flex align-items-center align-self-center text-yellow" href="${search_attr(torrent.pageurl)}" target="_blank" rel="noopener noreferrer" title="查看原帖" aria-label="查看原帖"><i class="ti ti-arrow-up-right" aria-hidden="true"></i></a>`
       : '';
     var expand = merged
-      ? `<button type="button" class="sr-act sr-expand align-self-center text-blue" data-search-action="toggle-merged" aria-expanded="false" aria-label="展开其他站点" title="展开其他站点"><i class="ti ti-chevron-down"></i></button>`
+      ? `<button type="button" class="sr-act sr-expand align-items-center justify-content-center flex-shrink-0 rounded-circle align-self-center text-blue d-none d-md-inline-flex" data-search-action="toggle-merged" aria-expanded="false" aria-label="展开其他站点" title="展开其他站点"><i class="ti ti-chevron-down"></i></button>`
       : '';
-    var name_html = `<button type="button" class="sr-name-link" data-search-action="download" title="${search_attr(torrent.torrent_name)}">${search_esc(torrent.torrent_name)}</button>${expand}${origin}`;
+    var expand_action = merged
+      ? `<button type="button" class="sr-act sr-expand d-inline-flex d-md-none align-items-center justify-content-center flex-shrink-0 rounded-circle text-blue" data-search-action="toggle-merged" aria-expanded="false" aria-label="展开其他站点" title="展开其他站点"><i class="ti ti-chevron-down"></i></button>`
+      : '';
+    var name_html = `<button type="button" class="sr-name-link fw-medium text-start" data-search-action="download" title="${search_attr(torrent.torrent_name)}">${search_esc(torrent.torrent_name)}</button>${expand}${origin}`;
 
     var tags = '';
     if (progress) {
       var complete = parseFloat(progress) >= 100;
-      tags += `<span class="sr-progress${complete ? ' sr-progress--done' : ''}" title="进度 ${search_attr(progress)}"><i class="ti ti-${complete ? 'check' : 'arrow-down'}"></i>${search_esc(complete ? '已下载' : progress)}</span>`;
+      tags += `<span class="sr-progress d-inline-flex align-items-center flex-shrink-0 rounded-2${complete ? ' sr-progress--done' : ''}" title="进度 ${search_attr(progress)}"><i class="ti ti-${complete ? 'check' : 'arrow-down'}"></i>${search_esc(complete ? '已下载' : progress)}</span>`;
     }
     labels.forEach(function (label) {
-      tags += `<span class="sr-tag text-purple">${search_esc(label)}</span>`;
+      tags += `<span class="sr-tag rounded-2 flex-shrink-0 text-purple">${search_esc(label)}</span>`;
     });
     effects.forEach(function (effect) {
       if (labels.indexOf(effect) < 0) {
-        tags += `<span class="sr-tag sr-tag--effect bg-purple text-white">${search_esc(effect)}</span>`;
+        tags += `<span class="sr-tag sr-tag--effect rounded-2 flex-shrink-0 bg-purple text-white">${search_esc(effect)}</span>`;
       }
     });
     if (torrent.video_encode) {
-      tags += `<span class="sr-tag sr-tag--video bg-orange text-white">${search_esc(torrent.video_encode)}</span>`;
+      tags += `<span class="sr-tag sr-tag--video rounded-2 flex-shrink-0 bg-orange text-white">${search_esc(torrent.video_encode)}</span>`;
     }
     var size_title = ` title="大小 ${search_attr(torrent.size)}"`;
     var size_text = search_esc(search_size_text(torrent.size));
-    tags += `<span class="sr-size sr-size-mobile bg-primary-lt font-monospace text-secondary text-nowrap"${size_title}>${size_text}</span>`;
+    tags += `<span class="sr-size sr-size-mobile d-inline-flex d-md-none bg-primary-lt font-monospace text-secondary text-nowrap"${size_title}>${size_text}</span>`;
     var description = search_description_extra(torrent.description, labels, effects);
     if (description) {
-      tags += `<span class="sr-note text-secondary" title="${search_attr(description)}">${search_esc(description)}</span>`;
+      tags += `<span class="sr-note text-truncate text-secondary" title="${search_attr(description)}">${search_esc(description)}</span>`;
     }
-    var tags_html = tags ? `<div class="sr-tags">${tags}</div>` : '';
+    var tags_html = tags ? `<div class="sr-tags d-flex align-items-center gap-1 overflow-hidden text-nowrap">${tags}</div>` : '';
 
-    var action = `<button type="button" class="sr-act" data-search-action="download" aria-label="下载" title="下载"><i class="ti ti-download"></i></button>`;
+    var action = `<button type="button" class="sr-act d-inline-flex align-items-center justify-content-center" data-search-action="download" aria-label="下载" title="下载"><i class="ti ti-download"></i></button>`;
 
-    var row_class = 'sr-row';
+    var row_class = 'sr-row d-flex flex-wrap d-md-grid align-items-center';
     if (detail) {
       row_class += ' search_merged_detail';
     } else {
       row_class += ' search_results_torrent';
       if (merged) {
-        row_class += ' search_results_merged';
+        row_class += ' search_results_merged cursor-pointer';
       }
     }
 
     return `<div class="${row_class}"${meta}${filter_attrs}>
       ${site_cell}
-      <div class="sr-name">
-        <div class="sr-name-line">${name_html}${nametest}</div>
+      <div class="sr-name order-5 order-md-0 w-100">
+        <div class="sr-name-line d-flex align-items-start">${name_html}${nametest}</div>
         ${tags_html}
         ${test_slot}
       </div>
       ${search_promo_html(promo)}
-      <span class="sr-size font-monospace text-secondary text-nowrap"${size_title}>${size_text}</span>
-      <span class="sr-seed font-monospace text-nowrap${seeders > 0 ? '' : ' sr-seed--zero'}" title="${seeders > 0 ? '做种 ' + seeders : '无做种'}"><i class="ti ti-arrow-up" aria-hidden="true"></i>${seeders}</span>
-      <span class="sr-date font-monospace text-secondary text-nowrap"${pubdate ? ` title="${search_attr(pubdate)}"` : ''}>${search_esc(pubdate || '—')}</span>
-      <div class="sr-actions">${more_mobile}${expand}${action}</div>
+      <span class="sr-size d-none d-md-block font-monospace text-secondary text-nowrap"${size_title}>${size_text}</span>
+      <span class="sr-seed order-3 order-md-0 d-inline-flex align-items-center font-monospace text-nowrap${seeders > 0 ? '' : ' sr-seed--zero'}" title="${seeders > 0 ? '做种 ' + seeders : '无做种'}"><i class="ti ti-arrow-up" aria-hidden="true"></i>${seeders}</span>
+      <span class="sr-date order-5 order-md-0 font-monospace text-secondary text-truncate"${pubdate ? ` title="${search_attr(pubdate)}"` : ''}>${search_esc(pubdate || '—')}</span>
+      <div class="sr-actions order-4 order-md-0 d-flex align-items-center justify-content-end ms-auto ms-md-0">${more_mobile}${expand_action}${action}</div>
     </div>`;
   }
 
@@ -1192,8 +928,8 @@
         ? 'text-blue'
         : (restype_key.indexOf('web') >= 0 ? 'text-cyan' : 'text-secondary'));
     var type_html = info.is_tc_cam
-      ? '<span class="sr-cam">枪版</span>'
-      : `<span class="sr-spec-type ${type_class}">${search_esc(restype)}</span>`;
+      ? '<span class="sr-cam rounded-2 fw-semibold flex-shrink-0">枪版</span>'
+      : `<span class="sr-spec-type text-truncate ${type_class}">${search_esc(restype)}</span>`;
     var total = merged.length;
 
     var rows_html = '';
@@ -1211,15 +947,15 @@
     });
 
     return `<section class="sr-group${index === 0 ? ' is-open' : ''}" data-default-open="${index === 0 ? 1 : 0}">
-      <button type="button" class="sr-group-head" data-search-action="toggle-group" aria-expanded="${index === 0 ? 'true' : 'false'}">
-        <span class="sr-spec">
-          <b class="${pix_class}">${search_esc(resolution)}</b>
+      <button type="button" class="sr-group-head d-flex align-items-center gap-2 w-100 border-0 text-body text-start cursor-pointer" data-search-action="toggle-group" aria-expanded="${index === 0 ? 'true' : 'false'}">
+        <span class="sr-spec d-flex align-items-baseline overflow-hidden text-nowrap text-secondary">
+          <b class="fw-semibold ${pix_class}">${search_esc(resolution)}</b>
           <span class="sr-spec-dot">·</span>
           ${type_html}
           ${frame ? `<span class="sr-spec-dot">·</span><span class="sr-frame font-monospace text-green">${search_esc(frame)}</span>` : ''}
         </span>
-        <span class="sr-group-count"><span class="search_results_group_total">${total}</span> 条</span>
-        <i class="ti ti-chevron-down sr-chev" aria-hidden="true"></i>
+        <span class="sr-group-count ms-auto flex-shrink-0 text-secondary text-nowrap"><span class="search_results_group_total">${total}</span> 条</span>
+        <i class="ti ti-chevron-down sr-chev flex-shrink-0 text-secondary" aria-hidden="true"></i>
       </button>
       <div class="sr-group-body">${rows_html}</div>
     </section>`;
@@ -1241,11 +977,11 @@
         index++;
       });
       var is_movie = se_key == 'MOV';
-      var head = is_movie ? '' : `<button type="button" class="sr-season-head" data-search-action="toggle-season" aria-expanded="true">
-        <span class="sr-season-name">${search_esc(se_key)}</span>
-        <span class="sr-season-rule"></span>
-        <span class="sr-season-count">${season_total} 条</span>
-        <i class="ti ti-chevron-down sr-chev" aria-hidden="true"></i>
+      var head = is_movie ? '' : `<button type="button" class="sr-season-head d-flex align-items-center w-100 border-0 bg-transparent text-body text-start cursor-pointer" data-search-action="toggle-season" aria-expanded="true">
+        <span class="sr-season-name flex-shrink-0 fw-semibold text-nowrap">${search_esc(se_key)}</span>
+        <span class="sr-season-rule flex-fill"></span>
+        <span class="sr-season-count flex-shrink-0 text-secondary text-nowrap">${season_total} 条</span>
+        <i class="ti ti-chevron-down sr-chev flex-shrink-0 text-secondary" aria-hidden="true"></i>
       </button>`;
       html += `<div class="search-season" data-season="${search_attr(se_key)}">
         ${head}
@@ -1259,26 +995,26 @@
     var is_generic = search_is_generic(item);
     var filter_id = 'search_results_filter_' + search_attr(media_key);
     var filters = search_draw_filters(item);
-    var rail_poster = search_draw_poster(item, 'sr-poster');
-    var reset = `<button type="button" class="btn btn-sm sr-reset" data-search-action="reset" data-key="${search_attr(media_key)}">重置</button>`;
+    var rail_poster = search_draw_poster(item, 'sr-poster d-block w-100 rounded-3');
+    var reset = `<button type="button" class="btn btn-sm sr-reset w-100" data-search-action="reset" data-key="${search_attr(media_key)}">重置</button>`;
 
-    return `<article class="sr-media" data-search-media="${search_attr(media_key)}">
+    return `<article class="sr-media card rounded-3" data-search-media="${search_attr(media_key)}">
       <div class="sr-media-inner">
-        <div class="sr-layout">
-          <aside class="sr-rail">
+        <div class="sr-layout d-block d-xl-grid gap-4 align-items-start">
+          <aside class="sr-rail d-none d-xl-flex flex-column gap-3">
             ${rail_poster}
-            <div class="sr-filters" id="${filter_id}" data-search-filter-root="1" data-key="${search_attr(media_key)}">
+            <div class="sr-filters d-flex flex-column" id="${filter_id}" data-search-filter-root="1" data-key="${search_attr(media_key)}">
               ${filters}
               ${reset}
             </div>
           </aside>
           <div class="sr-main">
             ${search_draw_head(item, title_key, is_generic, media_key)}
-            <div class="sr-legend" aria-hidden="true">
-              <span>站点</span><span>资源</span><span>促销</span><span class="sr-r">大小</span><span class="sr-r">做种</span><span>日期</span><span></span>
+            <div class="sr-legend d-none d-md-grid mt-3 text-secondary" aria-hidden="true">
+              <span>站点</span><span>资源</span><span>促销</span><span class="text-end">大小</span><span class="text-end">做种</span><span>日期</span><span></span>
             </div>
-            <div class="sr-groups">${search_draw_seasons(item)}</div>
-            <div class="sr-no-match" hidden>没有符合筛选条件的资源</div>
+            <div class="sr-groups pt-2 pt-md-1">${search_draw_seasons(item)}</div>
+            <div class="sr-no-match text-secondary" hidden>没有符合筛选条件的资源</div>
           </div>
         </div>
       </div>
@@ -1296,7 +1032,7 @@
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
           </div>
           <div class="modal-body">
-            <div class="sr-filters" id="${filter_id}" data-search-filter-root="1" data-key="${search_attr(media_key)}">
+            <div class="sr-filters d-flex flex-column" id="${filter_id}" data-search-filter-root="1" data-key="${search_attr(media_key)}">
               ${search_draw_filters(item)}
             </div>
           </div>
@@ -1356,7 +1092,7 @@
 
   function search_toggle_merged(row) {
     var details = row.next('.search_merged_details');
-    if (!details.children('.search_merged_detail').not('.sr-off').length) {
+    if (!details.children('.search_merged_detail').not('.d-none').length) {
       return;
     }
     search_set_merged_open(row, !row.hasClass('is-open'));
@@ -1386,22 +1122,22 @@
         && search_attr_match(row.attr('data-free'), filters.free)
         && search_attr_match(row.attr('data-video'), filters.video)
         && search_attr_match(row.attr('data-resource-frame'), filters.resource_frame);
-      row.toggleClass('sr-off', !matched);
+      row.toggleClass('d-none', !matched);
     });
 
     article.find('.search_results_merged').each(function () {
       var row = $(this);
       var details = row.next('.search_merged_details');
-      var visible_details = details.children('.search_merged_detail').not('.sr-off').length;
-      var open = active && visible_details > 0 && !row.hasClass('sr-off');
+      var visible_details = details.children('.search_merged_detail').not('.d-none').length;
+      var open = active && visible_details > 0 && !row.hasClass('d-none');
       search_set_merged_open(row, open);
     });
 
     article.find('.sr-group').each(function () {
       var group = $(this);
-      var count = group.find('.search_results_torrent').not('.sr-off').length;
+      var count = group.find('.search_results_torrent').not('.d-none').length;
       group.find('.search_results_group_total').text(count);
-      group.toggleClass('sr-off', count === 0);
+      group.toggleClass('d-none', count === 0);
       if (count) {
         search_set_group_open(group, active || group.attr('data-default-open') === '1');
       }
@@ -1412,18 +1148,18 @@
       var in_season = !filters.season.length
         || filters.season.indexOf(search_season_token(season.attr('data-season'))) >= 0;
       var count = 0;
-      season.find('.sr-group').not('.sr-off').each(function () {
+      season.find('.sr-group').not('.d-none').each(function () {
         count += parseInt($(this).find('.search_results_group_total').text(), 10) || 0;
       });
       season.find('.sr-season-count').text(count + ' 条');
       var hidden = !in_season || count === 0;
-      season.toggleClass('sr-off', hidden);
+      season.toggleClass('d-none', hidden);
       if (active && !hidden) {
         search_set_season_open(season, true);
       }
     });
 
-    var visible = article.find('.sr-group').not('.sr-off').length;
+    var visible = article.find('.sr-group').not('.d-none').length;
     article.find('.sr-no-match').prop('hidden', !(active && visible === 0));
   }
 
@@ -1478,6 +1214,8 @@
     } else if (action === 'nametest') {
       var test_row = element.closest('.sr-row');
       mediaNameTest(test_row.attr('data-title'), test_row.attr('data-test-id'), null, test_row.attr('data-desc'));
+    } else if (action === 'subscribe') {
+      rssLoveClick(null, element.attr('data-title'), element.attr('data-year'), element.attr('data-mtype'), element.attr('data-tmdbid'), element.attr('data-fav'));
     }
   }
 
