@@ -22,6 +22,7 @@ class TV(TMDb):
         "on_the_air": "/tv/on_the_air",
         "screened_theatrically": "/tv/%s/screened_theatrically",
         "external_ids": "/tv/%s/external_ids",
+        "content_ratings": "/tv/%s/content_ratings",
         "reviews": "/tv/%s/reviews",
         "keywords": "/tv/%s/keywords",
         "watch_providers": "/tv/%s/watch/providers",
@@ -160,6 +161,14 @@ class TV(TMDb):
         return self._get_obj(
             self._call(self._urls["external_ids"] % (str(vid)), ""), None
         )
+
+    def content_ratings(self, tv_id):
+        """
+        Get the content ratings for a TV show.
+        :param tv_id:
+        :return:
+        """
+        return AsObj(**self._call(self._urls["content_ratings"] % tv_id, ""))
 
     def keywords(self, tv_id):
         """

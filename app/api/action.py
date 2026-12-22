@@ -23,6 +23,7 @@ from app.indexer import Indexer
 from app.indexer.manager import IndexerManager
 from app.media import Category, DouBan, MediaService, Scraper
 from app.media.meta import MetaInfo
+from app.media.ratings import build_ratings, get_media_ratings
 from app.mediaserver import MediaServer
 from app.message import MessageService
 from app.middleware.security import CurrentUser, get_current_user
@@ -3409,11 +3410,14 @@ class WebAction:
                         "title": title,
                         "year": year,
                         "image": image,
+                        "logo": "",
                         "vote": vote,
                         "overview": overview,
                         "link": douban_info.get('alt'),
                         "genres": genres,
                         "runtime": duration_str,
+                        "certification": "",
+                        "ratings": build_ratings(douban_vote=vote, douban_id=doubanId, include_omdb=False),
                         # "background": [image],
                         **media_status,
                     }
@@ -3467,7 +3471,12 @@ class WebAction:
                 "genres": media_handler.get_tmdb_genres_names(tmdbinfo=media_info.tmdb_info),
                 "runtime": StringUtils.str_timehours(media_info.runtime),
                 "image": media_info.get_poster_image(),
+                "logo": media_handler.get_tmdb_logo(media_info.tmdb_info),
                 "link": media_info.get_detail_url(),
+                "certification": media_handler.get_tmdb_certification(media_info.tmdb_id, media_info.type or mtype),
+                "ratings": build_ratings(tmdb_vote=media_info.vote_average,
+                                         tmdb_url=media_info.get_detail_url(),
+                                         include_omdb=False),
                 "tmdb_info": media_info.tmdb_info,
                 **media_status
             }
@@ -3500,9 +3509,12 @@ class WebAction:
             "background": media_handler.get_tmdb_backdrops(tmdbinfo=media_info.tmdb_info),
             "crews": crews,
             "link": media_info.get_detail_url(),
+            "logo": media_handler.get_tmdb_logo(media_info.tmdb_info),
             "overview" : media_info.overview,
             "vote": round(float(media_info.vote_average or 0), 1),
-            "douban_vote": media_info.douban_vote
+            "douban_vote": media_info.douban_vote,
+            "certification": media_handler.get_tmdb_certification(media_info.tmdb_id, media_info.type or mtype),
+            "ratings": get_media_ratings(media_info)
         }
 
         # 解析季信息

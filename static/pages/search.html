@@ -729,9 +729,6 @@
     if (item.year) {
       meta.push(`<span class="sr-year text-secondary fw-normal">${search_esc(item.year)}</span>`);
     }
-    if (item.vote) {
-      meta.push(`<span><i class="ti ti-star text-orange"></i>${search_esc(item.vote)}</span>`);
-    }
     if (!is_generic) {
       var tmdb_link = item.type === '电影'
         ? 'https://www.themoviedb.org/movie/' + encodeURIComponent(item.tmdbid)

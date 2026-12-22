@@ -64,44 +64,128 @@
         });
 
       // --- HTML 生成辅助函数 ---
-      function generateMainHtml(info, fav, item_url, tmdbid, media_type) {
 
-          var genresHtml = info.genres ? info.genres.map(el => 
-              `<div class="list-inline-item">${el}</div>`
-          ).join('') : '';
-
-          if (info.year) {
-            genresHtml = `<div class="list-inline-item">${info.year}</div>` + genresHtml;
+      function media_detail_meta_html(info) {
+        var parts = [];
+        if (info.year) {
+          parts.push(`<span class="detail-meta-item">${escapeHtml(info.year)}</span>`);
+        }
+        if (info.certification) {
+          parts.push(`<span class="detail-meta-item detail-cert-badge">${escapeHtml(info.certification)}</span>`);
+        }
+        (info.genres || []).forEach(function (genre) {
+          if (genre) {
+            parts.push(`<span class="detail-meta-item">${escapeHtml(genre)}</span>`);
           }
+        });
+        if (info.runtime) {
+          parts.push(`<span class="detail-meta-item detail-meta-runtime">${escapeHtml(info.runtime)}</span>`);
+        }
+        return parts.join('<span class="detail-meta-dot" aria-hidden="true">·</span>');
+      }
+
+      function media_detail_render_meta() {
+        var data = $('#main-info-container').data('data') || {};
+        var html = media_detail_meta_html(data);
+        var progress_html = $('#main-info-container').data('progress_html');
+        if (progress_html) {
+          html += progress_html;
+        }
+        $('#tags-container').html(html);
+      }
+
+      var MEDIA_DETAIL_RATING_LOGOS = {
+        tmdb: '/static/img/rating/tmdb.svg',
+        imdb: '/static/img/rating/imdb.svg',
+        rt: '/static/img/rating/rottentomatoes.svg',
+        metacritic: '/static/img/rating/metacritic.svg',
+        douban: '/static/img/rating/douban.svg'
+      };
+
+      var MEDIA_DETAIL_RATING_NAMES = {
+        tmdb: 'TMDB',
+        douban: '豆瓣',
+        imdb: 'IMDb',
+        rt: '烂番茄',
+        metacritic: 'Metacritic'
+      };
+
+      function media_detail_ratings_html(ratings) {
+        if (!ratings || !ratings.length) return '';
+        return ratings.map(function (item) {
+          var source = String(item.source || '').toLowerCase();
+          var name = MEDIA_DETAIL_RATING_NAMES[source] || item.name || source;
+          var score = escapeHtml(item.score || '');
+          if (!score) return '';
+          var logo_src = MEDIA_DETAIL_RATING_LOGOS[source];
+          var mark = logo_src
+            ? `<img class="detail-rating-logo-img" src="${logo_src}" alt="" aria-hidden="true">`
+            : `<span class="detail-rating-mark" aria-hidden="true">${escapeHtml(item.name || source)}</span>`;
+          var inner = `${mark}<span class="detail-rating-score">${score}</span>`;
+          var label = `${escapeHtml(name)} ${score}`;
+          if (item.url) {
+            return `<a class="detail-rating-item detail-rating-${escapeHtml(source)}" href="${escapeHtml(item.url)}" target="_blank" rel="noopener" aria-label="${label}" title="${label}">${inner}</a>`;
+          }
+          return `<span class="detail-rating-item detail-rating-${escapeHtml(source)}" role="img" aria-label="${label}" title="${label}">${inner}</span>`;
+        }).join('');
+      }
+
+      function media_detail_local_ratings(info) {
+        var ratings = [];
+        var vote = Number(info.vote || 0);
+        if (vote <= 0) return ratings;
+        if (String(info.tmdbid || '').startsWith('DB:')) {
+          var db_id = String(info.douban_id || '').split(',')[0];
+          ratings.push({
+            source: 'douban',
+            name: '豆瓣',
+            score: vote.toFixed(1),
+            url: db_id ? 'https://movie.douban.com/subject/' + db_id + '/' : ''
+          });
+        } else if (info.tmdbid && !String(info.tmdbid).includes(':') && info.link) {
+          ratings.push({
+            source: 'tmdb',
+            name: 'TMDB',
+            score: vote.toFixed(1),
+            url: info.link
+          });
+        }
+        return ratings;
+      }
+
+      function media_detail_render_ratings(ratings) {
+        $('#media-detail-ratings').html(media_detail_ratings_html(ratings));
+      }
+
+      function generateMainHtml(info, fav, item_url, tmdbid, media_type) {
 
           var posterSrc = info.image || '../static/img/no-image.svg';
           if (isDoubanImgUrl(posterSrc)) {
             posterSrc = '/doubanimg?url=' + posterSrc;
           }
 
-          const doubanHtml = info.douban_id ?
-              `<span id="doubanid-link-tag" class="mb-1 ms-1 d-inline-flex">${renderDoubanScore(info.douban_id, info.vote)}</span>` : '';
+          var metaHtml = media_detail_meta_html(info);
+          var ratings = (Array.isArray(info.ratings) && info.ratings.length)
+            ? info.ratings
+            : media_detail_local_ratings(info);
+          var ratingsHtml = media_detail_ratings_html(ratings);
 
-          const tmdbHtml = info.tmdbid && !info.tmdbid.includes(':') && info.link ?
-            `<span id="tmdbid-link-tag" class="mb-1 d-inline-flex"><a id="tmdb-score-link" class="text-reset d-inline-flex align-items-center" href="${info.link}" target="_blank"><i class="ti ti-badge-tm fs-2 text-blue me-1"></i><span id="tmdb-score-text">${formatScore(info.vote)}</span></a></span>` : '';
-
-          const searchBtnHtml = `
-              <span class="btn btn-primary d-sm-inline-flex px-3 badge-pill" id="search-btn">
-                搜索资源
-              </span>`;
-          
-          const favBtnHtml = fav == "1" ? `
-              <span class="btn btn-pinterest px-3 d-sm-inline-flex badge-pill" onclick='rssLoveClick(event, "${info.title}", "${info.year}", "${media_type}", "${tmdbid}", "${fav}")'>
-                删除订阅
-              </span>` : `
-              <span class="btn btn-purple px-3 d-sm-inline-flex badge-pill" onclick='rssLoveClick(event, "${info.title}", "${info.year}", "${media_type}", "${tmdbid}", "${fav}")'>
-                添加订阅
-              </span>`;
-
-          const watchBtnHtml = item_url ? `
-              <span class="btn btn-green px-3 d-sm-inline-flex badge-pill" id="watch-btn" data-url="${item_url}">
-                在线观看
-              </span>` : '';
+          var favActive = String(fav) === '1';
+          var favLabel = favActive ? '删除订阅' : '添加订阅';
+          var searchBtnHtml = `
+              <button type="button" id="search-btn" class="btn btn-primary rounded-pill d-inline-flex align-items-center">
+                <i class="ti ti-search"></i>搜索资源
+              </button>`;
+          var favBtnHtml = `
+              <button type="button" id="media-detail-fav-btn" data-fav="${escapeHtml(fav || '0')}"
+                class="btn detail-btn-glass detail-btn-fav rounded-pill d-inline-flex align-items-center${favActive ? ' is-active' : ''}"
+                aria-label="${favLabel}" title="${favLabel}">
+                <i class="ti ${favActive ? 'ti-heart-filled' : 'ti-heart'}"></i>${favLabel}
+              </button>`;
+          var watchBtnHtml = item_url ? `
+              <button type="button" id="watch-btn" class="btn detail-btn-glass rounded-pill d-inline-flex align-items-center" data-url="${escapeHtml(item_url)}">
+                <i class="ti ti-player-play"></i>在线观看
+              </button>` : '';
 
           return `
           <div id="main-card" class="main-card card rounded-0 custom-media-info-height bg-transparent">
@@ -116,16 +200,12 @@
                 <div class="d-flex flex-column align-items-center justify-content-end">
                   <div>
                     <h1 class="display-6 text-start text-shadow-b1">
-                      <strong calss="d-inline">${info.title}</strong>
+                      <strong class="d-inline">${escapeHtml(info.title)}</strong>
                     </h1>
                   </div>
-                  <div class="list-inline list-inline-dots mt-1 text-center fw-bold text-shadow-b1">${genresHtml}</div>
-                  <div class="text-center mt-1" id="tags-container">
-                    <span class="mb-1 ${!info.runtime ? 'd-none' : 'd-inline-flex'}"><i class="ti ti-clock fs-2"></i>&nbsp;${info.runtime}</span>
-                    ${tmdbHtml}
-                    ${doubanHtml}
-                  </div>
-                  <div class="text-start mt-3 mb-1">
+                  <div class="detail-hero-meta media-detail-meta" id="tags-container">${metaHtml}</div>
+                  <div class="detail-hero-ratings media-detail-ratings" id="media-detail-ratings">${ratingsHtml}</div>
+                  <div class="detail-hero-actions media-detail-actions">
                     ${searchBtnHtml}
                     ${favBtnHtml}
                     ${watchBtnHtml}
@@ -209,13 +289,13 @@
 
         // 绘制更新进度标签
         if (!document.getElementById('progress-tag') && latestSeason.episode_count && latestEp) {
-          var progressHtml = '';
-          if (unfinished) {
-            progressHtml = `<span id="progress-tag" class="mb-1 ms-1 d-inline-flex fw-bold"><i class="ti ti-flame2 fs-2 text-google"></i>${latestEp}/${latestSeason.episode_count}</span>`;
-          } else {
-            progressHtml = `<span id="progress-tag" class="mb-1 ms-1 d-inline-flex fw-bold"><i class="ti ti-circle-check fs-2 text-yellow"></i>${latestEp}/${latestSeason.episode_count}</span>`;
-          }
-          $('#tags-container').append(progressHtml);
+          var icon = unfinished
+            ? '<i class="ti ti-flame2 fs-2 text-google"></i>'
+            : '<i class="ti ti-circle-check fs-2 text-yellow"></i>';
+          var progressHtml = `<span id="progress-tag" class="detail-meta-item detail-progress-tag fw-bold">${icon}${latestEp}/${latestSeason.episode_count}</span>`;
+          var progressBlock = '<span class="detail-meta-dot" aria-hidden="true">·</span>' + progressHtml;
+          $('#main-info-container').data('progress_html', progressBlock);
+          $('#tags-container').append(progressBlock);
         }
 
         // 只有1季 不单独展示面板
@@ -351,29 +431,37 @@
 
       function renderTagsContainer(info) {
 
-        if (!document.getElementById('tmdbid-link-tag')) {
-          if (info.tmdbid && !info.tmdbid.includes(':') && info.link) {
-            var tmdbHtml = `<span id="tmdbid-link-tag" class="mb-1 d-inline-flex"><a id="tmdb-score-link" class="text-reset d-inline-flex align-items-center" href="${info.link}" target="_blank"><i class="ti ti-badge-tm fs-2 text-blue"></i><span id="tmdb-score-text">${formatScore(info.vote)}</span></a></span>`;
-            if (document.getElementById('doubanid-link-tag')) {
-              $('#doubanid-link-tag').before(tmdbHtml);
-            } else {
-              $('#tags-container').append(tmdbHtml);
-            }
-          }
-        } else if (info.vote) {
-          $('#tmdb-score-text').text(formatScore(info.vote));
+        var $container = $('#main-info-container');
+        var pageData = $container.data('data') || {};
+
+        if (info.certification && info.certification !== pageData.certification) {
+          pageData.certification = info.certification;
+          media_detail_render_meta();
         }
 
-        if (!document.getElementById('doubanid-link-tag') && info.douban_id) {
-            var doubanHtml = `<span id="doubanid-link-tag" class="mb-1 ms-1 d-inline-flex">${renderDoubanScore(info.douban_id, info.douban_vote)}</span>`;
-            if (document.getElementById('tmdbid-link-tag')) {
-              $('#tmdbid-link-tag').after(doubanHtml);
-            } else {
-              $('#tags-container').append(doubanHtml);
-            }
-        } else if (info.douban_vote) {
-          $('#douban-score-text').text(formatScore(info.douban_vote));
+        var ratings = Array.isArray(info.ratings) ? info.ratings : [];
+        if (!ratings.length) {
+          var tmdb_vote = Number(info.vote || 0);
+          if (tmdb_vote > 0) {
+            ratings.push({
+              source: 'tmdb',
+              name: 'TMDB',
+              score: tmdb_vote.toFixed(1),
+              url: info.link || pageData.link || ''
+            });
+          }
+          var douban_vote = Number(info.douban_vote || 0);
+          if (douban_vote > 0 && info.douban_id) {
+            var db_id = String(info.douban_id).split(',')[0];
+            ratings.push({
+              source: 'douban',
+              name: '豆瓣',
+              score: douban_vote.toFixed(1),
+              url: db_id ? 'https://movie.douban.com/subject/' + db_id + '/' : ''
+            });
+          }
         }
+        media_detail_render_ratings(ratings);
 
       }
 
@@ -539,16 +627,6 @@
 
       }
 
-      function formatScore(vote) {
-          return Number(vote || 0).toFixed(1);
-      }
-
-      function renderDoubanScore(douban_id, vote) {
-          if (!douban_id) return '';
-          var id = String(douban_id).split(',')[0];
-          return `<a id="douban-score-link" class="text-reset d-inline-flex align-items-center" href="https://movie.douban.com/subject/${id}" target="_blank"><i class="ti ti-brand-douban fs-2 text-green"></i><span id="douban-score-text">${formatScore(vote)}</span></a>`;
-      }
-
       // --- 事件绑定辅助函数 ---
       function bindDynamicEvents(media_info) {
           
@@ -576,6 +654,28 @@
             window.open($(this).data('url'), '_blank');
           });
 
+          // 订阅按钮
+          $document.off('click.mediaDetailFav').on('click.mediaDetailFav', '#media-detail-fav-btn', function(e) {
+            e.stopPropagation();
+            var fav = $(this).attr('data-fav') || '0';
+            rssLoveClick(e, media_info.title, media_info.year, media_type, tmdbid, fav, function () {
+              media_detail_set_fav('0');
+              showSuccessModal((media_info.title || '') + ' 已从订阅中移除！');
+            });
+          });
+
+      }
+
+      function media_detail_set_fav(value) {
+        var $btn = $('#media-detail-fav-btn');
+        if (!$btn.length) return;
+        var active = String(value) === '1';
+        var label = active ? '删除订阅' : '添加订阅';
+        $btn.attr('data-fav', String(value))
+          .toggleClass('is-active', active)
+          .attr('aria-label', label)
+          .attr('title', label)
+          .html(`<i class="ti ${active ? 'ti-heart-filled' : 'ti-heart'}"></i>${label}`);
       }
 
   });

@@ -2147,6 +2147,418 @@ h1.login_title>label {
     padding: 48px 24px;
 }
 
+.detail-container {
+    position: relative;
+    min-height: 100vh;
+}
+
+.detail-hero {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: hidden;
+    color: var(--tblr-body-color);
+}
+
+.detail-hero-bg {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    -webkit-mask-image: linear-gradient(to bottom,
+        #000 0%,
+        #000 58%,
+        rgb(0 0 0 / 86%) 70%,
+        rgb(0 0 0 / 50%) 84%,
+        rgb(0 0 0 / 16%) 94%,
+        transparent 100%);
+    mask-image: linear-gradient(to bottom,
+        #000 0%,
+        #000 58%,
+        rgb(0 0 0 / 86%) 70%,
+        rgb(0 0 0 / 50%) 84%,
+        rgb(0 0 0 / 16%) 94%,
+        transparent 100%);
+}
+
+.detail-hero-carousel {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.detail-hero-carousel .placeholder-glow {
+    width: 100%;
+    height: 100%;
+}
+
+.detail-hero-carousel img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+}
+
+.detail-hero-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        linear-gradient(to bottom, rgb(0 0 0 / 22%) 0%, transparent 18%),
+        linear-gradient(to top,
+            transparent 0%,
+            color-mix(in srgb, var(--tblr-body-bg) 58%, transparent) 6%,
+            color-mix(in srgb, var(--tblr-body-bg) 82%, transparent) 15%,
+            color-mix(in srgb, var(--tblr-body-bg) 82%, transparent) 26%,
+            color-mix(in srgb, var(--tblr-body-bg) 62%, transparent) 36%,
+            color-mix(in srgb, var(--tblr-body-bg) 28%, transparent) 48%,
+            transparent 60%);
+}
+
+.detail-hero-content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: calc(env(safe-area-inset-top) + var(--safe-area-inset-top) + 64px) 16px calc(env(safe-area-inset-bottom) + 14px);
+}
+
+.detail-hero-main {
+    display: flex;
+    align-items: flex-end;
+    gap: 24px;
+    margin-top: auto;
+}
+
+.detail-hero-poster-card {
+    position: relative;
+    display: none;
+    flex: 0 0 auto;
+    width: 233px;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 18px 40px -12px rgb(0 0 0 / 55%);
+}
+
+.detail-hero-poster-card img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+}
+
+.detail-hero-info {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 900px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.detail-hero-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 1.5em;
+    margin: 0 0 10px;
+    font-size: clamp(1.5rem, 3vw, 2.3rem);
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--tblr-body-color);
+    text-align: center;
+}
+
+.detail-hero-title-text {
+    display: block;
+    text-wrap: balance;
+}
+
+.detail-hero-logo {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 8px rgb(0 0 0 / 28%));
+}
+
+.detail-hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.98rem;
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--tblr-body-color);
+}
+
+.detail-meta-item {
+    display: inline-flex;
+    align-items: center;
+}
+
+.detail-meta-dot {
+    display: inline-flex;
+    align-items: center;
+    margin: 0 8px;
+    font-weight: 700;
+    opacity: 0.55;
+    transform: translateY(-0.75px);
+}
+
+.detail-cert-badge {
+    padding: 0 7px;
+    border: 1.5px solid currentColor;
+    border-radius: 6px;
+    font-size: 0.8em;
+    line-height: 1.45;
+    letter-spacing: 0.02em;
+}
+
+.detail-progress-tag {
+    gap: 2px;
+}
+
+.detail-progress-tag .ti {
+    line-height: 1;
+    transform: translateY(1px);
+}
+
+.detail-hero-overview {
+    margin: 10px 0 0;
+    font-size: 0.97rem;
+    line-height: 1.6;
+    text-align: left;
+    color: color-mix(in srgb, var(--tblr-body-color) 82%, transparent);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.detail-hero-overview:empty {
+    display: none;
+}
+
+.detail-hero-overview.is-clampable {
+    cursor: pointer;
+}
+
+.detail-hero-overview.is-expanded {
+    display: block;
+    -webkit-line-clamp: unset;
+    overflow: visible;
+}
+
+.detail-hero-ratings {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 14px;
+    margin-top: 12px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--tblr-body-color);
+}
+
+.detail-hero-ratings:empty {
+    display: none;
+}
+
+.detail-rating-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: inherit;
+    line-height: 1.2;
+    text-decoration: none;
+    transition: opacity 150ms ease;
+}
+
+.detail-rating-item:hover {
+    color: inherit;
+    opacity: 0.75;
+}
+
+.detail-rating-logo-img {
+    display: block;
+    flex-shrink: 0;
+    width: auto;
+    height: 1.05rem;
+}
+
+.detail-rating-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 1.05rem;
+    padding: 0 4px;
+    border-radius: 3px;
+    font-size: 0.66rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.01em;
+}
+
+.detail-rating-score {
+    line-height: 1;
+}
+
+.detail-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.detail-hero-actions .btn {
+    gap: 6px;
+    min-height: 38px;
+    padding: 0.45rem 0.85rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.detail-btn-glass {
+    color: var(--tblr-body-color);
+    background: color-mix(in srgb, var(--tblr-body-bg) 62%, transparent);
+    border: 1px solid color-mix(in srgb, var(--tblr-body-color) 16%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    backdrop-filter: blur(14px) saturate(160%);
+}
+
+.detail-btn-glass:hover {
+    color: var(--tblr-body-color);
+    background: color-mix(in srgb, var(--tblr-body-bg) 84%, transparent);
+    border-color: color-mix(in srgb, var(--tblr-body-color) 24%, transparent);
+}
+
+.detail-btn-fav.is-active {
+    color: #fff;
+    background: color-mix(in srgb, #e11d48 86%, transparent);
+    border-color: transparent;
+}
+
+.detail-btn-fav.is-active:hover {
+    color: #fff;
+    background: color-mix(in srgb, #e11d48 96%, transparent);
+    border-color: transparent;
+}
+
+.detail-body {
+    padding-top: 4px;
+    padding-bottom: 24px;
+}
+
+.detail-body custom-slide {
+    display: block;
+}
+
+@media (min-width: 992px) {
+    .detail-hero {
+        min-height: max(540px, min(74vh, 700px));
+    }
+
+    .detail-hero-bg {
+        -webkit-mask-image: linear-gradient(to bottom,
+            #000 0%,
+            #000 62%,
+            rgb(0 0 0 / 88%) 73%,
+            rgb(0 0 0 / 55%) 86%,
+            rgb(0 0 0 / 18%) 95%,
+            transparent 100%);
+        mask-image: linear-gradient(to bottom,
+            #000 0%,
+            #000 62%,
+            rgb(0 0 0 / 88%) 73%,
+            rgb(0 0 0 / 55%) 86%,
+            rgb(0 0 0 / 18%) 95%,
+            transparent 100%);
+    }
+
+    .detail-hero-scrim {
+        background:
+            linear-gradient(to bottom, rgb(0 0 0 / 24%) 0%, transparent 20%),
+            linear-gradient(to top,
+                transparent 0%,
+                color-mix(in srgb, var(--tblr-body-bg) 55%, transparent) 5%,
+                color-mix(in srgb, var(--tblr-body-bg) 84%, transparent) 18%,
+                color-mix(in srgb, var(--tblr-body-bg) 84%, transparent) 34%,
+                color-mix(in srgb, var(--tblr-body-bg) 66%, transparent) 46%,
+                color-mix(in srgb, var(--tblr-body-bg) 26%, transparent) 58%,
+                transparent 72%);
+    }
+
+    .detail-hero-content {
+        padding: calc(env(safe-area-inset-top) + var(--safe-area-inset-top) + 72px) 24px 28px;
+    }
+
+    .detail-hero-poster-card {
+        display: block;
+    }
+
+    .detail-hero-info {
+        margin: 0;
+        text-align: left;
+    }
+
+    .detail-hero-title {
+        justify-content: flex-start;
+        text-align: left;
+    }
+
+    .detail-hero-meta,
+    .detail-hero-ratings,
+    .detail-hero-actions {
+        justify-content: flex-start;
+    }
+
+    .detail-hero-overview {
+        max-width: 72ch;
+        font-size: 1rem;
+    }
+}
+
+.media-detail-meta {
+    margin-top: 4px;
+    font-size: 0.875rem;
+    line-height: 1.4285714;
+}
+
+.media-detail-meta .detail-cert-badge {
+    transform: translateY(1px);
+}
+
+.media-detail-ratings {
+    margin-top: 10px;
+}
+
+.media-detail-actions {
+    margin-top: 12px;
+    margin-bottom: 0;
+}
+
+@media (min-width: 768px) {
+    .media-detail-actions {
+        justify-content: flex-start;
+    }
+}
+
 /* 媒体库目录表格：rowspan 后续行的目录单元格会被 card-table 的 :first-child 规则加上额外左内边距 */
 .library-table td.library-path {
     padding-left: .75rem !important;

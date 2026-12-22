@@ -43,6 +43,10 @@ from config import Config
 
 # 季信息前缀
 DB_SEASON_SUFFIX = r'[第]+[0-9一二三四五六七八九十\-\s]+[季期卷]'
+# TMDB分级信息缓存：详情页概要与异步补全共用
+_certification_cache = TTLCache(maxsize=512, global_ttl=6 * 3600)
+# 分级优先地区（美国、中国、港台、日本）
+_CERTIFICATION_COUNTRIES = ("US", "CN", "HK", "TW", "GB", "JP")
 # 辅助识别参数
 KEYWORD_SEARCH_WEIGHT_1 = [10, 3, 2, 0.5, 0.5]
 KEYWORD_SEARCH_WEIGHT_2 = [10, 2, 1]
@@ -1897,6 +1901,81 @@ class MediaService:
             return ""
         results = self.get_tmdb_backdrops(tmdbinfo=tmdbinfo, original=False)
         return results[0] if results else ""
+
+    def get_tmdb_certification(self, tmdbid, mtype=None):
+        """
+        获取TMDB分级信息（电影取上映分级，剧集取内容分级）
+        """
+        if not tmdbid:
+            return ""
+        cache_key = f"{mtype}:{tmdbid}"
+        cached = _certification_cache.get(cache_key)
+        if cached is not None:
+            return cached
+
+        try:
+            candidates = {}
+            if mtype == MediaType.MOVIE:
+                results = Movie().release_dates(tmdbid).get("results") or []
+                for item in results:
+                    country = str(item.get("iso_3166_1") or "").upper()
+                    certs = [str(release.get("certification") or "").strip()
+                             for release in item.get("release_dates") or []]
+                    certs = [cert for cert in certs if cert]
+                    if certs:
+                        candidates.setdefault(country, certs[0])
+            else:
+                results = TV().content_ratings(tmdbid).get("results") or []
+                for item in results:
+                    country = str(item.get("iso_3166_1") or "").upper()
+                    rating = str(item.get("rating") or "").strip()
+                    if rating:
+                        candidates.setdefault(country, rating)
+
+            certification = ""
+            for country in _CERTIFICATION_COUNTRIES:
+                if candidates.get(country):
+                    certification = candidates[country]
+                    break
+            if not certification and candidates:
+                certification = next(iter(candidates.values()))
+        except Exception as err:
+            log.error(f"【Meta】获取TMDB分级信息失败：{tmdbid} {err!s}")
+            certification = ""
+
+        _certification_cache[cache_key] = certification
+        return certification
+
+    @staticmethod
+    def get_tmdb_logo(tmdbinfo):
+        """
+        获取TMDB标题徽标（清版 Logo）地址
+        """
+        if not tmdbinfo:
+            return ""
+        logos = (tmdbinfo.get("images") or {}).get("logos") or []
+        logos = [logo for logo in logos if logo.get("file_path")]
+        if not logos:
+            return ""
+
+        def logo_rank(logo):
+            lang = str(logo.get("iso_639_1") or "").lower()
+            if lang in ("zh", "cn", "zh-cn", "zh-hans", "zh-hant"):
+                lang_rank = 0
+            elif lang == "en":
+                lang_rank = 1
+            elif lang:
+                lang_rank = 2
+            else:
+                lang_rank = 3
+            file_path = str(logo.get("file_path") or "").lower()
+            # SVG 矢量优先，其次按投票数排序
+            svg_rank = 0 if file_path.endswith(".svg") else 1
+            vote = float(logo.get("vote_average") or 0)
+            return lang_rank, svg_rank, -vote
+
+        best = sorted(logos, key=logo_rank)[0]
+        return Config().get_tmdbimage_url(best.get("file_path"), prefix="original")
 
     @staticmethod
     def get_tmdb_backdrops(tmdbinfo, original=True):

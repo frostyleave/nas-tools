@@ -16,6 +16,7 @@ from app.utils.types import SystemConfigKey
 DB_CONFIG_SCHEMA = {
     "app": [
         "rmt_tmdbkey",
+        "omdb_api_key",
         "tmdb_domain",
         "tmdb_use_proxy",
         "tmdb_image_url",
@@ -70,6 +71,7 @@ DB_CONFIG_SCHEMA = {
 DB_CONFIG_DEFAULTS = {
     "app": {
         "rmt_tmdbkey": "",
+        "omdb_api_key": "",
         "tmdb_domain": "api.themoviedb.org",
         "tmdb_use_proxy": False,
         "tmdb_image_url": "",

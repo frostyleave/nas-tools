@@ -73,6 +73,12 @@
           placeholder="" autocomplete="off">
       </div>
       <div class="col-12 col-xl-3 mb-3">
+        <label class="form-label">OMDb API Key <span class="form-help"
+            title="可选，用于详情页展示 IMDb、烂番茄、Metacritic 评分；可在 omdbapi.com 免费申请" data-bs-toggle="tooltip">?</span></label>
+        <input type="text" value=""
+          class="form-control" id="app.omdb_api_key" placeholder="" autocomplete="off">
+      </div>
+      <div class="col-12 col-xl-3 mb-3">
         <label class="form-label">TMDB语言 <span class="form-help"
             title="选择TMDB语言，将会影响媒体信息展示、文件整理及刮削等所有涉及使用TMDB数据的内容语言" data-bs-toggle="tooltip">?</span></label>
         <select class="form-select" id="media.tmdb_language">
@@ -693,6 +699,7 @@
           if (!data.Config.app.rmt_tmdbkey) {
             $('#app\\.rmt_tmdbkey').addClass('is-invalid');
           }
+          $('#app\\.omdb_api_key').val(data.Config.app.omdb_api_key || '');
           // 旧配置中没有该项时默认开启
           $('#app\\.tmdb_use_proxy').prop('checked', data.Config.app.tmdb_use_proxy !== false);
           $('#app\\.rmt_match_mode').val(data.Config.app.rmt_match_mode || 'normal');
