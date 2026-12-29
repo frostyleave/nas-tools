@@ -444,6 +444,9 @@ def update_plugin_config(data: Annotated[dict, Body(...)]):
     config = data.get("config")
     if not plugin_id:
         return {"code": 1, "msg": "数据错误"}
+    error = PluginManager().validate_plugin_config(pid=plugin_id, conf=config)
+    if error:
+        return {"code": 1, "msg": error}
     PluginManager().save_plugin_config(pid=plugin_id, conf=config)
     if PluginManager().reload_plugin(plugin_id) is False:
         return {"code": 1, "msg": "插件配置已保存，但初始化失败，请检查日志"}

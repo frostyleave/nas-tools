@@ -245,6 +245,14 @@ class _IPluginModule(metaclass=ABCMeta):
             plugin_id = self.__class__.__name__
         return SystemConfig().get(f"plugin.{plugin_id}")
 
+    def validate_config(self, config: dict) -> str:
+        """
+        保存配置前的校验钩子，可原地清理配置项（如去除首尾空格）
+        :param config: 待保存的配置字典
+        :return: 校验失败信息，空字符串表示通过
+        """
+        return ""
+
     def get_data_path(self, plugin_id=None):
         """
         获取插件数据保存目录

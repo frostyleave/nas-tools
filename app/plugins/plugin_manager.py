@@ -284,6 +284,16 @@ class PluginManager:
             return False
         return self.systemconfig.set(self._config_key % pid, conf)
 
+    def validate_plugin_config(self, pid, conf) -> str:
+        """
+        保存配置前调用插件的校验钩子，可原地清理配置项
+        :return: 校验失败信息，空字符串表示通过
+        """
+        plugin = self._running_plugins.get(pid)
+        if not plugin or not hasattr(plugin, "validate_config"):
+            return ""
+        return plugin.validate_config(conf) or ""
+
     @staticmethod
     def __get_plugin_color(plugin):
         """

@@ -54,16 +54,24 @@
 
     const body = content.map((item, index) => {
       const value = config[item.id] || item.default || '';
-      const input = `<input type="${index === 0 ? type : 'text'}" value="${esc(value)}"
+      const inputType = index === 0 ? type : 'text';
+      const input = `<input type="${inputType}" value="${esc(value)}"
         class="form-control" id="${esc(prefix + item.id)}"
         placeholder="${esc(item.placeholder || '')}" autocomplete="off">`;
+      const control = inputType === 'password'
+        ? `<div class="input-icon">${input}
+            <span class="input-icon-addon password-eye" role="button" aria-label="显示密码">
+              <i class="ti ti-eye"></i>
+            </span>
+          </div>`
+        : input;
       if (index === 0) {
         return `<div class="mb-1">
           <label class="form-label${required}">${esc(field.title || '')} ${note}</label>
-          ${input}
+          ${control}
         </div>`;
       }
-      return `<div class="mb-3">${input}</div>`;
+      return `<div class="mb-3">${control}</div>`;
     }).join('');
 
     return `<div class="${esc(colClass(field))}" style="display:${hidden}">${body}</div>`;
@@ -240,6 +248,22 @@
       const page = fixedText(this.getAttribute('plugin-page'));
 
       this.innerHTML = renderModal(id, name, config, fields, prefix, page);
+
+      // 密码字段明文/密文切换
+      this.addEventListener('click', (event) => {
+        const toggle = event.target.closest('.password-eye');
+        if (!toggle) return;
+        const input = toggle.parentElement.querySelector('input');
+        if (!input) return;
+        const visible = input.type === 'password';
+        input.type = visible ? 'text' : 'password';
+        toggle.setAttribute('aria-label', visible ? '隐藏密码' : '显示密码');
+        const icon = toggle.querySelector('i');
+        if (icon) {
+          icon.classList.toggle('ti-eye', !visible);
+          icon.classList.toggle('ti-eye-off', visible);
+        }
+      });
 
       // 插件弹窗异步插入页面，freshTooltip() 执行时这些元素还不存在，需在此单独初始化
       this.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((el) => {

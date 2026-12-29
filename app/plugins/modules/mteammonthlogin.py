@@ -261,20 +261,37 @@ class _MTeamClient:
         return None, body.get("message") or f"登录失败（code={body.get('code')}）"
 
     @staticmethod
-    def _totp(secret: str, digits: int = 6, period: int = 30) -> str:
+    def _normalize_totp_secret(secret: str) -> str:
         """
-        生成 TOTP 动态码，支持直接粘贴 otpauth:// 整串
+        提取 Base32 密钥：支持粘贴 otpauth:// 整串，去除空白与分组连字符
         """
         value = str(secret or "").strip()
-        matched = re.search(r"(?:^|[?&])secret=([A-Za-z2-7=]+)", value)
+        matched = re.search(r"(?:^|[?&])secret=([^&#\s]+)", value, re.IGNORECASE)
         if matched:
             value = matched.group(1)
-        key = re.sub(r"\s+", "", value).upper().rstrip("=")
+        return re.sub(r"[\s-]+", "", value).upper().rstrip("=")
+
+    @classmethod
+    def _totp_key(cls, secret: str) -> bytes | None:
+        """
+        把密钥解析为 Base32 解码后的字节，格式无效时返回 None
+        """
+        key = cls._normalize_totp_secret(secret)
         if not key:
-            return ""
+            return None
         try:
             raw = base64.b32decode(key + "=" * (-len(key) % 8))
         except Exception:
+            return None
+        return raw if len(raw) >= 10 else None
+
+    @classmethod
+    def _totp(cls, secret: str, digits: int = 6, period: int = 30) -> str:
+        """
+        生成 TOTP 动态码，密钥无效时返回空字符串
+        """
+        raw = cls._totp_key(secret)
+        if not raw:
             return ""
         counter = int(time.time()) // period
         digest = hmac.new(raw, struct.pack(">Q", counter), hashlib.sha1).digest()
@@ -283,10 +300,10 @@ class _MTeamClient:
         return f"{code % (10 ** digits):0{digits}d}"
 
     @staticmethod
-    def _wait_totp_window(min_seconds: int = 15, period: int = 30):
+    def _wait_totp_window(min_seconds: int = 3, period: int = 30):
         """窗口快结束时先等待，避免动态码在提交时失效"""
         remaining = period - int(time.time()) % period
-        if remaining < min_seconds:
+        if remaining <= min_seconds:
             time.sleep(remaining + 1)
 
 
@@ -419,12 +436,25 @@ class MTeamMonthLogin(_IPluginModule):
             }
         ]
 
+    def validate_config(self, config: dict) -> str:
+        """
+        保存配置前清理密码与 TOTP 密钥的首尾空格，并校验 TOTP 密钥格式
+        """
+        if not isinstance(config, dict):
+            return ""
+        for key in ("password", "totp_secret"):
+            if key in config:
+                config[key] = str(config[key] or "").strip()
+        if config.get("totp_secret") and not _MTeamClient._totp_key(config["totp_secret"]):
+            return "TOTP 密钥格式无效，应为 Base32 编码或包含 secret 参数的 otpauth:// 链接"
+        return ""
+
     def init_config(self, config: dict | None = None):
         config = config or {}
         self._enabled = bool(config.get("enabled"))
         self._cron = (config.get("cron") or "").strip() or _DEFAULT_CRON
         self._username = (config.get("username") or "").strip()
-        self._password = config.get("password") or ""
+        self._password = (config.get("password") or "").strip()
         self._totp_secret = (config.get("totp_secret") or "").strip()
         self._onlyonce = bool(config.get("onlyonce"))
         self._notify = bool(config.get("notify"))
