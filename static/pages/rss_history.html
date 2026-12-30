@@ -1,55 +1,364 @@
-<div class="container-xl" id="rss-history-container">
-  <!-- Page title -->
-  <div class="page-header d-print-none mt-2">
-    <div class="row align-items-center">
-      <div class="col">
-        <h2 class="page-title">订阅历史</h2>
+<style>
+  #rss-history-page .rh-search {
+    flex: 0 1 260px;
+    min-width: 200px;
+  }
+
+  #rss-history-page .rh-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 16px;
+  }
+
+  #rss-history-page .rh-card {
+    position: relative;
+    min-width: 0;
+    aspect-ratio: 2 / 3;
+    border-radius: var(--tblr-border-radius-xl);
+    overflow: hidden;
+    background: #0b0d14;
+    box-shadow: 0 12px 28px -22px rgb(0 0 0 / 78%);
+    cursor: pointer;
+    outline: none;
+    animation: rh-card-in 460ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 260ms ease;
+  }
+
+  #rss-history-page .rh-card-mov {
+    --rh-accent: var(--tblr-lime);
+  }
+
+  #rss-history-page .rh-card-tv {
+    --rh-accent: var(--tblr-blue);
+  }
+
+  #rss-history-page .rh-card:hover,
+  #rss-history-page .rh-card:focus-visible {
+    transform: translateY(-6px);
+    box-shadow: 0 22px 44px -24px color-mix(in srgb, var(--rh-accent) 72%, transparent),
+                0 20px 36px -26px rgb(0 0 0 / 85%);
+  }
+
+  #rss-history-page .rh-card:focus-visible {
+    outline: 2px solid var(--rh-accent);
+    outline-offset: 3px;
+  }
+
+  #rss-history-page .rh-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top,
+      rgb(6 8 16 / 96%) 0%,
+      rgb(6 8 16 / 88%) 22%,
+      rgb(6 8 16 / 56%) 44%,
+      rgb(6 8 16 / 14%) 66%,
+      rgb(6 8 16 / 0%) 80%);
+    pointer-events: none;
+  }
+
+  #rss-history-page .rh-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: #11131c;
+    object-fit: cover;
+    transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  #rss-history-page .rh-card:hover .rh-img,
+  #rss-history-page .rh-card:focus-visible .rh-img {
+    transform: scale(1.07);
+  }
+
+  #rss-history-page .rh-badge-left {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 9;
+    pointer-events: none;
+  }
+
+  #rss-history-page .rh-badge-right {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 9;
+    pointer-events: none;
+  }
+
+  #rss-history-page .rh-info {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    padding: 12px 12px 11px;
+    color: #fff;
+  }
+
+  #rss-history-page .rh-name {
+    margin: 0;
+    overflow: hidden;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    text-shadow: 0 1px 8px rgb(0 0 0 / 45%);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  #rss-history-page .rh-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 6px;
+    margin-top: 5px;
+    color: rgb(255 255 255 / 70%);
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #rss-history-page .rh-dot {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 36%);
+  }
+
+  #rss-history-page .rh-src {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    color: rgb(255 255 255 / 76%);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  #rss-history-page .rh-src:hover {
+    color: #fff;
+  }
+
+  #rss-history-page .rh-src .ti {
+    font-size: 1.25em;
+  }
+
+  #rss-history-page .rh-foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  #rss-history-page .rh-finish {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    overflow: hidden;
+    color: rgb(255 255 255 / 66%);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #rss-history-page .rh-finish .ti {
+    flex: none;
+    font-size: 13px;
+    color: var(--tblr-green);
+  }
+
+  #rss-history-page .rh-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: auto;
+  }
+
+  #rss-history-page .rh-act {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid rgb(255 255 255 / 14%);
+    border-radius: 9px;
+    background: rgb(12 14 24 / 55%);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    color: rgb(255 255 255 / 84%);
+    cursor: pointer;
+    transition: transform 160ms ease, background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+  }
+
+  #rss-history-page .rh-act .ti {
+    font-size: 14px;
+  }
+
+  #rss-history-page .rh-act:hover {
+    color: #fff;
+    background: rgb(255 255 255 / 18%);
+    transform: translateY(-1px);
+  }
+
+  #rss-history-page .rh-act-re:hover {
+    border-color: transparent;
+    background: var(--rh-accent);
+    box-shadow: 0 8px 18px -10px var(--rh-accent);
+  }
+
+  #rss-history-page .rh-act-del:hover {
+    border-color: transparent;
+    background: var(--tblr-danger);
+    box-shadow: 0 8px 18px -10px var(--tblr-danger);
+  }
+
+  #rss-history-page .rh-act:disabled {
+    opacity: 0.55;
+    cursor: default;
+    transform: none;
+  }
+
+  #rss-history-page .rh-act.is-busy .ti {
+    animation: rh-spin 800ms linear infinite;
+  }
+
+  #rss-history-page .rh-skeleton {
+    aspect-ratio: 2 / 3;
+    border: 1px solid var(--tblr-border-color);
+    border-radius: var(--tblr-border-radius-xl);
+    background: var(--tblr-bg-surface-secondary);
+    animation: rh-pulse 1.4s ease-in-out infinite;
+  }
+
+  @keyframes rh-card-in {
+    from {
+      opacity: 0;
+      transform: translateY(14px) scale(0.98);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes rh-pulse {
+    0%, 100% {
+      opacity: 1;
+    }
+
+    50% {
+      opacity: 0.55;
+    }
+  }
+
+  @keyframes rh-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (max-width: 767.98px) {
+    #rss-history-page .rh-toolbar .rh-search {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    #rss-history-page .rh-grid {
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 12px;
+    }
+
+    #rss-history-page .rh-info {
+      padding: 10px 10px 9px;
+    }
+
+    #rss-history-page .rh-name {
+      font-size: 14px;
+    }
+
+    #rss-history-page .rh-act {
+      width: 30px;
+      height: 30px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #rss-history-page .rh-card,
+    #rss-history-page .rh-skeleton,
+    #rss-history-page .rh-act.is-busy .ti {
+      animation: none;
+    }
+
+    #rss-history-page .rh-card,
+    #rss-history-page .rh-img,
+    #rss-history-page .rh-act {
+      transition: none;
+    }
+  }
+</style>
+
+<div id="rss-history-page" class="pb-4">
+  <div class="container-xl">
+    <div class="page-header d-print-none mt-2">
+      <div class="row align-items-center">
+        <div class="col">
+          <h2 class="page-title">订阅历史</h2>
+        </div>
+        <div class="col-auto ms-auto d-print-none">
+          <a href="javascript:navmenu('rss')" class="btn d-none d-sm-inline-flex" title="返回">
+            <i class="ti ti-arrow-back-up fs-3"></i>
+            返回
+          </a>
+          <a href="javascript:navmenu('rss')" class="btn d-sm-none mbtn-action" title="返回">
+            <i class="ti ti-arrow-back-up fs-3"></i>
+          </a>
+        </div>
       </div>
-      <div class="col-auto ms-auto d-print-none">
-        <a href="javascript:navmenu('rss')" id="back-btn" class="btn d-none d-sm-inline-block" title="返回">
-          <i class="ti ti-arrow-back-up fs-3"></i>
-          返回
-        </a>
-        <a href="javascript:navmenu('rss')" id="back-btn-mobile" class="btn d-sm-none mbtn-action" title="返回">
-          <i class="ti ti-arrow-back-up fs-3"></i>
-        </a>
-      </div>
-      <!-- Page title actions -->
     </div>
   </div>
-</div>
-<!-- 业务页面代码 -->
-<!-- 业务页面代码 -->
-<div class="page-body">
-  <div class="container-xl">
-    <div class="row row-cards">
-      <div class="col-12">
-        <div class="card">
-          <div class="card-body border-bottom py-3">
-            <div class="d-flex">
-              <div class="text-muted">
-                共 <span id="total-count">0</span> 条记录
-              </div>
-            </div>
-          </div>
-          <div class="table-responsive" id="table-container">
-            <table class="table table-vcenter card-table table-hover table-striped">
-              <thead>
-              <tr>
-                <th></th>
-                <th>标题</th>
-                <th><span class="d-none d-md-block">简介</span></th>
-                <th>完成时间</th>
-                <th></th>
-              </tr>
-              </thead>
-              <tbody id="rss-history-table-body">
-                <tr>
-                  <td colspan="5" align="center">加载中...</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+  <div class="page-body my-2">
+    <div class="container-xl">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3 rh-toolbar">
+        <div class="dropdown lit-type-dropdown">
+          <button type="button" class="form-select lit-type-filter" id="rh-type-filter-btn"
+            data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="订阅类型">
+            <span id="rh-type-filter-label">全部</span>
+          </button>
+          <ul class="dropdown-menu lit-type-menu" id="rh-type-filter-menu" aria-labelledby="rh-type-filter-btn">
+            <li><button type="button" class="dropdown-item active" data-rh-filter="all">全部</button></li>
+            <li><button type="button" class="dropdown-item" data-rh-filter="TV">剧集</button></li>
+            <li><button type="button" class="dropdown-item" data-rh-filter="MOV">电影</button></li>
+          </ul>
+        </div>
+        <div class="input-group rh-search ms-md-auto">
+          <span class="input-group-text"><i class="ti ti-search"></i></span>
+          <input type="search" class="form-control" id="rh-keyword" placeholder="搜索片名、年份" autocomplete="off" aria-label="搜索订阅历史">
+        </div>
+      </div>
+
+      <div class="rh-grid" id="rh-grid"></div>
+
+      <div class="empty" id="rh-empty" style="display: none;">
+        <div class="empty-icon d-flex align-items-center justify-content-center"><i class="ti fs-1" id="rh-empty-icon"></i></div>
+        <p class="empty-title" id="rh-empty-title"></p>
+        <p class="empty-subtitle text-secondary" id="rh-empty-text"></p>
+        <div class="empty-action">
+          <button type="button" class="btn btn-primary" id="rh-empty-btn" data-rh-empty-action=""></button>
         </div>
       </div>
     </div>
@@ -57,101 +366,373 @@
 </div>
 
 <script type="text/javascript">
-  //重新订阅
-  function re_rss_history(rssid) {
+  var rss_history_items = [];
+  var rss_history_filter = 'all';
+  var rss_history_keyword = '';
+  var rss_history_keyword_timer = null;
 
-    axiosPostDo("re_rss_history", {"rssid": rssid}, function (ret) {
-      if (ret.code == 0) {
-        showSuccessModal("重新订阅成功！");
+  function rss_history_is_valid(value) {
+    var text = value === null || value === undefined ? '' : String(value).trim();
+    return text !== '' && text !== 'None' && text !== 'null' && text !== 'undefined';
+  }
+
+  function rss_history_normalize(raw) {
+    return {
+      id: raw.ID === null || raw.ID === undefined ? '' : String(raw.ID),
+      type: raw.TYPE === 'MOV' ? 'MOV' : 'TV',
+      name: rss_history_is_valid(raw.NAME) ? String(raw.NAME) : '未知标题',
+      year: rss_history_is_valid(raw.YEAR) ? String(raw.YEAR) : '',
+      tmdbid: rss_history_is_valid(raw.TMDBID) ? String(raw.TMDBID).trim() : '',
+      season: rss_history_is_valid(raw.SEASON) ? String(raw.SEASON) : '',
+      image: rss_history_is_valid(raw.IMAGE) ? String(raw.IMAGE).trim() : '',
+      desc: rss_history_is_valid(raw.DESC) ? String(raw.DESC).trim() : '',
+      total: parseInt(raw.TOTAL, 10) || 0,
+      start: parseInt(raw.START, 10) || 0,
+      finish_time: rss_history_is_valid(raw.FINISH_TIME) ? String(raw.FINISH_TIME).trim() : ''
+    };
+  }
+
+  function rss_history_image_url(url) {
+    if (!rss_history_is_valid(url)) {
+      return '/static/img/no-image.svg';
+    }
+    var text = String(url).trim();
+    try {
+      var parsed = new URL(text, window.location.href);
+      if (parsed.protocol === 'https:' && /^img\d+\.doubanio\.com$/.test(parsed.hostname)) {
+        return '/doubanimg?url=' + encodeURIComponent(text);
+      }
+    } catch (e) {
+    }
+    return text;
+  }
+
+  function rss_history_episode_text(item) {
+    if (item.type === 'MOV' || item.total <= 0) {
+      return '';
+    }
+    if (item.start > 1 && item.start <= item.total) {
+      return '第 ' + item.start + '-' + item.total + ' 集';
+    }
+    return '共 ' + item.total + ' 集';
+  }
+
+  function rss_history_finish_info(item) {
+    var text = item.finish_time;
+    var match = text.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}:\d{2})/);
+    if (!match) {
+      return { date: text, full: text };
+    }
+    return {
+      date: match[1] + '-' + match[2] + '-' + match[3],
+      full: match[1] + '-' + match[2] + '-' + match[3] + ' ' + match[4]
+    };
+  }
+
+  function rss_history_external_link(item) {
+    var id = item.tmdbid;
+    if (!id) {
+      return null;
+    }
+    if (id.indexOf('DB:') === 0) {
+      var douban_id = id.slice(3).split(',')[0];
+      if (!douban_id) {
+        return null;
+      }
+      return {
+        url: 'https://movie.douban.com/subject/' + encodeURIComponent(douban_id) + '/',
+        icon: 'ti-brand-douban',
+        title: '在豆瓣查看'
+      };
+    }
+    if (id.indexOf('BG:') === 0 || !/^\d+$/.test(id)) {
+      return null;
+    }
+    return {
+      url: 'https://www.themoviedb.org/' + (item.type === 'MOV' ? 'movie' : 'tv') + '/' + id,
+      icon: 'ti-external-link',
+      title: '在 TMDB 查看'
+    };
+  }
+
+  function rss_history_card_html(item, index) {
+    var is_tv = item.type !== 'MOV';
+    var variant = is_tv ? 'tv' : 'mov';
+    var type_label = is_tv ? '剧集' : '电影';
+    var type_badge_class = is_tv ? 'bg-blue' : 'bg-lime';
+    var img_src = rss_history_image_url(item.image);
+    var season_html = item.season
+      ? `<span class="badge badge-pill bg-green rh-badge-right">${escapeHtml(item.season)}</span>`
+      : '';
+    var meta_parts = [];
+    if (item.year) {
+      meta_parts.push(`<span>${escapeHtml(item.year)}</span>`);
+    }
+    var episodes = rss_history_episode_text(item);
+    if (episodes) {
+      meta_parts.push(`<span>${escapeHtml(episodes)}</span>`);
+    }
+    var source = rss_history_external_link(item);
+    if (source) {
+      meta_parts.push(
+        `<a class="rh-src" href="${escapeHtml(source.url)}" target="_blank" rel="noopener" title="${escapeHtml(source.title)}" aria-label="${escapeHtml(source.title)}">` +
+        `<i class="ti ${source.icon}"></i></a>`
+      );
+    }
+    var meta_html = meta_parts.join('<span class="rh-dot" aria-hidden="true"></span>');
+    var finish = rss_history_finish_info(item);
+    var finish_html = finish.date
+      ? `<span class="rh-finish" title="完成时间 ${escapeHtml(finish.full)}"><i class="ti ti-circle-check"></i>${escapeHtml(finish.date)}</span>`
+      : '';
+    var delay = Math.min(index, 11) * 30;
+    var aria = `${type_label} ${item.name}${item.year ? ' (' + item.year + ')' : ''}`;
+    return `
+      <article class="rh-card rh-card-${variant}" tabindex="0" role="link"
+        aria-label="${escapeHtml(aria)}"
+        data-id="${escapeHtml(item.id)}"
+        data-type="${escapeHtml(item.type)}"
+        data-tmdbid="${escapeHtml(item.tmdbid)}"
+        data-year="${escapeHtml(item.year)}"
+        data-name="${escapeHtml(item.name)}"
+        style="animation-delay:${delay}ms">
+        <img class="rh-img" src="${escapeHtml(img_src)}" alt="" loading="lazy"
+          onerror="this.onerror=null;this.src='/static/img/no-image.svg'">
+        <span class="badge badge-pill ${type_badge_class} rh-badge-left">${type_label}</span>
+        ${season_html}
+        <div class="rh-info">
+          <h3 class="rh-name">${escapeHtml(item.name)}</h3>
+          ${meta_html ? `<div class="rh-meta">${meta_html}</div>` : ''}
+          <div class="rh-foot">
+            ${finish_html}
+            <div class="rh-actions">
+              <button type="button" class="rh-act rh-act-re" data-rh-action="re" title="重新订阅" aria-label="重新订阅"><i class="ti ti-refresh"></i></button>
+              <button type="button" class="rh-act rh-act-del" data-rh-action="del" title="删除记录" aria-label="删除记录"><i class="ti ti-trash"></i></button>
+            </div>
+          </div>
+        </div>
+      </article>`;
+  }
+
+  function rss_history_visible_items() {
+    var keyword = rss_history_keyword.trim().toLowerCase();
+    return rss_history_items.filter(function (item) {
+      if (rss_history_filter !== 'all' && item.type !== rss_history_filter) {
+        return false;
+      }
+      if (keyword) {
+        var haystack = [item.name, item.year, item.desc, item.tmdbid].join(' ').toLowerCase();
+        if (haystack.indexOf(keyword) === -1) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }
+
+  function rss_history_set_empty(mode) {
+    var icon = 'ti-film';
+    var title = '';
+    var text = '';
+    var action = 'back';
+    var label = '返回订阅';
+    if (mode === 'filter') {
+      icon = 'ti-search';
+      title = '没有匹配的记录';
+      action = 'clear';
+      label = '清除筛选';
+    } else if (mode === 'error') {
+      icon = 'ti-circle-x';
+      title = '订阅历史加载失败';
+      action = 'retry';
+      label = '重试';
+    } else {
+      title = '还没有完结的订阅';
+      text = '订阅全部下载完成后会自动归档到这里';
+    }
+    $('#rh-grid').empty();
+    $('#rh-empty-icon').attr('class', 'ti fs-1 ' + icon);
+    $('#rh-empty-title').text(title);
+    $('#rh-empty-text').text(text).toggle(text !== '');
+    $('#rh-empty-btn').text(label).attr('data-rh-empty-action', action);
+    $('#rh-empty').show();
+  }
+
+  function rss_history_render_list() {
+    var items = rss_history_visible_items();
+    if (!items.length) {
+      rss_history_set_empty(rss_history_items.length ? 'filter' : 'all');
+      return;
+    }
+    $('#rh-empty').hide();
+    $('#rh-grid').html(items.map(rss_history_card_html).join(''));
+  }
+
+  function rss_history_render_skeleton() {
+    var html = '';
+    for (var i = 0; i < 10; i++) {
+      html += '<div class="rh-skeleton" aria-hidden="true"></div>';
+    }
+    $('#rh-empty').hide();
+    $('#rh-grid').html(html);
+  }
+
+  function rss_history_load(show_progress) {
+    rss_history_render_skeleton();
+    axiosPost('/data/rss_history', {}, function (response) {
+      if (!document.getElementById('rss-history-page')) {
+        return;
+      }
+      if (!(response && response.code === 0 && response.data)) {
+        rss_history_items = [];
+        rss_history_set_empty('error');
+        return;
+      }
+      rss_history_items = (response.data.Items || []).map(rss_history_normalize);
+      rss_history_render_list();
+    }, show_progress !== false, function () {
+      if (!document.getElementById('rss-history-page')) {
+        return;
+      }
+      rss_history_items = [];
+      rss_history_set_empty('error');
+    });
+  }
+
+  function rss_history_find_item(id) {
+    return rss_history_items.find(function (item) {
+      return item.id === String(id);
+    });
+  }
+
+  function rss_history_set_filter(filter) {
+    rss_history_filter = filter;
+    var $items = $('#rh-type-filter-menu [data-rh-filter]');
+    $items.removeClass('active');
+    var $active = $items.filter('[data-rh-filter="' + filter + '"]').addClass('active');
+    $('#rh-type-filter-label').text($active.text() || '全部');
+    rss_history_render_list();
+  }
+
+  function rss_history_open_detail($card) {
+    var tmdbid = $card.attr('data-tmdbid');
+    if (!tmdbid) {
+      return;
+    }
+    navmenu('media_detail', {
+      type: $card.attr('data-type') || 'MOV',
+      id: tmdbid,
+      year: $card.attr('data-year') || '',
+      title: $card.attr('data-name') || ''
+    });
+  }
+
+  function rss_history_re_subscribe($card) {
+    var item = rss_history_find_item($card.attr('data-id'));
+    if (!item || $card.data('rh-busy')) {
+      return;
+    }
+    $card.data('rh-busy', true);
+    $card.find('.rh-act-re').prop('disabled', true).addClass('is-busy');
+    axiosPostDo('re_rss_history', { rssid: item.id }, function (ret) {
+      $card.removeData('rh-busy');
+      $card.find('.rh-act-re').prop('disabled', false).removeClass('is-busy');
+      if (ret && ret.code === 0) {
+        showSuccessModal('重新订阅成功！');
       } else {
-        showFailModal(`重新订阅失败：${ret.msg}`);
+        showFailModal('重新订阅失败：' + ((ret && ret.msg) || '未知错误'));
       }
+    }, true, function () {
+      $card.removeData('rh-busy');
+      $card.find('.rh-act-re').prop('disabled', false).removeClass('is-busy');
+      showFailModal('重新订阅失败，请检查网络或稍后重试');
     });
   }
 
-  //删除订阅历史
-  function delete_rss_history(rssid) {
-    axiosPostDo("delete_rss_history", {"rssid": rssid}, function (ret) {
-      windowHistoryRefresh();
-    });
-  }
-
-</script>
-
-<script type="text/javascript">
-
-  $(document).ready(function() {
-    
-    axiosPost('/data/rss_history', {}, function(response) {
-
-      if (response.code === 0 && response.data) {
-
-        const data = response.data;
-        const dataCount = data.Items ? data.Items.length : 0;
-
-        // 更新记录数
-        $('#total-count').text(dataCount);
-
-        // 设置表格样式
-        if (dataCount > 0) {
-          $('#table-container').addClass('table-page-mini-body');
-        }
-
-        // 生成表格内容
-        const tableBody = $('#rss-history-table-body');
-        tableBody.empty();
-
-        if (data.Items && data.Items.length > 0) {
-          data.Items.forEach(item => {
-            const mediaType = item.TYPE === 'MOV' ? 'movie' : 'tv';
-            const seasonText = item.SEASON || '';
-            const totalEpisodes = item.TOTAL ? item.TOTAL - (item.START || 0) : '';
-
-            const row = `
-              <tr>
-                <td>
-                  <img class="rounded shadow-sm w-5" src="${item.IMAGE}"
-                      onerror="this.src='../static/img/no-image.svg'" alt=""
-                      style="min-width: 50px"/>
-                </td>
-                <td>
-                  <div>${item.NAME} (${item.YEAR}) ${seasonText}</div>
-                  <span title="TMDB ID">
-                    <a class="badge badge-outline text-green me-1 mb-1"
-                       href="https://www.themoviedb.org/${mediaType}/${item.TMDBID}"
-                       target="_blank">${item.TMDBID}</a>
-                  </span>
-                  ${totalEpisodes ? `<div class="text-muted text-nowrap"><small>共 ${totalEpisodes} 集</small></div>` : ''}
-                </td>
-                <td>
-                  <span class="d-none d-md-block">${item.DESC}</span>
-                </td>
-                <td>
-                  ${item.FINISH_TIME}
-                </td>
-                <td>
-                  <div class="dropdown">
-                    <a href="#" class="btn-action d-sm-inline-flex" data-bs-toggle="dropdown" aria-expanded="false">
-                      <i class="ti ti-dots-vertical fs-2"></i>
-                    </a>
-                    <div class="dropdown-menu dropdown-menu-end">
-                      <a class="dropdown-item" href='javascript:re_rss_history("${item.ID}")'>
-                        重新订阅
-                      </a>
-                      <a class="dropdown-item text-danger" href='javascript:delete_rss_history("${item.ID}")'>
-                        删除
-                      </a>
-                    </div>
-                  </div>
-                </td>
-              </tr>
-            `;
-            tableBody.append(row);
+  function rss_history_delete($card) {
+    var item = rss_history_find_item($card.attr('data-id'));
+    if (!item) {
+      return;
+    }
+    showAskModal('删除「' + item.name + '」的订阅历史？', function () {
+      axiosPostDo('delete_rss_history', { rssid: item.id }, function (ret) {
+        if (ret && ret.code === 0) {
+          rss_history_items = rss_history_items.filter(function (it) {
+            return it.id !== item.id;
           });
+          rss_history_render_list();
         } else {
-          tableBody.html('<tr><td colspan="5" align="center">没有完成的订阅</td></tr>');
+          showFailModal('删除失败：' + ((ret && ret.msg) || '未知错误'));
         }
-      }
+      }, true, function () {
+        showFailModal('删除失败，请检查网络或稍后重试');
+      });
     });
+  }
+
+  function rss_history_empty_action(action) {
+    if (action === 'back') {
+      navmenu('rss');
+    } else if (action === 'clear') {
+      rss_history_keyword = '';
+      $('#rh-keyword').val('');
+      rss_history_set_filter('all');
+    } else if (action === 'retry') {
+      rss_history_load(true);
+    }
+  }
+
+  $(document).ready(function () {
+    if (!document.getElementById('rss-history-page')) {
+      return;
+    }
+    $('#rss-history-page').off('.rh')
+      .on('click.rh', '[data-rh-filter]', function () {
+        rss_history_set_filter($(this).attr('data-rh-filter'));
+      })
+      .on('input.rh', '#rh-keyword', function () {
+        var value = this.value;
+        clearTimeout(rss_history_keyword_timer);
+        rss_history_keyword_timer = setTimeout(function () {
+          rss_history_keyword = value;
+          if (document.getElementById('rss-history-page')) {
+            rss_history_render_list();
+          }
+        }, 120);
+      })
+      .on('click.rh', '.rh-card', function (event) {
+        if ($(event.target).closest('a, button').length) {
+          return;
+        }
+        rss_history_open_detail($(this));
+      })
+      .on('keydown.rh', '.rh-card', function (event) {
+        if (event.target !== this) {
+          return;
+        }
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          rss_history_open_detail($(this));
+        }
+      })
+      .on('click.rh', '[data-rh-action]', function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        var $card = $(this).closest('.rh-card');
+        var action = $(this).attr('data-rh-action');
+        if (action === 're') {
+          rss_history_re_subscribe($card);
+        } else if (action === 'del') {
+          rss_history_delete($card);
+        }
+      })
+      .on('click.rh', '#rh-empty-btn', function () {
+        rss_history_empty_action($(this).attr('data-rh-empty-action'));
+      });
+
+    setPageRefreshHandler(function () {
+      rss_history_load(false);
+    });
+
+    rss_history_load(true);
   });
 </script>

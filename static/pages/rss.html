@@ -1,33 +1,13 @@
-<style>
-  .rss-type-dropdown {
-    display: inline-block;
-  }
-  .rss-type-filter {
-    padding-inline-start: 1.5rem;
-    font-weight: 500;
-  }
-  .rss-type-menu {
-    width: 100%;
-    min-width: 0;
-  }
-  .rss-type-menu .dropdown-item {
-    min-width: 0;
-    justify-content: center;
-    padding: .375rem 0;
-    font-weight: 500;
-  }
-</style>
-
 <div class="container-xl">
   <div class="page-header d-print-none mt-2">
     <div class="row align-items-center">
       <div class="col">
-        <div class="dropdown rss-type-dropdown">
-          <button type="button" class="form-select rss-type-filter" id="rss-type-filter-btn"
+        <div class="dropdown lit-type-dropdown">
+          <button type="button" class="form-select lit-type-filter" id="rss-type-filter-btn"
             data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="订阅类型">
             <span id="rss-type-filter-label">全部</span>
           </button>
-          <ul class="dropdown-menu rss-type-menu" id="rss-type-filter-menu"
+          <ul class="dropdown-menu lit-type-menu" id="rss-type-filter-menu"
             aria-labelledby="rss-type-filter-btn">
             <li><button type="button" class="dropdown-item active" data-type="ALL">全部</button></li>
             <li><button type="button" class="dropdown-item" data-type="TV">剧集</button></li>

@@ -3324,6 +3324,27 @@ update-panel :focus-visible {
 }
 
 
+.lit-type-dropdown {
+    display: inline-block;
+}
+
+.lit-type-filter {
+    padding-inline-start: 1.5rem;
+    font-weight: 500;
+}
+
+.lit-type-menu {
+    width: 100%;
+    min-width: 0;
+}
+
+.lit-type-menu .dropdown-item {
+    min-width: 0;
+    justify-content: center;
+    padding: .375rem 0;
+    font-weight: 500;
+}
+
 .lit-segment {
     display: inline-grid;
     grid-auto-flow: column;
