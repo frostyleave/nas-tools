@@ -89,6 +89,11 @@
     font-variant-numeric: tabular-nums;
   }
 
+  #download-history-page .dh-meta .badge {
+    padding-top: .19em;
+    padding-bottom: .31em;
+  }
+
   #download-history-page .dh-src {
     color: inherit;
   }
@@ -355,7 +360,7 @@
       media_meta_parts.push(`<span>${escapeHtml(item.year)}</span>`);
     }
     if (item.se) {
-      media_meta_parts.push(`<span class="badge badge-pill bg-secondary-lt flex-shrink-0">${escapeHtml(item.se)}</span>`);
+      media_meta_parts.push(`<span class="badge badge-pill bg-primary-lt flex-shrink-0">${escapeHtml(item.se)}</span>`);
     }
     var detail_meta_parts = [];
     var page_link = dh_page_link(item);
@@ -378,7 +383,7 @@
     var aria = `${label} ${item.title}${item.year ? ' (' + item.year + ')' : ''}`;
     var link_attrs = item.tmdbid ? 'tabindex="0" role="link"' : '';
     return `
-      <div class="col-12 col-md-6 col-xl-4">
+      <div class="col-12 col-md-6 col-lg-4 col-xl-3">
         <article class="card dh-card glass-card dh-card-${variant} d-flex flex-row align-items-stretch gap-2 p-2 h-100 overflow-hidden cursor-pointer rounded-3" ${link_attrs}
           aria-label="${escapeHtml(aria)}"
           data-id="${escapeHtml(item.id)}"
@@ -387,7 +392,7 @@
           data-year="${escapeHtml(item.year)}"
           data-name="${escapeHtml(item.title)}"
           style="animation-delay:${delay}ms">
-          <div class="dh-thumb flex-shrink-0 rounded-2 overflow-hidden bg-secondary-lt">
+          <div class="dh-thumb flex-shrink-0 rounded-2 overflow-hidden bg-primary-lt">
             <img class="dh-img d-block w-100 h-100 object-cover" src="${escapeHtml(img_src)}" alt="" loading="lazy"
               onerror="this.onerror=null;this.src='/static/img/no-image.svg'">
           </div>
@@ -406,8 +411,14 @@
 
   function dh_calc_page_size() {
     var width = $(window).width();
-    var container = Math.min(width - 24, 1400);
-    var cols = Math.max(1, Math.floor((container + 12) / (380 + 12)));
+    var cols = 1;
+    if (width >= 1200) {
+      cols = 4;
+    } else if (width >= 992) {
+      cols = 3;
+    } else if (width >= 768) {
+      cols = 2;
+    }
     var rows = Math.max(3, Math.min(8, Math.floor(($(window).height() - 260) / 118)));
     return Math.max(8, Math.min(48, cols * rows));
   }
@@ -445,7 +456,7 @@
     var count = Math.min(dh_calc_page_size(), 15);
     var html = '';
     for (var i = 0; i < count; i++) {
-      html += '<div class="col-12 col-md-6 col-xl-4"><div class="placeholder-glow"><div class="dh-skeleton placeholder d-block w-100 rounded-3" aria-hidden="true"></div></div></div>';
+      html += '<div class="col-12 col-md-6 col-lg-4 col-xl-3"><div class="placeholder-glow"><div class="dh-skeleton placeholder d-block w-100 rounded-3" aria-hidden="true"></div></div></div>';
     }
     $('#dh-empty').hide();
     $('#dh-pagination-container').hide();

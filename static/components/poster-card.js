@@ -80,8 +80,8 @@
             <div class="poster-card-content" hidden>
               <img class="card-img" alt=""
                    style="display: block; min-width: 100%; max-width: 100%; min-height: 100%; max-height: 100%; object-fit: cover;">
-              <span class="poster-card-badge poster-card-left-badge" hidden></span>
-              <div class="poster-card-badge poster-card-right-badge" hidden></div>
+              <span class="badge badge-pill poster-card-left-badge" hidden></span>
+              <div class="badge badge-pill poster-card-right-badge" hidden></div>
               <span class="poster-card-badge poster-card-r18-badge" hidden>R18</span>
             </div>
             <div class="poster-card-bottom-right">
@@ -173,13 +173,13 @@
       this._leftBadgeEl.hidden = !typeLabel;
       if (typeLabel) {
         this._leftBadgeEl.textContent = typeLabel;
-        this._leftBadgeEl.className = 'poster-card-badge poster-card-left-badge';
+        this._leftBadgeEl.className = 'badge badge-pill poster-card-left-badge';
         if (resType == '电影') {
-          this._leftBadgeEl.className += ' bg-green';
+          this._leftBadgeEl.className += ' bg-lime';
         } else if (resType == '动漫') {
           this._leftBadgeEl.className += ' bg-orange';
         } else {
-          this._leftBadgeEl.className += ' bg-flickr';
+          this._leftBadgeEl.className += ' bg-blue';
         }
       }
 
@@ -195,7 +195,7 @@
         } else if (isBangumi) {
           sourceClass = ' poster-card-badge-bangumi';
         }
-        this._rightBadgeEl.className = 'poster-card-badge poster-card-right-badge' + sourceClass;
+        this._rightBadgeEl.className = 'badge badge-pill poster-card-right-badge' + sourceClass;
         const sourceIcon = document.createElement('i');
         sourceIcon.className = isDouban ? 'ti ti-brand-douban' : 'ti ti-star-filled';
         if (hasVote) {

@@ -19,6 +19,28 @@
   #day-traffic-list .progress-bar {
     transition: width .6s ease !important;
   }
+
+  #site-statistics-list {
+    --st-cols: 1;
+  }
+
+  @media (min-width: 768px) {
+    #site-statistics-list {
+      --st-cols: 2;
+    }
+  }
+
+  @media (min-width: 992px) {
+    #site-statistics-list {
+      --st-cols: 3;
+    }
+  }
+
+  @media (min-width: 1200px) {
+    #site-statistics-list {
+      --st-cols: 4;
+    }
+  }
 </style>
 
 <div id="statistics-container">
@@ -304,9 +326,9 @@
   var chart_site_activity = null;
   var current_date = "";
   var site_statistics_data = [];
+  var site_statistics_columns = 0;
   var site_statistics_sort_by = "upload";
   var site_statistics_sort_order = "desc";
-  var site_statistics_columns = 0;
   var expanded_sites = new Set();
 
   // 图表配色跟随页面主题，强调色只用于上传与主指标
@@ -584,33 +606,14 @@
     update_site_statistics_layout();
   });
 
-  // 站点卡片按列独立排布：展开一张卡片只会挤开同列的下一张
-  // 列数不写死断点，按实际可用宽度和卡片最小宽度计算
+  // 站点卡片按列独立排布：列数由 CSS 媒体查询的 --st-cols 决定，展开卡片只影响同列
   function site_statistics_column_count() {
     const list = document.getElementById('site-statistics-list');
     if (!list) {
       return 1;
     }
-    const gap = 14;
-    const minCardWidth = 300;
-
-    // 站点明细在「总量信息」TAB 下是隐藏的，此时取外层容器的实际内容宽度
-    let width = list.clientWidth;
-    if (!width) {
-      const container = list.closest('.container-xl');
-      if (container) {
-        const style = window.getComputedStyle(container);
-        width = container.clientWidth
-          - parseFloat(style.paddingLeft)
-          - parseFloat(style.paddingRight);
-      }
-    }
-    if (!width) {
-      width = window.innerWidth;
-    }
-
-    const per_row = Math.floor((width + gap) / (minCardWidth + gap));
-    return Math.max(1, Math.min(4, per_row));
+    const columns = parseInt(window.getComputedStyle(list).getPropertyValue('--st-cols'), 10);
+    return columns > 0 ? columns : 1;
   }
 
   function update_site_statistics_layout() {
