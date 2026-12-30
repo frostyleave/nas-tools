@@ -108,13 +108,13 @@
       {
         "name": "转移记录",
         "page": "history",
-        "icon": "<i class=\"ti ti-history fs-2 \"></i>",
+        "icon": "<i class=\"ti ti-clock-share fs-2 \"></i>",
         "html": "/static/pages/history.html"
       },
       {
         "name": "TMDB缓存",
         "page": "tmdbcache",
-        "icon": "<i class=\"ti ti-keyframes fs-2 \"></i>",
+        "icon": "<i class=\"ti ti-brand-stackoverflow fs-2 \"></i>",
         "html": "/static/pages/tmdbcache.html"
       },
       {
